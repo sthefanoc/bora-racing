@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://c5l31i0ie3lel"]
 
 [ext_resource type="Script" uid="uid://b46yhmpgouewd" path="res://tracks/track.gd" id="1_track"]
+[ext_resource type="Script" uid="uid://dpgyh4mgkfx4p" path="res://tracks/gate.gd" id="2_gate"]
 
 [sub_resource type="Curve2D" id="Curve2D_line"]
 _data = {
@@ -20,6 +21,26 @@ collision_mask = 0
 position = Vector2(400, 630)
 
 [node name="Gates" type="Node2D" parent="." unique_id=1238815541]
+
+[node name="Checkpoint1" type="Node2D" parent="Gates" unique_id=1530442871]
+position = Vector2(1190, 360)
+rotation = -1.5707964
+script = ExtResource("2_gate")
+
+[node name="Checkpoint2" type="Node2D" parent="Gates" unique_id=1127730946]
+position = Vector2(570.875, 270)
+rotation = 2.3561945
+script = ExtResource("2_gate")
+
+[node name="Checkpoint3" type="Node2D" parent="Gates" unique_id=903318254]
+position = Vector2(240, 450)
+rotation = 3.1415927
+script = ExtResource("2_gate")
+
+[node name="Finish" type="Node2D" parent="Gates" unique_id=1764920385]
+position = Vector2(430, 630)
+script = ExtResource("2_gate")
+is_finish = true
 
 [node name="RacingLine" type="Path2D" parent="." unique_id=1000623109]
 curve = SubResource("Curve2D_line")

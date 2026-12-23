@@ -8,10 +8,10 @@ Paths are inside `game/`, which is `res://` in Godot. Create a folder when its f
 
 | Folder | Contents |
 | --- | --- |
-| `race/` | Main scene, race state, clock and results |
+| `race/` | Main scene, race state, lap rule, clock and results |
 | `car/` | Car scene, `CarStats` and its `.tres` files |
 | `drivers/` | `Driver` and everything that drives a car: human, AI, autopilot |
-| `tracks/` | One scene per track layout |
+| `tracks/` | One scene per track layout, and the scripts they share |
 | `ui/` | HUD, menus and the debug overlay |
 | `tests/` | Automated tests |
 | `tools/` | Development scripts such as the project check |
@@ -27,7 +27,7 @@ Keep a scene, its script and its own resources together. If a file has no clear 
 | Class | Name matches the file | `CarStats` in `car_stats.gd` |
 | Resource file | What it is, then its kind | `starter_stats.tres` |
 | ID | `StringName` in `snake_case`, never shown to players | `&"starter"`, `&"sao_paulo"` |
-| Numbered node | No separator, from 1 | `Start1`, `Start2` |
+| Numbered node | No separator, from 1 | `Start1`, `Checkpoint2` |
 | Input action | Player or `dev`, then the action | `p1_brake`, `dev_reset` |
 | Test file | `test_` and the subject | `tests/test_car.gd` |
 
