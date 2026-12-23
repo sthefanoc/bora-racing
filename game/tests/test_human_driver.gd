@@ -7,6 +7,7 @@ const KEYS: Dictionary[StringName, Key] = {
 	&"p1_brake": KEY_S,
 	&"p1_left": KEY_A,
 	&"p1_right": KEY_D,
+	&"pause": KEY_ESCAPE,
 	&"dev_reset": KEY_R,
 	&"dev_overlay": KEY_F3,
 }

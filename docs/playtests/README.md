@@ -40,6 +40,7 @@ You should see a small yellow car on a track. If the keys do nothing, click on t
 | S | Brake, then reverse |
 | A / D | Steer left / right |
 | R | Back to the start |
+| Esc | Pause or resume. In the pause panel, choose with the up and down arrows and press Return |
 | F3 | Show or hide driving values. If nothing appears, hold Fn and press F3 |
 
 ## 3. What to try
