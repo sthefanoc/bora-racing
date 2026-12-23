@@ -78,6 +78,8 @@ All handling numbers live in a `CarStats` resource, `car/starter_stats.tres`, wh
 
 In each physics tick, move the signed speed toward `max_speed` under throttle or toward zero when coasting. Braking slows a car moving forward to zero, then accelerates it backward to `reverse_speed`. Brake wins when both pedals are held. Multiply rates by elapsed seconds.
 
+A partly pressed pedal asks for that share of the top speed, so half throttle settles at 180 px/s; while the car moves forward, a partial brake instead slows it at a rate between `coast_drag` and `brake_deceleration`. Throttle while reversing uses `acceleration` all the way through zero.
+
 Grip limits how fast the car can turn. Steering also grows with speed up to `steer_full_speed` and reverses when backing up:
 
 ```text
@@ -85,7 +87,7 @@ turn_rate = min(steer_rate, lateral_grip / abs(speed))
 rotation += steer * turn_rate * clamp(speed / steer_full_speed, -1, 1) * delta
 ```
 
-Handle zero speed separately; a stationary car does not turn. With the starting values, grip takes over above 200 px/s, so braking for a corner lets the car turn tighter. The turn radius is about 43 px at 150 px/s and 185 px at 360 px/s.
+Use the speed after this tick's change, and turn before setting velocity, so the car travels along its nose. Limit `steer` to −1 to 1 here, where it is used. Handle zero speed separately; a stationary car does not turn. With the starting values, grip takes over above 200 px/s, so braking for a corner lets the car turn tighter. The turn radius is about 43 px at 150 px/s and 185 px at 360 px/s.
 
 Set velocity to the car's right vector (its nose, +X) times speed. Call `move_and_slide()` once without multiplying velocity by time again. Use floating motion mode. See [Godot's 2D movement guide](https://docs.godotengine.org/en/stable/tutorials/2d/2d_movement.html).
 
