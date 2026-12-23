@@ -1,6 +1,6 @@
 # Development checklist
 
-Work down the list one playable change at a time. Tick a box after testing it. Record the build and any problems in [the test sheet](testing.md).
+Use the [roadmap](roadmap.md) for task IDs and dependencies. These sections group playable checks independently of milestone numbers. Tick a box after testing it. Record the build and any problems in [the test sheet](testing.md).
 
 ## 0 · Driving test
 

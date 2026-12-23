@@ -1,5 +1,7 @@
 # Bora Racing
 
+[Development roadmap](docs/roadmap.md) · [Contributor rules](AGENTS.md) · [Orchestrator guide](.agents/orchestrator.md)
+
 Bora Racing is an offline, top-down arcade game where miniature cars race through Brazilian cities. Each city is a world with its own championship, scenery and driving challenges. Race a friend locally or earn credits in career mode to upgrade your car and buy weapons.
 
 The proposed first tour starts on the Rio de Janeiro waterfront, winds through São Paulo and finishes in Salvador.
