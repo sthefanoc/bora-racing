@@ -100,7 +100,11 @@ into  = max(0, -travel_dir.dot(wall_normal))
 speed = min(speed, max_speed * (1 - wall_speed_loss * into))
 ```
 
-`travel_dir` is the direction of motion, so the cap also works in reverse; keep the sign of `speed` when applying it. With throttle held, the starting values settle near 310, 217 and 110 px/s at 10°, 30° and 60° to the wall. The car emits `wall_hit(strength: float)` on first contact only.
+`travel_dir` is the way the car is driving: its nose, or its tail in reverse. The sign of `speed` is kept, so the cap also works in reverse. With throttle held, the starting values settle near 310, 217 and 110 px/s at 10°, 30° and 60° to the wall, and at 72 px/s head-on. Keep that last value above zero: a stationary car does not turn, so a full stop would leave the player unable to steer away. When the car touches several walls, the most direct contact counts.
+
+On rare single ticks Godot reports a wall normal more than 40° off, which would cut the speed suddenly. The car therefore uses the smaller `into` of the last two ticks of contact, so the cap starts one tick after the first touch.
+
+The car emits `wall_hit(strength: float)` once per contact, on the first tick. `strength` is the speed into the wall in px/s, `abs(speed) * into`, before the cap. A contact ends after the car has driven for 0.1 seconds without pushing against a wall. Shorter gaps occur while scraping along a bend. A parked car stays in contact.
 
 ### What has been tested
 
