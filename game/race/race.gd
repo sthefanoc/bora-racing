@@ -49,7 +49,7 @@ var _progress: Dictionary[Car, LapProgress] = {}
 
 
 func _ready() -> void:
-	countdown_left = countdown_seconds
+	countdown_left = maxf(countdown_seconds, 0.0)
 	_update_car_controls()
 	_watch_gates()
 	_reset_car()

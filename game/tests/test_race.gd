@@ -36,6 +36,11 @@ func test_car_starts_at_start1_facing_race_direction_clear_of_walls() -> void:
 		assert_false(car.test_move(car.global_transform, Vector2(28 * direction, 0)))
 
 
+func test_countdown_takes_three_seconds_by_default() -> void:
+	var race: Race = autofree(RACE_SCENE.instantiate())
+	assert_eq(race.countdown_seconds, 3.0)
+
+
 func test_countdown_holds_the_car_and_then_lets_it_go_at_once() -> void:
 	await _add_race_before_tick(3.0)
 	_press(KEY_W)
@@ -72,7 +77,9 @@ func test_countdown_holds_every_car() -> void:
 func test_states_only_change_in_order() -> void:
 	await _add_race_before_tick(0.5)
 	var changes: Array[Race.State] = []
-	_race.state_changed.connect(func(state: Race.State) -> void: changes.append(state))
+	_race.state_changed.connect(func(state: Race.State) -> void:
+		assert_eq(_race.state, state, "already changed when the signal comes")
+		changes.append(state))
 	_race.end_race()
 	assert_eq(_race.state, Race.State.COUNTDOWN, "cannot end before it starts")
 
@@ -136,15 +143,21 @@ func test_car_rolls_to_a_stop_after_the_race() -> void:
 	await _add_race_before_tick()
 	_press(KEY_W)
 	await _run_ticks(100)
+	# The last commands before the end must not stick either.
+	_press(KEY_S)
+	_press(KEY_A)
+	await _run_ticks(1)
 	_race.end_race()
 	var finish := _car.global_position
 	var speed := _car.speed
+	var angle := _car.rotation
 	await _run_ticks(1)
 	var slowdown := _car.stats.coast_drag * TICK
 	assert_almost_eq(_car.speed, speed - slowdown, 0.001, "slows gently")
 
 	await _run_ticks(180)
-	assert_eq(_car.speed, 0.0, "stopped with W held")
+	assert_eq(_car.speed, 0.0, "stopped with keys held")
+	assert_eq(_car.rotation, angle, "kept its direction")
 	assert_gt(_car.global_position.x, finish.x + 100.0, "rolled on")
 	assert_eq(_car.get_slide_collision_count(), 0, "clear of walls")
 

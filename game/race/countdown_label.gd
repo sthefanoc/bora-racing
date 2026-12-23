@@ -10,7 +10,7 @@ const GO_SECONDS := 1.0
 func _process(_delta: float) -> void:
 	if race.countdown_left > 0.0:
 		text = str(ceili(race.countdown_left))
-	elif race.race_time < GO_SECONDS:
+	elif race.state != Race.State.RESULTS and race.race_time < GO_SECONDS:
 		text = "Go!"
 	else:
 		text = ""
