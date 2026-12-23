@@ -4,7 +4,7 @@ Use Godot 4 and GDScript. The built-in 2D editor lets us place walls, start posi
 
 File locations, naming and code style are in the [conventions](conventions.md).
 
-The M1 contracts below come from issues BR-010 to BR-022 and nothing here is built yet. If an issue changes one, update this file in the same PR.
+The M1 contracts below come from issues BR-010 to BR-022, which are being built one at a time, so some of them may not exist in the game yet. If an issue changes one, update this file in the same PR.
 
 ## Project settings
 
