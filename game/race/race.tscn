@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" uid="uid://c87dw2s3qxx6i" path="res://car/car.tscn" id="3_car"]
 [ext_resource type="Script" uid="uid://c8e6crucr3xp5" path="res://drivers/human_driver.gd" id="4_driver"]
 [ext_resource type="PackedScene" uid="uid://breoflfwmpsec" path="res://ui/debug_overlay.tscn" id="5_overlay"]
-[ext_resource type="Script" uid="uid://cb6naoroqy3e4" path="res://race/countdown_label.gd" id="6_countdown"]
+[ext_resource type="PackedScene" uid="uid://b8mvwdlb43gm" path="res://ui/hud.tscn" id="6_hud"]
 
 [node name="Race" type="Node2D" unique_id=1311418207]
 script = ExtResource("1_race")
@@ -23,14 +23,6 @@ script = ExtResource("4_driver")
 [node name="DebugOverlay" parent="." unique_id=1407285533 node_paths=PackedStringArray("car") instance=ExtResource("5_overlay")]
 car = NodePath("../Cars/Car")
 
-[node name="CountdownLabel" type="Label" parent="." unique_id=1093358214 node_paths=PackedStringArray("race")]
-offset_left = 760.0
-offset_top = 290.0
-offset_right = 960.0
-offset_bottom = 430.0
-mouse_filter = 2
-theme_override_font_sizes/font_size = 96
-horizontal_alignment = 1
-vertical_alignment = 1
-script = ExtResource("6_countdown")
+[node name="HUD" parent="." unique_id=843878269 node_paths=PackedStringArray("race", "car") instance=ExtResource("6_hud")]
 race = NodePath("..")
+car = NodePath("../Cars/Car")

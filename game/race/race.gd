@@ -30,6 +30,9 @@ enum State {
 	RESULTS,
 }
 
+## Laps in a race. Nothing ends the race after them yet.
+const LAP_COUNT := 3
+
 ## Length of the countdown. Set it before adding the race to the scene tree, for
 ## example to 0 to start driving on the first physics tick.
 @export_range(0, 10, 0.5, "suffix:s") var countdown_seconds := 3.0
