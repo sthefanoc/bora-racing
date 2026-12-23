@@ -2,7 +2,13 @@
 
 These steps take you from an empty folder to the running game. They are written for a Mac with Apple Silicon. [Linux](#linux) needs only different download and program paths.
 
-**What was checked:** on 2026-12-23 the owner opened and ran the project on macOS with Godot 4.8 stable. The placeholder triangle appeared, the Debugger showed no errors and the project check passed. Steps marked *awaiting owner check* have not been confirmed on a Mac. All commands except `mdfind`, which only macOS has, were run on Linux from a fresh clone.
+**What was checked:** the commands were run on Linux from a fresh clone, except the Mac-only `mdfind`. On 2026-12-23 the owner did the following on macOS with Godot 4.8 stable:
+
+- opened and ran the project, with no Debugger errors
+- found Godot with `mdfind` and passed the project check
+- pulled `staging`, and updated a clone after the branch rename
+
+The run and the check were on an early version, before the car and track were added. Anything not listed here has not been confirmed on a Mac.
 
 You need Git and Godot. VS Code is handy for the Markdown files. The first race needs no compiler, server, paid subscription or controller.
 
@@ -25,7 +31,9 @@ git clone --branch staging https://github.com/sthefanoc/bora-racing.git
 cd bora-racing
 ```
 
-`staging` has the latest integrated work. `production` is the default branch and holds only milestones the owner has approved, so it has no `game` folder until M0 is promoted.
+`staging` has the latest integrated work. `production`, the default branch, holds only milestones the owner has approved. For the last approved version, run `git switch production`.
+
+If there is no `game` folder, you are on a `production` from before the first milestone, M0, was promoted. Run `git switch staging`.
 
 Already have a clone from before `main` was renamed? See [Update an older clone](#update-an-older-clone).
 
@@ -35,7 +43,7 @@ Already have a clone from before `main` was renamed? See [Update an older clone]
 2. Wait for the first import to finish.
 3. Press the Play button at the top right, or Cmd+B.
 
-You should see a triangle. Check that the **Debugger** panel at the bottom has no errors. If something is wrong, use the [debugging guide](debugging.md), which also lists the commands for running from a terminal.
+You should see a small yellow car on an oval track. If it does not react to the keyboard, your version is from before keyboard control (BR-011) was added. Check that the **Debugger** panel at the bottom has no errors. If something is wrong, use the [debugging guide](debugging.md), which also lists the commands for running from a terminal.
 
 ## 4. Run the project check
 
@@ -63,7 +71,7 @@ On a clean clone this prints nothing. After adding a script or an asset, commit 
 
 ## Test the latest staging build
 
-*Updating with Git: awaiting owner check on macOS.* Commit or stash your own changes first, then run this from the repository root:
+Commit or stash your own changes first, then run this from the repository root:
 
 ```sh
 git switch staging
@@ -78,7 +86,7 @@ To change something, start a branch from `staging` and follow [CONTRIBUTING.md](
 
 ## Update an older clone
 
-The `main` branch was renamed to `production` on 2026-12-23. Run this once in each clone that has a local `main` branch. *Awaiting owner check.*
+The `main` branch was renamed to `production` on 2026-12-23. Run this once in each clone made before then:
 
 ```sh
 git branch -m main production
@@ -87,7 +95,19 @@ git branch -u origin/production production
 git remote set-head origin -a
 ```
 
-If the first command says there is no branch named `main`, skip it and the third one.
+The first command can fail in two ways:
+
+- **There is no branch named `main`:** skip it. Skip the third command too, unless you have a local `production` branch.
+- **A branch named `production` already exists:** run the other three commands, then delete the old branch:
+
+  ```sh
+  git switch staging
+  git branch -d main
+  ```
+
+  If Git says that `main` is not fully merged, it may have commits of your own. Move them to another branch before deleting it.
+
+To check the result, run `git branch -vv`. `production` should show `[origin/production]`, and `staging`, if you have it, `[origin/staging]`. Either may also say that it is behind.
 
 ## Linux
 
