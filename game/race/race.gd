@@ -2,12 +2,18 @@ class_name Race extends Node2D
 ## Runs one race: a countdown, the driving, then the results. Starting over means
 ## loading the scene again.
 ##
-## [code]dev_reset[/code] (R) puts the car back on the start position. It leaves
-## the state, countdown and clock alone.
+## [code]dev_reset[/code] (R) puts the car back on the start position, where it
+## begins its current lap again. Completed laps, the state, the countdown and the
+## clock stay as they are.
 
 ## Emitted after each change of [member state]. A new race is already in
 ## COUNTDOWN, so there is no signal for that: read [member state] instead.
 signal state_changed(state: State)
+## Emitted when [param car] completes a lap. [param laps] is its new total and
+## [param time] the [member race_time] at which it crossed the finish line, exact
+## to a fraction of a tick. Cars that finish in the same tick are reported one
+## after the other, not in the order they crossed.
+signal lap_completed(car: Car, laps: int, time: float)
 
 ## A race goes through these once, in this order.
 enum State {
@@ -30,13 +36,14 @@ var state := State.COUNTDOWN
 var countdown_left := 0.0
 ## Seconds raced so far. Read only.
 ##
-## The race runs before its cars, so in a car's physics tick this already is the
-## time at the end of that tick. A car that crosses a line partway through, at
-## [code]fraction[/code] of the tick, does so at
-## [code]race_time - (1.0 - fraction) * delta[/code].
+## The race runs before its cars and gates, so during their physics tick this
+## already is the time at the end of that tick.
 var race_time := 0.0
 
+var _progress: Dictionary[Car, LapProgress] = {}
+
 @onready var _start: Marker2D = $Track/Starts/Start1
+@onready var _gates: Node2D = $Track/Gates
 @onready var _cars: Node2D = $Cars
 @onready var _car: Car = $Cars/Car
 
@@ -44,6 +51,7 @@ var race_time := 0.0
 func _ready() -> void:
 	countdown_left = countdown_seconds
 	_update_car_controls()
+	_watch_gates()
 	_reset_car()
 
 
@@ -67,6 +75,12 @@ func _physics_process(delta: float) -> void:
 		race_time += delta
 
 
+## Returns how many laps [param car] has completed. It has to be one of the cars
+## that were under Cars when the race entered the scene tree.
+func get_laps(car: Car) -> int:
+	return _progress[car].laps
+
+
 ## Ends the race: the clock stops and the cars roll to a stop. Does nothing unless
 ## the race is running, so calling it twice is harmless.
 func end_race() -> void:
@@ -85,5 +99,21 @@ func _update_car_controls() -> void:
 		car.controls_enabled = state == State.RUNNING
 
 
+func _watch_gates() -> void:
+	for car: Car in _cars.get_children():
+		_progress[car] = LapProgress.new(_gates.get_child_count())
+	for gate: Gate in _gates.get_children():
+		gate.crossed.connect(_on_gate_crossed.bind(gate.get_index()))
+		for car: Car in _progress:
+			gate.watch(car)
+
+
+func _on_gate_crossed(car: Car, seconds_ago: float, gate: int) -> void:
+	# After the race, cars can still roll across a gate.
+	if state == State.RUNNING and _progress[car].cross_gate(gate):
+		lap_completed.emit(car, _progress[car].laps, race_time - seconds_ago)
+
+
 func _reset_car() -> void:
+	_progress[_car].restart_lap()
 	_car.reset_to(_start.global_transform)
