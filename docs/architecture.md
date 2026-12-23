@@ -2,6 +2,8 @@
 
 Use Godot 4 and GDScript. The built-in 2D editor lets us place walls, start positions and checkpoints visually. A single fixed view avoids managing camera separation. Keep important information inside the frame.
 
+File locations, naming and code style are in the [conventions](conventions.md).
+
 The M1 contracts below come from issues BR-010 to BR-022 and nothing here is built yet. If an issue changes one, update this file in the same PR.
 
 ## Project settings
@@ -39,7 +41,7 @@ Race (Node2D)                    race/race.tscn, owns race state, clock and resu
   HUD (CanvasLayer)              countdown, laps, charge and results
 ```
 
-**Track contract** Every track has the child names above. A start marker's +X axis is the race direction. Wall collision matches the visible edge. The first track is `tracks/test_oval.tscn`, with a road about 140 px wide and one tighter corner of about 90–110 px centerline radius. The whole course fits the 1280 × 720 view.
+**Track contract** Every track has the child names above. A start marker's +X axis is the race direction. Wall collision matches the visible edge. The first track is `tracks/test_oval.tscn`, with a road about 140 px wide and one hairpin, close to 180°, of about 90–110 px centerline radius. A 90° corner that size would not do, because a car can cut across it flat-out. The whole course fits the 1280 × 720 view.
 
 ## Driving
 
@@ -64,6 +66,7 @@ All handling numbers live in a `CarStats` resource, `car/starter_stats.tres`, wh
 
 | Field | Starting value |
 | --- | --- |
+| `id` | `&"starter"` |
 | `max_speed` / `reverse_speed` | 360 / 100 px/s |
 | `acceleration` / `reverse_acceleration` | 240 / 240 px/s² |
 | `coast_drag` | 200 px/s² |
@@ -99,7 +102,7 @@ speed = min(speed, max_speed * (1 - wall_speed_loss * into))
 
 ### What has been tested
 
-These figures come from a throwaway headless prototype on Linux with Godot 4.8, not from the game. The turn radii and wall speeds were measured there. The prototype's laps, about 7.8 seconds each on a 2,810 px oval, used the older steering without a grip limit. No lap has been run with `lateral_grip`, and nobody has judged how any of this feels. The values stay provisional until the owner's drive before BR-017. See [decision 0003](decisions/0003-grip-and-wall-response.md) for why the earlier model was dropped.
+These figures come from a throwaway headless prototype on Linux with Godot 4.8, not from the game. The turn radii and wall speeds were measured there. The prototype's laps, about 7.8 seconds each on a 2,810 px oval with corners of 250 px centerline radius, used the older steering without a grip limit. Those corners are wider than the 185 px full-speed turn, so the grip limit alone would not force braking there. No lap has been run with `lateral_grip`, and nobody has judged how any of this feels. The values stay provisional until the owner's drive before BR-017. See [decision 0003](decisions/0003-grip-and-wall-response.md) for why the earlier model was dropped.
 
 ### Computer drivers
 
