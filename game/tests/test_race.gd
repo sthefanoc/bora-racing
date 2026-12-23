@@ -95,6 +95,21 @@ func test_a_car_added_after_the_start_never_drives() -> void:
 	assert_eq(later.position, Vector2(300, 660), "added while racing")
 
 
+func test_parked_cars_stay_put_inside_a_wall() -> void:
+	await get_tree().physics_frame
+	var race: Race = RACE_SCENE.instantiate()
+	_add_car_to(race)
+	# Left at the default place, which is inside the wall of the test oval.
+	var extra := _add_car_to(race)
+	_place_race(race, 0.0)
+	var late := _add_car_to(race)
+	assert_push_error("the track has start markers for only 2 of the 3 cars")
+	assert_push_error("add cars before the race enters the scene tree")
+	await _run_ticks(300)
+	assert_eq(extra.position, Vector2.ZERO, "too many cars")
+	assert_eq(late.position, Vector2.ZERO, "added late")
+
+
 func test_race_put_back_into_the_tree_keeps_its_cars() -> void:
 	await _add_race_before_tick()
 	remove_child(_race)

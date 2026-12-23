@@ -65,16 +65,19 @@ func test_the_race_is_over_before_the_next_frame() -> void:
 	assert_eq(ended_on[1], ended_on[0], "ended in the tick of the finish")
 
 
-func test_the_state_changes_before_the_results_come() -> void:
+func test_last_lap_then_state_then_results() -> void:
 	await _add_race(1)
 	var events: Array[String] = []
+	_race.lap_completed.connect(func(_car: Car, laps: int, _time: float) -> void:
+		assert_eq(_race.state, Race.State.RUNNING, "not over before the tick is")
+		events.append("lap %d" % laps))
 	_race.state_changed.connect(func(_state: Race.State) -> void: events.append("state"))
 	_race.results_ready.connect(func(_results: Array[CarResult]) -> void:
 		assert_eq(_race.state, Race.State.RESULTS)
 		events.append("results"))
 	_report_laps(_cars[0], 3)
 	await _run_ticks(2)
-	assert_eq(events, ["state", "results"] as Array[String])
+	assert_eq(events, ["lap 1", "lap 2", "lap 3", "state", "results"] as Array[String])
 
 
 # Both cross within one tick, 2 px apart, in both orders of the nodes.

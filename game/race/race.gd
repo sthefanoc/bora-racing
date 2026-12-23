@@ -139,9 +139,8 @@ func _change_state(next: State) -> void:
 
 
 func _update_car_controls() -> void:
-	for car: Car in _cars.get_children():
-		car.controls_enabled = state == State.RUNNING and _start_markers.has(car) \
-				and not _has_finished(car)
+	for car: Car in _start_markers:
+		car.controls_enabled = state == State.RUNNING and not _has_finished(car)
 
 
 func _assign_start_markers() -> void:
@@ -150,6 +149,7 @@ func _assign_start_markers() -> void:
 		if car.get_index() < places:
 			_start_markers[car] = _starts.get_child(car.get_index())
 		else:
+			_park(car)
 			push_error("%s stays parked: the track has start markers for only %d of the %d cars."
 					% [car.name, places, _cars.get_child_count()])
 
@@ -158,8 +158,15 @@ func _assign_start_markers() -> void:
 func _on_car_added(car: Car) -> void:
 	# Cars also come by here when the whole race is taken out of the tree and put back.
 	if not _start_markers.has(car):
-		car.controls_enabled = false
+		_park(car)
 		push_error("%s stays parked: add cars before the race enters the scene tree." % car.name)
+
+
+# Without controls alone, a car that lies inside a wall would be pushed around.
+# Turning off only its physics tick does not work for a car that is just being
+# added, because Godot turns that on again when the car is ready.
+func _park(car: Car) -> void:
+	car.process_mode = Node.PROCESS_MODE_DISABLED
 
 
 func _watch_gates() -> void:
@@ -180,8 +187,8 @@ func _on_gate_crossed(car: Car, seconds_ago: float, gate: int) -> void:
 	_results[car].add_lap(time)
 	if _has_finished(car):
 		_update_car_controls()
-		# Runs at the end of this tick, when every other car that finishes in it has
-		# been reported too, and before the next frame is drawn.
+		# Runs at the end of this tick, once every lap in it has been reported, and
+		# before the next frame is drawn.
 		_end_race_if_all_finished.call_deferred()
 	lap_completed.emit(car, _progress[car].laps, time)
 
