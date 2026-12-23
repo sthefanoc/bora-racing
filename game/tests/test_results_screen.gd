@@ -244,6 +244,24 @@ func test_restarting_twice_at_once_gives_one_new_race() -> void:
 	await _expect_new_race()
 
 
+# The old race still delivers its results at the end of that tick, outside the tree.
+func test_restarting_in_the_tick_of_the_finish_opens_nothing() -> void:
+	await _add_race()
+	await _run_ticks(1)
+	var opened: Array[bool] = []
+	_screen().visibility_changed.connect(func() -> void: opened.append(true))
+	var delivered: Array[bool] = []
+	_race.results_ready.connect(func(_results: Array[CarResult]) -> void: delivered.append(true))
+	_race.lap_completed.connect(func(_who: Car, laps: int, _time: float) -> void:
+		if laps == Race.LAP_COUNT:
+			RaceRestart.restart(get_tree()))
+	for lap: int in Race.LAP_COUNT:
+		_report_lap()
+	await _expect_new_race()
+	assert_eq(delivered, [true] as Array[bool])
+	assert_eq(opened, [] as Array[bool])
+
+
 # Pressing it would end the test run.
 func test_quit_closes_the_game() -> void:
 	await _add_race()

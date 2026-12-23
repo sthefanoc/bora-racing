@@ -148,7 +148,7 @@ For the computer driver, aim at a point ahead along the racing line and slow dow
 | `RESULTS` | Coast to a stop | Stands still | |
 
 - `state`, `countdown_left` and `race_time` are for reading only. `state_changed(state: Race.State)` reports each change. A new race is already in `COUNTDOWN`, which sends no signal.
-- Race calls `end_race()` itself. Other code can call it to stop a race early. It does nothing outside `RUNNING`.
+- Race calls `end_race()` itself. Other code can call it to stop a race early. It does nothing outside `RUNNING`. Do not call it from a `lap_completed` handler, which would drop a car that finishes later in the same tick.
 - Race switches `controls_enabled` on its cars when the state changes, and off for each car that finishes. While it is off, the car ignores its driver and all its commands are zero, so it coasts to a stop or stays parked.
 - The cars under `Cars` when the race enters the tree take part. The first starts on `Start1`, the second on `Start2` and so on. A car without a marker, or one added later, stays parked where it is, even inside a wall, and Race reports an error that names it. The game has one car; the test oval has two markers.
 - Both timers count physics time. They pause with the scene tree and do not depend on the frame rate. At 60 ticks per second the default countdown takes 180 ticks, and a held accelerator moves the car on the next tick, the first of `RUNNING`.

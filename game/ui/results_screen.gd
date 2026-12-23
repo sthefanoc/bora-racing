@@ -44,6 +44,9 @@ func _physics_process(delta: float) -> void:
 
 
 func _on_results_ready(results: Array[CarResult]) -> void:
+	# After a restart in the tick of the finish, the old race still reports once.
+	if not is_inside_tree():
+		return
 	_fill_times(results)
 	_guard_left = GUARD_SECONDS
 	show()
