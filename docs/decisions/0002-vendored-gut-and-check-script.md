@@ -18,6 +18,7 @@ Automated merges need a check that fails when the project is broken. On Godot 4.
 - Commit GUT 9.7.1, a GDScript test framework, with its license in `game/addons/gut/`.
 - Run everything through `game/tools/check.sh`: import, load every script and scene, run GUT, smoke-run the main scene and scan the output for errors. CI and developers use the same command.
 - Also fail when a test would never run because of its name or folder, when a scene loses nodes while loading, and when the smoke run ends before 120 frames.
+  - Update, 2026-12-23: 240 frames since BR-025, to get past the three-second countdown.
 - Use `--fixed-fps 60` and test with tolerances, not exact traces.
 
 ## Consequences

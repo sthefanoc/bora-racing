@@ -8,7 +8,7 @@ Snapshot from 2026-12-23. GitHub has live status: [milestones](https://github.co
 
 ## Completed milestones
 
-[M1 · Driving prototype](https://github.com/sthefanoc/bora-racing/milestone/2) is complete on `staging`: BR-010 to BR-024. The car can be driven around the oval with W/A/S/D. It steers with limited grip, loses speed against walls and returns to the start with R. F3 shows live driving values. The owner approved the handling on 2026-12-23 in the [first recorded playtest](playtests/2026-12-23-driving.md), and an automated lap test protects it. Its promotion to `production`, [#69](https://github.com/sthefanoc/bora-racing/pull/69), is open for the owner.
+[M1 · Driving prototype](https://github.com/sthefanoc/bora-racing/milestone/2) is complete on `staging`: BR-010 to BR-024. The car can be driven around the oval with W/A/S/D. It steers with limited grip, loses speed against walls and returns to the start with R. F3 shows live driving values. The owner approved the handling on 2026-12-23 in the [first recorded playtest](playtests/2026-12-23-driving.md), and an automated lap test protects it. Its promotion to `production`, [#69](https://github.com/sthefanoc/bora-racing/pull/69), was merged on 2026-12-23 (`4d55700`).
 
 [M0 · Project foundation](https://github.com/sthefanoc/bora-racing/milestone/1) is complete: BR-001 to BR-009 and the stricter project check ([#35](https://github.com/sthefanoc/bora-racing/issues/35)). The owner merged its promotion to `production`, [#45](https://github.com/sthefanoc/bora-racing/pull/45), on 2026-12-23 (`3e397b1`).
 
@@ -30,10 +30,14 @@ M1 tasks merged to `staging`:
 - BR-023 · Lap regression tests and playtest instructions ([#67](https://github.com/sthefanoc/bora-racing/pull/67))
 - BR-024 · First driving playtest ([#68](https://github.com/sthefanoc/bora-racing/pull/68))
 
+M2 tasks merged to `staging`:
+
+- BR-025 + BR-027 + BR-028 · Race states, countdown and clock ([#70](https://github.com/sthefanoc/bora-racing/pull/70))
+- BR-030 + BR-031 + BR-032 · Checkpoints, lap counting and invalid crossings ([#71](https://github.com/sthefanoc/bora-racing/pull/71))
+
 ## Active tasks
 
-- BR-025 + BR-027 + BR-028 · Race states, countdown and clock ([#51](https://github.com/sthefanoc/bora-racing/issues/51), [#53](https://github.com/sthefanoc/bora-racing/issues/53), [#54](https://github.com/sthefanoc/bora-racing/issues/54))
-- BR-030 + BR-031 + BR-032 · Checkpoints, lap counting and invalid crossings ([#56](https://github.com/sthefanoc/bora-racing/issues/56), [#57](https://github.com/sthefanoc/bora-racing/issues/57), [#58](https://github.com/sthefanoc/bora-racing/issues/58)). They connect to the race states once those are merged.
+- BR-035 · Race information on the HUD ([#61](https://github.com/sthefanoc/bora-racing/issues/61))
 
 ## Blockers
 
@@ -51,8 +55,6 @@ The handling drive on 2026-12-23, on a Mac with wall response in place, settled 
 - F3 works on the owner's Mac only with Fn.
 
 The owner also chose to count that drive as the first playtest.
-
-Pending: review and merge of the M1 promotion PR, [#69](https://github.com/sthefanoc/bora-racing/pull/69).
 
 ## Next recommended tasks
 
