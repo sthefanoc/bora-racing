@@ -10,7 +10,7 @@ There is no playable build yet. See [current progress](docs/progress.md).
 
 **First question to answer** — After missing a corner, can a new player see what happened, recover quickly and want another lap?
 
-To contribute, take the next task from [current progress](docs/progress.md); the [roadmap](docs/roadmap.md) gives the order. The [playable checklist](docs/backlog.md) shows what each stage should let someone do. [Mac setup](docs/setup.md) covers installing Godot; its steps for creating a project by hand are out of date and will be rewritten in BR-009. Use the [game design](docs/design.md) for rules, the [technical plan](docs/architecture.md) for implementation, the [conventions](docs/conventions.md) for file locations and code style, and the [test sheet](docs/testing.md) after each change.
+To contribute, take the next task from [current progress](docs/progress.md); the [roadmap](docs/roadmap.md) gives the order. The [playable checklist](docs/backlog.md) shows what each stage should let someone do. [Setup](docs/setup.md) covers installing Godot, running the game and running the project check. If something misbehaves, see the [debugging guide](docs/debugging.md). Use the [game design](docs/design.md) for rules, the [technical plan](docs/architecture.md) for implementation, the [conventions](docs/conventions.md) for file locations and code style, and the [test sheet](docs/testing.md) after each change.
 
 ## What to build
 

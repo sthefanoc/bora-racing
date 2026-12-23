@@ -2,7 +2,7 @@
 
 Use this when something misbehaves, or when you want to see what the running game is doing. It targets Godot 4.8 on a Mac.
 
-**What was checked:** every command in the terminal table was run on Linux with Godot 4.8, with extra flags for a virtual display and an automatic exit. Menu, tab and button names were checked in the 4.8 editor on Linux. The macOS paths and shortcuts come from Godot's documentation and source code. Steps marked *editor, not verified* have not been clicked through, and nothing here has been tried on a Mac.
+**What was checked:** every command in the terminal table was run on Linux with Godot 4.8, with extra flags for a virtual display and an automatic exit. Menu, tab and button names were checked in the 4.8 editor on Linux. The macOS paths and shortcuts come from Godot's documentation and source code. Steps marked *editor, not verified* have not been clicked through. On a Mac, only opening and running the project has been confirmed.
 
 ## Find a runtime error
 
@@ -38,7 +38,7 @@ Run the current scene to test one piece alone. Run the project to test what a pl
 
 1. In the script editor, click the gutter to the left of a line number. A red dot appears. The Mac shortcut is Cmd+Shift+B.
 2. Run the game. It pauses before that line runs and opens **Stack Trace**.
-3. Use the buttons there: **Step Over** (F10), **Step Into** (F11), **Step Out** (Option+F11) and **Continue** (F12). On a Mac keyboard you may need to hold Fn.
+3. Use the buttons there: **Step Over** (F10), **Step Into** (F11), **Step Out** (Option+F11) and **Continue** (F12). On a Mac keyboard you may need to hold Fn. macOS may use F11 for Show Desktop; if so, click the **Step Into** button instead.
 4. While paused, use the **Evaluator** tab to evaluate an expression such as `position.x`.
 
 You can also write `breakpoint` on its own line in a script. Remove it before committing.
@@ -52,6 +52,8 @@ While the game runs, the **Scene** dock shows **Remote** and **Local**. **Remote
 Select a node under **Remote** to see its current values in the Inspector. Changes there affect only the running game and are lost when it stops. Copy a value you like into the saved scene. Switch back to **Local** when finished, because refreshing the remote tree can cause stutter.
 
 ## Show collision shapes
+
+*Menu item: editor, not verified.*
 
 Turn on **Debug > Visible Collision Shapes** in the menu bar at the top, then start the game again. The setting applies at launch. From a terminal, use `--debug-collisions`.
 
@@ -94,7 +96,7 @@ In the last command, replace `buggy.gd:7` with a line in a script that the runni
 
 ### An exit code of 0 does not mean it worked
 
-Godot exits with 0 even after script errors, including a script that fails to parse when its scene loads. Read the output and look for `SCRIPT ERROR:` and `ERROR:`. [BR-006](https://github.com/sthefanoc/bora-racing/issues/7) is adding `game/tools/check.sh` to do this for you.
+Godot exits with 0 even after script errors, including a script that fails to parse when its scene loads. Read the output and look for `SCRIPT ERROR:` and `ERROR:`. The [project check](setup.md#4-run-the-project-check), `game/tools/check.sh`, does this for you and exits with 1 if it finds a problem.
 
 Godot also saves the output of each run. On a Mac, the latest log should be at `~/Library/Application Support/Godot/app_userdata/Bora Racing/logs/godot.log`.
 
