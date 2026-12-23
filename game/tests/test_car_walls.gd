@@ -2,20 +2,22 @@ extends GutTest
 ## Checks what a wall does to a car: its speed, the way out and [signal Car.wall_hit].
 
 const CAR_SCENE := preload("res://car/car.tscn")
+# Expected numbers below belong to these stats, so tuning the starter car does not
+# change them.
+const FIXED_STATS := preload("res://tests/fixed_stats.tres")
 const OVAL_SCENE := preload("res://tracks/test_oval.tscn")
 const TOLERANCE := 0.05
 const CAR_LENGTH := 28.0
 
 
-## Reports a wall straight ahead for one tick, as Godot does on rare occasions.
+## Feels the listed values of [method Car._get_into_wall], one per tick, before it
+## feels the real walls again.
 class MisledCar extends Car:
-	var mislead := false
+	var readings: Array[float] = []
 
 	func _get_into_wall() -> float:
-		if mislead:
-			mislead = false
-			return 1.0
-		return super()
+		var real := super()
+		return real if readings.is_empty() else readings.pop_front()
 
 
 ## Follows one edge of the road while pointing into it by a fixed angle.
@@ -52,11 +54,18 @@ func _add_wall(at: Vector2, normal: Vector2) -> void:
 func _add_car(heading_degrees: float, start_speed: float, car: Car = null) -> Car:
 	if car == null:
 		car = CAR_SCENE.instantiate()
+	car.stats = FIXED_STATS
 	car.rotation = deg_to_rad(heading_degrees)
 	car.speed = start_speed
 	add_child_autofree(car)
 	watch_signals(car)
 	return car
+
+
+func _add_misled_car(heading_degrees: float, start_speed: float) -> MisledCar:
+	var car: Car = CAR_SCENE.instantiate()
+	car.set_script(MisledCar)
+	return _add_car(heading_degrees, start_speed, car) as MisledCar
 
 
 ## Lets the car run with these commands and returns its speed after each tick.
@@ -186,6 +195,21 @@ func test_wall_hit_comes_once_per_contact_with_the_speed_into_the_wall() -> void
 	_assert_close(get_signal_parameters(car, "wall_hit")[0], 100.0, "in reverse, positive")
 
 
+func test_a_contact_ends_after_a_tenth_of_a_second_off_the_wall() -> void:
+	_add_wall(Vector2(100, 0), Vector2.LEFT)
+	var car := _add_misled_car(60.0, 360.0)
+	await _hold(car, 1.0, 0.0, 0.0, 1.0)
+	assert_signal_emit_count(car, "wall_hit", 1, "first touch")
+	# The car keeps driving along the wall but does not feel it. Six ticks are
+	# 0.1 s, where rounding would decide, so test one tick to each side.
+	car.readings.assign([0.0, 0.0, 0.0, 0.0, 0.0])
+	await _hold(car, 1.0, 0.0, 0.0, 0.5)
+	assert_signal_emit_count(car, "wall_hit", 1, "5 ticks off the wall: same contact")
+	car.readings.assign([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+	await _hold(car, 1.0, 0.0, 0.0, 0.5)
+	assert_signal_emit_count(car, "wall_hit", 2, "7 ticks off the wall: new hit")
+
+
 func test_reset_to_ends_the_contact() -> void:
 	_add_wall(Vector2(100, 0), Vector2.LEFT)
 	var car := _add_car(0.0, 360.0)
@@ -197,15 +221,12 @@ func test_reset_to_ends_the_contact() -> void:
 
 func test_one_wrong_wall_direction_does_not_cut_the_speed() -> void:
 	_add_wall(Vector2(100, 0), Vector2.LEFT)
-	var stats: CarStats = load("res://car/starter_stats.tres")
-	var car: Car = CAR_SCENE.instantiate()
-	car.set_script(MisledCar)
-	car.stats = stats
-	_add_car(80.0, 360.0, car)
+	var car := _add_misled_car(80.0, 360.0)
 	await _hold(car, 1.0, 0.0, 0.0, 2.0)
-	(car as MisledCar).mislead = true
+	# As Godot does on rare occasions: straight ahead, for one tick.
+	car.readings = [1.0]
 	var speeds := await _hold(car, 1.0, 0.0, 0.0, 0.5)
-	assert_false((car as MisledCar).mislead, "the wrong direction was used")
+	assert_true(car.readings.is_empty(), "the wrong direction was used")
 	_assert_close(speeds.min(), 310.0, "slowest")
 
 
