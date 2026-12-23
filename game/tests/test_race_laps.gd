@@ -70,7 +70,8 @@ func after_each() -> void:
 	_send_reset_key(false)
 
 
-func test_lap_times_match_the_autopilot() -> void:
+func test_lap_times_and_results_match_the_autopilot() -> void:
+	await get_tree().physics_frame
 	_add_race(1)
 	var car: Car = _race.get_node(^"Cars/Car")
 	var autopilot: LapTest.Autopilot = add_child_autofree(LapTest.Autopilot.new())
@@ -83,20 +84,23 @@ func test_lap_times_match_the_autopilot() -> void:
 		assert_eq(who, car)
 		totals.append(laps)
 		times.append(time))
+	var deliveries: Array[Array] = []
+	_race.results_ready.connect(func(results: Array[CarResult]) -> void:
+		deliveries.append(results))
 
-	# Works out each crossing of the finish line from the car's own positions.
+	# Works out each crossing of the finish line from the car's own positions and
+	# the number of ticks, without the race's clock.
 	var finish := _gates[FINISH].position
 	var measured: Array[float] = []
 	var before := car.position
-	var time_before := _race.race_time
 	for tick: int in roundi(TIME_LIMIT * Engine.physics_ticks_per_second):
 		await get_tree().physics_frame
 		var now := car.position
 		if absf(now.y - finish.y) < 70.0 and before.x < finish.x and now.x >= finish.x:
 			var fraction := (finish.x - before.x) / (now.x - before.x)
-			measured.append(lerpf(time_before, _race.race_time, fraction))
+			# This many whole ticks had passed at the position before.
+			measured.append((tick + fraction) / Engine.physics_ticks_per_second)
 		before = now
-		time_before = _race.race_time
 		if measured.size() == 4:
 			break
 
@@ -113,6 +117,22 @@ func test_lap_times_match_the_autopilot() -> void:
 		assert_almost_eq(times[lap] - times[lap - 1], autopilot.lap_times[lap], 1.5 / 60,
 				"time of lap %d" % (lap + 1))
 
+	assert_eq(_race.state, Race.State.RESULTS)
+	assert_eq(_race.race_time, times[2], "clock stops at the finish")
+	assert_eq(deliveries.size(), 1, "results come once")
+	if deliveries.size() != 1:
+		return
+	var result: CarResult = deliveries[0][0]
+	assert_eq(result.position, 1)
+	assert_almost_eq(result.total_time, measured[3], 0.0005, "total time")
+	assert_eq(result.lap_times.size(), 3)
+	assert_almost_eq(result.lap_times[0], measured[1], 0.0005, "first lap, from the start")
+	for lap: int in [1, 2]:
+		assert_almost_eq(result.lap_times[lap], measured[lap + 1] - measured[lap], 0.0005,
+				"result of lap %d" % (lap + 1))
+	assert_almost_eq(result.lap_times[0] + result.lap_times[1] + result.lap_times[2],
+			result.total_time, 0.000001, "laps add up")
+
 
 func test_three_circuits_count_three_laps_for_each_car() -> void:
 	var pilots := _add_race(4)
@@ -126,13 +146,20 @@ func test_three_circuits_count_three_laps_for_each_car() -> void:
 	var expected: Array[int] = [FINISH]
 	for lap: int in 3:
 		expected.append_array([0, 1, 2, FINISH])
+	var results: Array[CarResult] = []
+	_race.results_ready.connect(func(delivered: Array[CarResult]) -> void:
+		results.assign(delivered))
 
+	await _drive_until(func() -> bool: return _laps(middle) == 3)
+	assert_lt(_laps(slow), 3, "cars keep separate counts")
 	assert_true(await _drive_until(func() -> bool:
-		return _all(func(pilot: Pilot) -> bool: return _laps(pilot) >= 3)), "all finished")
+		return _race.state == Race.State.RESULTS), "all finished")
 	for pilot: Pilot in _pilots.values():
-		# Cars that finished early drove on, so compare only the first three laps.
-		assert_eq(pilot.crossings.slice(0, expected.size()), expected, "every gate once per lap")
-	assert_gt(_laps(middle), _laps(slow), "cars keep separate counts")
+		assert_eq(_laps(pilot), 3)
+		assert_eq(pilot.crossings, expected, "every gate once per lap")
+	assert_eq(middle.car.speed, 0.0, "rolled to a stop while others raced")
+	assert_eq(results.map(func(result: CarResult) -> int: return result.position), [1, 2, 3, 4])
+	assert_eq(results[-1].car, slow.car, "slowest comes last")
 	# The middle of a car sliding along the wall is 7 px from it.
 	assert_lt(left.farthest_left, -60.0, "drove along the left wall")
 	assert_gt(right.farthest_right, 60.0, "drove along the right wall")

@@ -10,6 +10,9 @@ class_name Race extends Node2D
 ## [code]dev_reset[/code] (R) puts every car back on its own marker, where it
 ## begins its current lap again. Completed laps, the state, the countdown and the
 ## clock stay as they are.
+##
+## A car finishes with its last lap. From then on it only rolls to a stop, and the
+## race ends once every car has finished.
 
 ## Emitted after each change of [member state]. A new race is already in
 ## COUNTDOWN, so there is no signal for that: read [member state] instead.
@@ -19,6 +22,9 @@ signal state_changed(state: State)
 ## to a fraction of a tick. Cars that finish in the same tick are reported one
 ## after the other, not in the order they crossed.
 signal lap_completed(car: Car, laps: int, time: float)
+## Emitted once, when the race ends and right after [signal state_changed]. The
+## [param results] come winner first. A car that did not finish has none.
+signal results_ready(results: Array[CarResult])
 
 ## A race goes through these once, in this order.
 enum State {
@@ -30,7 +36,7 @@ enum State {
 	RESULTS,
 }
 
-## Laps in a race. Nothing ends the race after them yet.
+## Laps in a race.
 const LAP_COUNT := 3
 
 ## Length of the countdown. Set it before adding the race to the scene tree, for
@@ -45,11 +51,13 @@ var countdown_left := 0.0
 ## Seconds raced so far. Read only.
 ##
 ## The race runs before its cars and gates, so during their physics tick this
-## already is the time at the end of that tick.
+## already is the time at the end of that tick. Once every car has finished, it is
+## the exact time at which the last one did.
 var race_time := 0.0
 
-# Both hold the cars in this race and no others.
+# These hold the cars in this race and no others.
 var _progress: Dictionary[Car, LapProgress] = {}
+var _results: Dictionary[Car, CarResult] = {}
 var _start_markers: Dictionary[Car, Marker2D] = {}
 
 @onready var _starts: Node2D = $Track/Starts
@@ -92,11 +100,36 @@ func get_laps(car: Car) -> int:
 	return _progress[car].laps
 
 
-## Ends the race: the clock stops and the cars roll to a stop. Does nothing unless
-## the race is running, so calling it twice is harmless.
+## Ends the race: the clock stops, the cars roll to a stop and the results go out.
+## Does nothing unless the race is running, so calling it twice is harmless.
+##
+## The race calls this itself once every car has finished.
 func end_race() -> void:
-	if state == State.RUNNING:
-		_change_state(State.RESULTS)
+	if state != State.RUNNING:
+		return
+	var results: Array[CarResult] = []
+	for car: Car in _results:
+		if _has_finished(car):
+			results.append(_results[car])
+	CarResult.rank(results)
+	_change_state(State.RESULTS)
+	results_ready.emit(results)
+
+
+# Computer cars, once they exist, should not keep the players waiting. Then this
+# has to leave them out.
+func _end_race_if_all_finished() -> void:
+	if state != State.RUNNING or not _results.keys().all(_has_finished):
+		return
+	# The clock already shows the end of this tick, a little after the finish.
+	race_time = 0.0
+	for result: CarResult in _results.values():
+		race_time = maxf(race_time, result.total_time)
+	end_race()
+
+
+func _has_finished(car: Car) -> bool:
+	return _progress[car].laps >= LAP_COUNT
 
 
 func _change_state(next: State) -> void:
@@ -106,8 +139,8 @@ func _change_state(next: State) -> void:
 
 
 func _update_car_controls() -> void:
-	for car: Car in _cars.get_children():
-		car.controls_enabled = state == State.RUNNING and _start_markers.has(car)
+	for car: Car in _start_markers:
+		car.controls_enabled = state == State.RUNNING and not _has_finished(car)
 
 
 func _assign_start_markers() -> void:
@@ -116,6 +149,7 @@ func _assign_start_markers() -> void:
 		if car.get_index() < places:
 			_start_markers[car] = _starts.get_child(car.get_index())
 		else:
+			_park(car)
 			push_error("%s stays parked: the track has start markers for only %d of the %d cars."
 					% [car.name, places, _cars.get_child_count()])
 
@@ -124,13 +158,21 @@ func _assign_start_markers() -> void:
 func _on_car_added(car: Car) -> void:
 	# Cars also come by here when the whole race is taken out of the tree and put back.
 	if not _start_markers.has(car):
-		car.controls_enabled = false
+		_park(car)
 		push_error("%s stays parked: add cars before the race enters the scene tree." % car.name)
+
+
+# Without controls alone, a car that lies inside a wall would be pushed around.
+# Turning off only its physics tick does not work for a car that is just being
+# added, because Godot turns that on again when the car is ready.
+func _park(car: Car) -> void:
+	car.process_mode = Node.PROCESS_MODE_DISABLED
 
 
 func _watch_gates() -> void:
 	for car: Car in _start_markers:
 		_progress[car] = LapProgress.new(_gates.get_child_count())
+		_results[car] = CarResult.new(car)
 	for gate: Gate in _gates.get_children():
 		gate.crossed.connect(_on_gate_crossed.bind(gate.get_index()))
 		for car: Car in _progress:
@@ -138,9 +180,17 @@ func _watch_gates() -> void:
 
 
 func _on_gate_crossed(car: Car, seconds_ago: float, gate: int) -> void:
-	# After the race, cars can still roll across a gate.
-	if state == State.RUNNING and _progress[car].cross_gate(gate):
-		lap_completed.emit(car, _progress[car].laps, race_time - seconds_ago)
+	# After its last lap or the race, a car can still roll across a gate.
+	if state != State.RUNNING or _has_finished(car) or not _progress[car].cross_gate(gate):
+		return
+	var time := race_time - seconds_ago
+	_results[car].add_lap(time)
+	if _has_finished(car):
+		_update_car_controls()
+		# Runs at the end of this tick, once every lap in it has been reported, and
+		# before the next frame is drawn.
+		_end_race_if_all_finished.call_deferred()
+	lap_completed.emit(car, _progress[car].laps, time)
 
 
 func _reset_cars() -> void:

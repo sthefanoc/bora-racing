@@ -4,7 +4,7 @@ extends GutTest
 const RACE_SCENE := preload("res://race/race.tscn")
 const CAR_SCENE := preload("res://car/car.tscn")
 const LapTest := preload("res://tests/test_laps.gd")
-## Plenty for four laps of 8 to 9 seconds. A stuck car stops the drive here.
+## Plenty for three laps of 8 to 9 seconds. A stuck car stops the drive here.
 const TIME_LIMIT := 45.0
 
 
@@ -70,7 +70,8 @@ func test_clock_stands_still_in_the_results_and_while_paused() -> void:
 	assert_eq(_text(^"RaceTime"), "0:02.000", "results")
 
 
-# Compares every single frame with the race, from the countdown into a fourth lap.
+# Compares every single frame with the race, from the countdown until the car has
+# rolled to a stop after the finish.
 func test_values_match_the_race_on_every_frame() -> void:
 	await _add_race(1.0)
 	_drive(_car)
@@ -98,10 +99,12 @@ func test_values_match_the_race_on_every_frame() -> void:
 		if not last.begins_with("Last ") or absf(_parse(last.trim_prefix("Last ")) - time) > 0.00051:
 			_mismatches.append("last lap %s instead of %f" % [last, time]))
 
-	await _run_until(func() -> bool: return _race.get_laps(_car) == 4)
-	await _run_ticks(10)
+	await _run_until(func() -> bool: return _race.state == Race.State.RESULTS)
+	await _run_ticks(120)
+	assert_eq(_car.speed, 0.0)
 	assert_eq(_mismatches.slice(0, 5), [] as Array[String])
-	assert_eq(finishes.size(), 5, "drove four laps")
+	assert_eq(finishes.size(), 4, "drove three laps")
+	assert_eq(_text(^"RaceTime"), TimeFormat.format_time(finishes[-1]), "the exact finish time")
 	assert_eq(laps_shown, ["Lap 1/3", "Lap 2/3", "Lap 3/3"] as Array[String])
 
 
