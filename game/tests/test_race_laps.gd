@@ -138,6 +138,44 @@ func test_three_circuits_count_three_laps_for_each_car() -> void:
 	assert_gt(right.farthest_right, 60.0, "drove along the right wall")
 
 
+# Only the finish line may tell cars apart, not the place they start from.
+func test_both_start_markers_are_equally_fast() -> void:
+	_add_race(2)
+	for car: Car in _pilots:
+		var autopilot: LapTest.Autopilot = add_child_autofree(LapTest.Autopilot.new())
+		autopilot.line = _line
+		autopilot.brakes_for_hairpin = true
+		car.driver = autopilot
+	var first_laps: Dictionary[Car, float] = {}
+	_race.lap_completed.connect(func(car: Car, laps: int, time: float) -> void:
+		if laps == 1:
+			first_laps[car] = time)
+	var places: Array[Vector2] = []
+	for car: Car in _pilots:
+		places.append(car.position)
+	assert_ne(places[0], places[1], "different places")
+
+	assert_true(await _drive_until(func() -> bool: return first_laps.size() == 2))
+	var times := first_laps.values()
+	if times.size() == 2:
+		assert_almost_eq(times[0], times[1], 0.03, "seconds for the first lap")
+
+
+func test_r_restarts_the_lap_of_every_car() -> void:
+	var pilots := _add_race(2)
+	await _drive_until(func() -> bool:
+		return _all(func(pilot: Pilot) -> bool: return pilot.crossings.has(2)))
+	_send_reset_key(true)
+	await _drive_until(func() -> bool:
+		return _all(func(pilot: Pilot) -> bool: return pilot.crossings.count(FINISH) == 2))
+	for pilot: Pilot in pilots:
+		assert_eq(_laps(pilot), 0, "the cut lap does not count")
+	await _drive_until(func() -> bool:
+		return _all(func(pilot: Pilot) -> bool: return pilot.crossings.count(FINISH) == 3))
+	for pilot: Pilot in pilots:
+		assert_eq(_laps(pilot), 1, "clean circuit counts")
+
+
 func test_laps_match_the_distance_driven() -> void:
 	var pilot := _add_race(1)[0]
 	await _drive_until(func() -> bool: return _laps(pilot) == 1)
@@ -249,17 +287,20 @@ func _laps(pilot: Pilot) -> int:
 	return _race.get_laps(pilot.car)
 
 
-## Starts a race without a countdown. All its cars begin on the start position,
-## each driven by a pilot. The first is the race's own car.
+## Starts a race without a countdown, each car driven by a pilot. The first is the
+## race's own car. Cars that find no marker on the track share the first one's place.
 func _add_race(car_count: int) -> Array[Pilot]:
 	_race = RACE_SCENE.instantiate()
 	_race.countdown_seconds = 0.0
 	_line = (_race.get_node(^"Track/RacingLine") as Path2D).curve
 	var cars := _race.get_node(^"Cars")
 	for i: int in car_count - 1:
-		var extra: Car = CAR_SCENE.instantiate()
-		extra.transform = _start()
-		cars.add_child(extra)
+		cars.add_child(CAR_SCENE.instantiate())
+	var starts := _race.get_node(^"Track/Starts")
+	while starts.get_child_count() < car_count:
+		var marker := Marker2D.new()
+		marker.transform = _start()
+		starts.add_child(marker)
 	var pilots: Array[Pilot] = []
 	for car: Car in cars.get_children():
 		car.stats = FIXED_STATS
