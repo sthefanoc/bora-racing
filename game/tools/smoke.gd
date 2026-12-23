@@ -1,7 +1,8 @@
 extends SceneTree
 ## Runs the main scene for a fixed number of frames. Run by check.sh.
 
-const FRAMES := 120
+# Long enough to get through the three-second countdown and race for a second.
+const FRAMES := 240
 
 var _frames := 0
 

@@ -4,7 +4,7 @@ Use Godot 4 and GDScript. The built-in 2D editor lets us place walls, start posi
 
 File locations, naming and code style are in the [conventions](conventions.md).
 
-The driving contracts below were built in M1. Race rules, the HUD, computer drivers, content and storage are plans for later milestones. If an issue changes a contract, update this file in the same PR.
+The driving contracts below were built in M1, and the [race states and clock](#states-and-clock) in M2. Gates, laps, the HUD, computer drivers, content and storage are plans for later milestones. If an issue changes a contract, update this file in the same PR.
 
 ## Project settings
 
@@ -128,7 +128,29 @@ For the computer driver, aim at a point ahead along the racing line and slow dow
 
 ## Race rules
 
-Countdown → Running → Results. Freeze controls and timer outside Running. Start just behind the finish line expecting checkpoint 1. A gate signals its ID and car to Race. Accept only the expected ID and a positive dot product between velocity and the gate's forward arrow. Require checkpoints 1, 2 and 3 before finish, then increment completed laps and expect 1 again. Keep progress per car. The first car to complete three laps wins. Compare crossing times within the physics tick for close finishes and allow a draw for identical times. A draw pays second place and does not count as a win.
+### States and clock
+
+`Race` in `race/race.gd` owns the state and the clock. A race goes through its states once, in this order. To start over, load the scene again.
+
+| `Race.State` | Cars | `race_time` | Ends when |
+| --- | --- | --- | --- |
+| `COUNTDOWN` | Hold still | 0 | `countdown_seconds` (3) have passed |
+| `RUNNING` | Obey their drivers | Runs | `end_race()` is called |
+| `RESULTS` | Coast to a stop | Stands still | |
+
+- `state`, `countdown_left` and `race_time` are for reading only. `state_changed(state: Race.State)` reports each change. A new race is already in `COUNTDOWN`, which sends no signal.
+- `end_race()` does nothing outside `RUNNING`. Nothing in the game calls it yet; lap counting and the winner rule will.
+- Race switches `controls_enabled` on every car under `Cars` when the state changes. While it is off, the car ignores its driver and all its commands are zero, so it coasts to a stop or stays parked. A car added later has to be switched off by whoever adds it.
+- Both timers count physics time. They pause with the scene tree and do not depend on the frame rate. At 60 ticks per second the default countdown takes 180 ticks, and a held accelerator moves the car on the next tick, the first of `RUNNING`.
+- Race runs before its cars, so in a car's tick `race_time` is already the time at the end of that tick. A car that crosses a line at `fraction` of the tick (0 to 1) crosses at `race_time - (1 - fraction) * delta`. This holds only for a crossing found in the tick in which it happens.
+- Set `countdown_seconds` to 0 before adding the race to the tree to start driving on its first tick. Tests do this to skip the wait.
+- R (`dev_reset`) moves the car to the start and leaves state, countdown and clock alone.
+
+`CountdownLabel` shows 3, 2, 1, Go! until the HUD replaces it. It only reads Race, so its node and `race/countdown_label.gd` can simply be deleted.
+
+### Gates, laps and winner
+
+Start just behind the finish line expecting checkpoint 1. A gate signals its ID and car to Race. Accept only the expected ID and a positive dot product between velocity and the gate's forward arrow. Require checkpoints 1, 2 and 3 before finish, then increment completed laps and expect 1 again. Keep progress per car. The first car to complete three laps wins. Compare crossing times within the physics tick for close finishes and allow a draw for identical times. A draw pays second place and does not count as a win.
 
 ## Content and storage
 
