@@ -4,7 +4,7 @@ Use Godot 4 and GDScript. The built-in 2D editor lets us place walls, start posi
 
 File locations, naming and code style are in the [conventions](conventions.md).
 
-The driving contracts below were built in M1, and the [race states and clock](#states-and-clock) in M2. Gates, laps, the HUD, computer drivers, content and storage are plans for later milestones. If an issue changes a contract, update this file in the same PR.
+The driving contracts below were built in M1, and the [race states and clock](#states-and-clock) in M2, along with the [gates and laps](#gates-laps-and-winner). The winner rule, the HUD, computer drivers, content and storage are plans for later milestones. If an issue changes a contract, update this file in the same PR.
 
 ## Project settings
 
@@ -17,7 +17,7 @@ The driving contracts below were built in M1, and the [race states and clock](#s
 | --- | --- |
 | 1 walls | Track edges |
 | 2 cars | Cars |
-| 3 gates | Checkpoints and finish line |
+| 3 gates | Reserved. Gates compare positions instead of using physics areas |
 | 4 surfaces | Grip and other surface areas |
 | 5 projectiles | Pulse shots |
 
@@ -32,7 +32,7 @@ Race (Node2D)                    race/race.tscn, owns race state, clock and resu
   Track (Node2D)                 one interchangeable scene per layout
     Walls (StaticBody2D)         collision shapes along both edges
     Starts (Marker2D children)   Start1, Start2 …, one per driver
-    Gates (Area2D children)      ordered checkpoints and finish line, empty in M1
+    Gates (Gate children)        Checkpoint1, Checkpoint2 … and Finish, in race order
     RacingLine (Path2D)          drawn in race direction, for autopilot and AI
   Cars (Node2D)                  instances of car/car.tscn
     Car (CharacterBody2D)        movement and collision response
@@ -44,6 +44,10 @@ Race (Node2D)                    race/race.tscn, owns race state, clock and resu
 ```
 
 **Track contract** Every track has the child names above. A start marker's +X axis is the race direction. Wall collision matches the visible edge. `tracks/track.gd` generates the road and the walls from `RacingLine`, which is currently also the center of the road. The first track is `tracks/test_oval.tscn`, with a road about 140 px wide and one hairpin, close to 180°, of about 90–110 px centerline radius. A 90° corner that size would not do, because a car can cut across it flat-out. The whole course fits the 1280 × 720 view.
+
+**Gates** A gate (`tracks/gate.gd`) is a line from wall to wall on the racing line, with +X in race direction. The finish line comes last under `Gates` and is just ahead of the start markers. Only the finish line is visible in the game. Gates do not follow `RacingLine`, so move them after changing it or `road_width`; the track test fails if they no longer fit.
+
+After the cars have moved, each gate compares where the center of every car given to `watch(car)` was and is. If that move crosses the line in race direction, it emits `crossed(car, seconds_ago)`. The second value is the time from the crossing to the end of the tick. Resets are not crossings: a car cannot move farther in a tick than its velocity takes it.
 
 ## Driving
 
@@ -116,6 +120,7 @@ The automated tests measure these in the game, with Godot 4.8. The movement, ste
 - **Track:** the test oval's 140 px road fits the view and its walls have no gaps. Car-sized bodies at 360 px/s neither pass through the walls nor snag on them.
 - **Steering:** the turn radius is 43 px at 150 px/s and 185 px at 360 px/s, within 5%.
 - **Walls:** with throttle held, the car settles at 310, 217, 110 and 72 px/s at 10°, 30°, 60° and 90° to the wall, within 5%, and `wall_hit` comes once per contact. A contact continues after five ticks off the wall and has ended after seven.
+- **Gates:** on the test oval, cars at full speed, at half throttle and along either wall pass every gate exactly once per lap. Backward crossings and resets are never reported, and a skipped checkpoint gives no lap.
 - **Laps:** an autopilot drives the starter car for three laps in the race. Braking for the hairpin takes about 7.9 seconds per lap without touching a wall, and flat-out about 8.1. The [lap test](testing.md#lap-test) has the details.
 
 In earlier autopilot runs with the game's own car and track, braking for the hairpin beat driving flat-out by about 0.15 to 0.33 seconds on laps of about 8 seconds, depending on the line. The lap tables are in [PR #47](https://github.com/sthefanoc/bora-racing/pull/47) and its review comment.
@@ -139,18 +144,24 @@ For the computer driver, aim at a point ahead along the racing line and slow dow
 | `RESULTS` | Coast to a stop | Stands still | |
 
 - `state`, `countdown_left` and `race_time` are for reading only. `state_changed(state: Race.State)` reports each change. A new race is already in `COUNTDOWN`, which sends no signal.
-- `end_race()` does nothing outside `RUNNING`. Nothing in the game calls it yet; lap counting and the winner rule will.
+- `end_race()` does nothing outside `RUNNING`. Nothing in the game calls it yet; the winner rule will.
 - Race switches `controls_enabled` on every car under `Cars` when the state changes. While it is off, the car ignores its driver and all its commands are zero, so it coasts to a stop or stays parked. A car added later has to be switched off by whoever adds it.
 - Both timers count physics time. They pause with the scene tree and do not depend on the frame rate. At 60 ticks per second the default countdown takes 180 ticks, and a held accelerator moves the car on the next tick, the first of `RUNNING`.
-- Race runs before its cars, so in a car's tick `race_time` is already the time at the end of that tick. A car that crosses a line at `fraction` of the tick (0 to 1) crosses at `race_time - (1 - fraction) * delta`. This holds only for a crossing found in the tick in which it happens.
+- Race runs before its cars, so in a car's tick `race_time` is already the time at the end of that tick. Gates run after the cars and report a crossing in the tick in which it happens, at `race_time - seconds_ago`.
 - Set `countdown_seconds` to 0 before adding the race to the tree to start driving on its first tick. Tests do this to skip the wait.
-- R (`dev_reset`) moves the car to the start and leaves state, countdown and clock alone.
+- R (`dev_reset`) moves the car to the start, where it begins its current lap again. Completed laps, state, countdown and clock stay as they are.
 
 `CountdownLabel` shows 3, 2, 1, Go! until the HUD replaces it. It only reads Race, so its node and `race/countdown_label.gd` can simply be deleted.
 
 ### Gates, laps and winner
 
-Start just behind the finish line expecting checkpoint 1. A gate signals its ID and car to Race. Accept only the expected ID and a positive dot product between velocity and the gate's forward arrow. Require checkpoints 1, 2 and 3 before finish, then increment completed laps and expect 1 again. Keep progress per car. The first car to complete three laps wins. Compare crossing times within the physics tick for close finishes and allow a draw for identical times. A draw pays second place and does not count as a win.
+A lap is checkpoints 1, 2 and 3 in race direction, then the finish. [Gates](#scene-structure) report crossings in race direction and Race passes them on to one `LapProgress` (`race/lap_progress.gd`) per car, only in `RUNNING`.
+
+- `LapProgress` accepts only the gate that comes next, starting with checkpoint 1. Any other gate is ignored, including the finish just ahead of the start. A driver who skipped a gate can go back to it or pass it the next time around.
+- `lap_completed(car: Car, laps: int, time: float)` reports each lap with the `race_time` at which the car crossed the finish line, exact to a fraction of a tick. `get_laps(car)` returns the count.
+- Every car has to be under `Cars` before the race enters the tree.
+
+The winner rule is not built yet. The first car to complete three laps wins, and identical times are a draw, which pays second place and does not count as a win. Compare the `time` of cars that finish in the same tick: their signals come one after the other, not in the order they crossed. Calling `end_race()` on the first one would drop the others, so end the race after the tick.
 
 ## Content and storage
 
