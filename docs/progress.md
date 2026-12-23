@@ -34,10 +34,13 @@ M2 tasks merged to `staging`:
 
 - BR-025 + BR-027 + BR-028 · Race states, countdown and clock ([#70](https://github.com/sthefanoc/bora-racing/pull/70))
 - BR-030 + BR-031 + BR-032 · Checkpoints, lap counting and invalid crossings ([#71](https://github.com/sthefanoc/bora-racing/pull/71))
+- BR-035 · Race information on the HUD ([#72](https://github.com/sthefanoc/bora-racing/pull/72))
+- BR-029 · Pause, resume and restart ([#73](https://github.com/sthefanoc/bora-racing/pull/73))
 
 ## Active tasks
 
-- BR-035 · Race information on the HUD ([#61](https://github.com/sthefanoc/bora-racing/issues/61))
+- BR-026 · Starting grid, in review ([#74](https://github.com/sthefanoc/bora-racing/pull/74))
+- BR-033 + BR-034 · Winners, draws and race results ([#59](https://github.com/sthefanoc/bora-racing/issues/59), [#60](https://github.com/sthefanoc/bora-racing/issues/60)), built on #74
 
 ## Blockers
 

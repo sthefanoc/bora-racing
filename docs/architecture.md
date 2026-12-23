@@ -4,7 +4,7 @@ Use Godot 4 and GDScript. The built-in 2D editor lets us place walls, start posi
 
 File locations, naming and code style are in the [conventions](conventions.md).
 
-The driving contracts below were built in M1, and the [race states and clock](#states-and-clock) in M2, along with the [gates and laps](#gates-laps-and-winner). The [HUD](#hud) shows them. The winner rule, computer drivers, content and storage are plans for later milestones. If an issue changes a contract, update this file in the same PR.
+The driving contracts below were built in M1, and the [race states and clock](#states-and-clock) in M2, along with the [gates and laps](#gates-and-laps) and the [results](#finish-and-results). The [HUD](#hud) shows the race. Computer drivers, content and storage are plans for later milestones. If an issue changes a contract, update this file in the same PR.
 
 ## Project settings
 
@@ -124,6 +124,7 @@ The automated tests measure these in the game, with Godot 4.8. The movement, ste
 - **Gates:** on the test oval, cars at full speed, at half throttle and along either wall pass every gate exactly once per lap. Backward crossings and resets are never reported, and a skipped checkpoint gives no lap.
 - **Starting grid:** both places on the test oval take the same time for the first lap, within 0.03 seconds.
 - **Laps:** an autopilot drives the starter car for three laps in the race. Braking for the hairpin takes about 7.9 seconds per lap without touching a wall, and flat-out about 8.1. The [lap test](testing.md#lap-test) has the details.
+- **Results:** an autopilot's total and lap times match its crossings, worked out from its positions and the number of ticks, within 0.0005 seconds. Two cars that finish 2 px apart in the same tick get the right winner in either node order.
 
 In earlier autopilot runs with the game's own car and track, braking for the hairpin beat driving flat-out by about 0.15 to 0.33 seconds on laps of about 8 seconds, depending on the line. The lap tables are in [PR #47](https://github.com/sthefanoc/bora-racing/pull/47) and its review comment.
 
@@ -142,12 +143,12 @@ For the computer driver, aim at a point ahead along the racing line and slow dow
 | `Race.State` | Cars | `race_time` | Ends when |
 | --- | --- | --- | --- |
 | `COUNTDOWN` | Hold still | 0 | `countdown_seconds` (3) have passed |
-| `RUNNING` | Obey their drivers | Runs | `end_race()` is called |
+| `RUNNING` | Obey their drivers | Runs | Every car has [finished](#finish-and-results) |
 | `RESULTS` | Coast to a stop | Stands still | |
 
 - `state`, `countdown_left` and `race_time` are for reading only. `state_changed(state: Race.State)` reports each change. A new race is already in `COUNTDOWN`, which sends no signal.
-- `end_race()` does nothing outside `RUNNING`. Nothing in the game calls it yet; the winner rule will.
-- Race switches `controls_enabled` on its cars when the state changes. While it is off, the car ignores its driver and all its commands are zero, so it coasts to a stop or stays parked.
+- Race calls `end_race()` itself. Other code can call it to stop a race early. It does nothing outside `RUNNING`.
+- Race switches `controls_enabled` on its cars when the state changes, and off for each car that finishes. While it is off, the car ignores its driver and all its commands are zero, so it coasts to a stop or stays parked.
 - The cars under `Cars` when the race enters the tree take part. The first starts on `Start1`, the second on `Start2` and so on. A car without a marker, or one added later, stays parked for the whole race and Race reports an error that names it. The game has one car; the test oval has two markers.
 - Both timers count physics time. They pause with the scene tree and do not depend on the frame rate. At 60 ticks per second the default countdown takes 180 ticks, and a held accelerator moves the car on the next tick, the first of `RUNNING`.
 - Race runs before its cars, so in a car's tick `race_time` is already the time at the end of that tick. Gates run after the cars and report a crossing in the tick in which it happens, at `race_time - seconds_ago`.
@@ -163,14 +164,32 @@ For the computer driver, aim at a point ahead along the racing line and slow dow
 
 The labels sit on the infield of the test oval, off the road and clear of the debug overlay. The space to the right of `Player1` is for a second player. A track with another shape needs another layout.
 
-### Gates, laps and winner
+### Gates and laps
 
 A lap is checkpoints 1, 2 and 3 in race direction, then the finish. [Gates](#scene-structure) report crossings in race direction and Race passes them on to one `LapProgress` (`race/lap_progress.gd`) per car, only in `RUNNING`.
 
 - `LapProgress` accepts only the gate that comes next, starting with checkpoint 1. Any other gate is ignored, including the finish just ahead of the start. A driver who skipped a gate can go back to it or pass it the next time around.
 - `lap_completed(car: Car, laps: int, time: float)` reports each lap with the `race_time` at which the car crossed the finish line, exact to a fraction of a tick. `get_laps(car)` returns the count for a car that takes part.
 
-The winner rule is not built yet. The first car to complete three laps wins, and identical times are a draw, which pays second place and does not count as a win. Compare the `time` of cars that finish in the same tick: their signals come one after the other, not in the order they crossed. Calling `end_race()` on the first one would drop the others, so end the race after the tick.
+Cars that cross in the same tick are reported one after the other, not in the order they crossed. Compare their `time`.
+
+### Finish and results
+
+A car finishes when it completes `Race.LAP_COUNT` (3) laps. It then ignores its driver, rolls to a stop and collects no more laps, while the other cars race on.
+
+- The race ends in the tick in which the last car finishes, once all gates have reported and before the next frame is drawn. With one car that is its own finish. `race_time` is then set back from the end of the tick to the exact time of that last finish, so the clock shows it.
+- Race waits for all cars, because every car in the game has a player. When computer cars arrive in M4, `_end_race_if_all_finished()` should wait only for the players. Decide then what the results show for a computer car that is still racing.
+- `results_ready(results: Array[CarResult])` hands over the results once, right after `state_changed`. The winner comes first. A car that has not finished, possible only after an early `end_race()`, is not in the list.
+
+| `CarResult` | Meaning |
+| --- | --- |
+| `car` | The car. It is gone after a restart, so do not keep it |
+| `position` | 1 for the winner |
+| `is_draw` | True if another car has the same position |
+| `total_time` | Exact time of the finish, in seconds |
+| `lap_times` | Seconds per lap. They add up to `total_time`, but not always once each is rounded for display |
+
+The lowest total time wins. Times within `CarResult.DRAW_TOLERANCE`, 10 millionths of a second, are a draw. Cars that draw share the better position and the next car skips the shared ones, so a draw for first gives 1, 1, 3. The order of the nodes decides nothing, except which of two equal cars is listed first. In career a draw pays second place and does not count as a win.
 
 ## Content and storage
 
