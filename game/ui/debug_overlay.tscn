@@ -1,0 +1,48 @@
+[gd_scene format=3 uid="uid://breoflfwmpsec"]
+
+[ext_resource type="Script" uid="uid://cvmf16cecnck2" path="res://ui/debug_overlay.gd" id="1_overlay"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0, 0, 0, 0.65)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="DebugOverlay" type="CanvasLayer" unique_id=790239791]
+process_physics_priority = 100
+layer = 100
+visible = false
+script = ExtResource("1_overlay")
+
+[node name="Panel" type="PanelContainer" parent="." unique_id=864825008]
+offset_left = 16.0
+offset_top = 16.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Columns" type="HBoxContainer" parent="Panel" unique_id=1563470266]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Names" type="Label" parent="Panel/Columns" unique_id=61519609]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "speed (px/s)
+turn (rad/s)
+steer
+throttle
+brake
+wall contact
+FPS"
+
+[node name="Values" type="Label" parent="Panel/Columns" unique_id=745733863]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 2

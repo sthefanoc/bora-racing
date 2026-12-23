@@ -51,6 +51,14 @@ While the game runs, the **Scene** dock shows **Remote** and **Local**. **Remote
 
 Select a node under **Remote** to see its current values in the Inspector. Changes there affect only the running game and are lost when it stops. Copy a value you like into the saved scene. Switch back to **Local** when finished, because refreshing the remote tree can cause stutter.
 
+## Show driving values
+
+Press F3 while driving to show speed, turn rate, steering, pedals, wall contact and FPS. Press it again to hide them. On a Mac keyboard you may need to hold Fn.
+
+- **turn** is measured from how the car really rotated. **steer** is only the command.
+- Positive **steer** and **turn** are to the right. In reverse they have opposite signs. **speed** is negative in reverse.
+- **wall contact** is for the last physics tick, so it can flicker while the car scrapes along a wall.
+
 ## Show collision shapes
 
 *Menu item: editor, not verified.*
