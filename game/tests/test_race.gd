@@ -307,6 +307,40 @@ func test_r_returns_each_car_to_its_own_marker() -> void:
 	_assert_parked_at(other, _marker(2))
 
 
+func test_restart_puts_every_car_back_on_its_own_marker() -> void:
+	var tree := get_tree()
+	var other := await _add_race_with_second_car(0.0)
+	# A restart loads the current scene again, which has to be below the root.
+	_race.reparent(tree.root)
+	tree.current_scene = _race
+	_press(KEY_W)
+	other.throttle = 1.0
+	await _run_ticks(60)
+	for car: Car in [_car, other]:
+		assert_gt(car.global_position.distance_to(_start.origin), 50.0, "left the start")
+
+	# The scene file has one car, so the second joins again as the race comes in.
+	var add_second := func(node: Node) -> void:
+		if node is Race:
+			_add_car_to(node as Race)
+	tree.node_added.connect(add_second)
+	RaceRestart.restart(tree)
+	await _run_ticks(3)
+	tree.node_added.disconnect(add_second)
+
+	_race = tree.current_scene as Race
+	assert_not_null(_race, "a new race")
+	if _race == null:
+		return
+	assert_eq(_race.state, Race.State.COUNTDOWN)
+	var cars := _race.get_node(^"Cars").get_children()
+	assert_eq(cars.size(), 2)
+	for i: int in cars.size():
+		_assert_parked_at(cars[i] as Car, _marker(i + 1))
+	tree.root.remove_child(_race)
+	_race.free()
+
+
 func test_r_works_again_and_again() -> void:
 	_add_race()
 	for i in 5:
