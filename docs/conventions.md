@@ -23,7 +23,7 @@ Keep a scene, its script and its own resources together. If a file has no clear 
 
 | Thing | Rule | Example |
 | --- | --- | --- |
-| Scene and its root script | Same base name | `car/car.tscn`, `car/car.gd` |
+| Scene and its root script | Same base name. Track layouts may share one script | `car/car.tscn`, `car/car.gd` |
 | Class | Name matches the file | `CarStats` in `car_stats.gd` |
 | Resource file | What it is, then its kind | `starter_stats.tres` |
 | ID | `StringName` in `snake_case`, never shown to players | `&"starter"`, `&"sao_paulo"` |
@@ -55,8 +55,10 @@ This shortened car shows the style:
 class_name Car extends CharacterBody2D
 ## A car that goes where its driver steers it.
 
+## Emitted when the car hits a wall. `strength` is the impact speed in px/s.
 signal wall_hit(strength: float)
 
+## Handling values. Cars may share this resource, so do not change it at runtime.
 @export var stats: CarStats
 
 ## -1 (left) to 1 (right). Written by the driver.
@@ -67,6 +69,7 @@ var speed := 0.0
 var _touching_wall := false
 
 
+## Moves the car to `t`, in global coordinates, and stops it.
 func reset_to(t: Transform2D) -> void:
 	global_transform = t
 	speed = 0.0
@@ -88,7 +91,7 @@ Checked on Godot 4.8.
 ## Tests
 
 - Behavior that a machine can check gets a test in the same PR. A bug fix gets a test that fails without the fix.
-- Allow a tolerance, about 2% for timing and speed. Do not compare exact traces.
+- Allow a tolerance, about 2% for timing and speed unless the issue gives its own. Do not compare exact traces.
 - Set `steer`, `throttle` and `brake` directly on a car without a driver. Only input tests need key events.
 - Run `game/tools/check.sh` before pushing.
 - Handling feel still needs a person. Use the [test sheet](testing.md).

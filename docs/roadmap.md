@@ -37,7 +37,7 @@ The informal drive also needs BR-011 for keyboard control. BR-024, the recorded 
 
 - BR-010 now includes the minimal driver interface from BR-052, so human and AI drivers share it from the start. BR-052 keeps the AI-facing part.
 - BR-026 places any number of cars on the grid. BR-042 is only the multiplayer use of it.
-- BR-038 introduces a small, versioned, atomic JSON save helper. BR-064 and BR-065 reuse it.
+- BR-038 introduces a small, versioned, atomic JSON save helper. BR-064 and BR-065 reuse it. Before any save exists, give the tests their own save location: they currently share the real `user://` folder, so they could overwrite a player's saves.
 - Do BR-081 together with BR-083. Avoid a general weapon framework before a second weapon needs one.
 - A boost of 25% for 0.5 seconds gains at most about 45 px at 360 px/s. Tune the charging detour and boost together in BR-078 and BR-079 so the detour can pay off.
 - BR-128 is release verification of the recovery built in BR-065.

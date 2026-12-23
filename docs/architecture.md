@@ -4,7 +4,7 @@ Use Godot 4 and GDScript. The built-in 2D editor lets us place walls, start posi
 
 File locations, naming and code style are in the [conventions](conventions.md).
 
-The M1 contracts below come from issues BR-010 to BR-022 and nothing here is built yet. If an issue changes one, update this file in the same PR.
+The M1 contracts below come from issues BR-010 to BR-022, which are being built one at a time, so some of them may not exist in the game yet. If an issue changes one, update this file in the same PR.
 
 ## Project settings
 
@@ -56,7 +56,7 @@ func drive(car: Car) -> void:
 	pass
 ```
 
-`drive()` writes `car.steer` (−1 to 1, right positive), `car.throttle` and `car.brake` (both 0 to 1). The car calls its driver first in `_physics_process`. Without a driver those fields are left alone, so tests can set them directly. `car.reset_to(t: Transform2D)` moves the car, clears its speed and calls `reset_physics_interpolation()`.
+`drive()` writes `car.steer` (−1 to 1, right positive), `car.throttle` and `car.brake` (both 0 to 1). Assign a driver to the car's exported `driver` property. The car calls it first in `_physics_process`. Without a driver those fields are left alone, so tests can set them directly. `car.reset_to(t: Transform2D)` moves the car, clears its speed and calls `reset_physics_interpolation()`.
 
 The human driver reads Input Map actions through an exported `action_prefix`, such as `p1` for `p1_accelerate`, `p1_brake`, `p1_left` and `p1_right`. Development actions are `dev_reset` (R) and `dev_overlay` (F3). Bind physical keycodes so keys keep their position on other layouts. Bind each controller to one player.
 
