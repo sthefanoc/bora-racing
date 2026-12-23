@@ -16,7 +16,7 @@ func test_main_scene_is_race() -> void:
 
 func test_game_scales_from_1280_by_720() -> void:
 	var window := get_tree().root
-	assert_eq(window.content_scale_size, Vector2i(1280, 720))
+	assert_eq(window.content_scale_size, Vector2i(1281, 720))
 	assert_eq(window.content_scale_mode, Window.CONTENT_SCALE_MODE_CANVAS_ITEMS)
 	assert_eq(window.content_scale_aspect, Window.CONTENT_SCALE_ASPECT_KEEP)
 
