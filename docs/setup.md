@@ -4,13 +4,14 @@ These steps take you from an empty folder to the running game. They are written 
 
 **What was checked:** the commands were run on Linux from a fresh clone, except the Mac-only `mdfind`. On 2026-12-23 the owner did the following on macOS with Godot 4.8 stable:
 
-- opened and ran the project, with no Debugger errors
+- opened and ran the project for the first time, with no Debugger errors
 - found Godot with `mdfind`
 - passed the project check on `staging` with Godot `4.8.stable.official.6b1d9928d`: 20 files loaded, 120 smoke frames and 35 tests
 - pulled `staging`, and updated a clone after the branch rename
 - drove the car on a later `staging` with W/A/S/D: controls and collisions worked as expected, and first impressions were good
+- drove again once cars lost speed against walls (BR-016), and approved the handling. F3 worked, but only with Fn
 
-The check ran before keyboard control was added, and the drive was before cars lost speed against walls (BR-016). Newer versions, and anything not listed here, have not been confirmed on a Mac.
+The first run and the project check were before keyboard control was added, so "no Debugger errors" says nothing about driving. Newer versions, and anything not listed here, have not been confirmed on a Mac.
 
 You need Git and Godot. VS Code is handy for the Markdown files. The first race needs no compiler, server, paid subscription or controller.
 
@@ -82,7 +83,7 @@ GODOT=/Applications/Godot.app/Contents/MacOS/Godot game/tools/check.sh
 git rev-parse --short HEAD
 ```
 
-The last command prints the revision to write in your notes. Run the game and try the relevant rows of the [playtest sheet](testing.md). To record what you saw, copy the block under [Session log](testing.md#session-log) and fill it in.
+The last command prints the revision to write in your notes. Run the game and follow the [playtest instructions](playtests/README.md), which also have a report to copy. The [playtest sheet](testing.md) lists what to check for each feature.
 
 To change something, start a branch from `staging` and follow [CONTRIBUTING.md](../CONTRIBUTING.md).
 
