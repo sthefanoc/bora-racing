@@ -5,10 +5,12 @@ These steps take you from an empty folder to the running game. They are written 
 **What was checked:** the commands were run on Linux from a fresh clone, except the Mac-only `mdfind`. On 2026-12-23 the owner did the following on macOS with Godot 4.8 stable:
 
 - opened and ran the project, with no Debugger errors
-- found Godot with `mdfind` and passed the project check
+- found Godot with `mdfind`
+- passed the project check on `staging` with Godot `4.8.stable.official.6b1d9928d`: 20 files loaded, 120 smoke frames and 35 tests
 - pulled `staging`, and updated a clone after the branch rename
+- drove the car on a later `staging` with W/A/S/D: controls and collisions worked as expected, and first impressions were good
 
-The run and the check were on an early version, before the car and track were added. Anything not listed here has not been confirmed on a Mac.
+The check ran before keyboard control was added, and the drive was before cars lost speed against walls (BR-016). Newer versions, and anything not listed here, have not been confirmed on a Mac.
 
 You need Git and Godot. VS Code is handy for the Markdown files. The first race needs no compiler, server, paid subscription or controller.
 
