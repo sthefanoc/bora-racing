@@ -4,51 +4,45 @@ Snapshot from 2026-12-23. GitHub has live status: [milestones](https://github.co
 
 ## Current milestone
 
-[M0 · Project foundation](https://github.com/sthefanoc/bora-racing/milestone/1) ends with BR-009. [M1 · Driving prototype](https://github.com/sthefanoc/bora-racing/milestone/2) has started on `staging`.
+[M1 · Driving prototype](https://github.com/sthefanoc/bora-racing/milestone/2), on `staging`. The car accelerates, brakes and reverses in tests, and the oval track is in the race scene. Nobody can drive it yet.
 
 ## Completed milestones
 
-None promoted yet. There is no playable build.
+[M0 · Project foundation](https://github.com/sthefanoc/bora-racing/milestone/1) is complete on `staging`: BR-001 to BR-009 and the stricter project check ([#35](https://github.com/sthefanoc/bora-racing/issues/35)) are merged. It reaches `production` through its own promotion PR, which needs the owner's approval.
+
+The owner's macOS checks were done on 2026-12-23: launching the game, passing the project check and updating a clone after `main` was renamed to `production`. They used an early version; [setup](setup.md) says what they covered.
 
 ## Completed tasks
 
-Merged to `staging`:
+M1 tasks merged to `staging`:
 
-- BR-001 + BR-003 · Godot project and display settings ([#28](https://github.com/sthefanoc/bora-racing/pull/28))
-- BR-002 + BR-005 · Conventions and agent guidance ([#30](https://github.com/sthefanoc/bora-racing/pull/30))
-- BR-004 · Debugging guide ([#31](https://github.com/sthefanoc/bora-racing/pull/31))
-- BR-006 · Automated tests and the project check ([#32](https://github.com/sthefanoc/bora-racing/pull/32))
-- BR-007 · GitHub Actions ([#33](https://github.com/sthefanoc/bora-racing/pull/33))
-- BR-008 · Contribution guidelines and templates ([#27](https://github.com/sthefanoc/bora-racing/pull/27))
-- [#26](https://github.com/sthefanoc/bora-racing/issues/26) · Refined plan, workflow and this page ([#29](https://github.com/sthefanoc/bora-racing/pull/29))
-
-On 2026-12-23 the owner opened and ran the project on macOS with Godot 4.8 stable, with no Debugger errors. The project check also passed there: import, load (4 files), smoke and 5 tests. The same day the owner renamed `main` to `production` on GitHub. Older clones need [a one-time update](setup.md#update-an-older-clone).
+- BR-010 + BR-015 · Reusable car scene and vehicle statistics ([#36](https://github.com/sthefanoc/bora-racing/pull/36))
+- BR-012 + BR-014 · Acceleration, coasting, braking and reverse ([#40](https://github.com/sthefanoc/bora-racing/pull/40))
+- BR-020 + BR-021 + BR-022 · Oval track, boundaries and camera ([#39](https://github.com/sthefanoc/bora-racing/pull/39))
 
 ## Active tasks
 
-- BR-009 · Local setup guide, in the PR that updates this page
-- BR-010 + BR-015 · Reusable car scene and vehicle statistics
-- BR-020 + BR-021 + BR-022 · Oval track, boundaries and camera
-- [#35](https://github.com/sthefanoc/bora-racing/issues/35) · Remaining gaps in the project check and CI
-
-## Open PRs
-
-See the [open pull requests](https://github.com/sthefanoc/bora-racing/pulls).
+- BR-011 · Player input ([#41](https://github.com/sthefanoc/bora-racing/pull/41))
+- BR-013 · Steering ([#42](https://github.com/sthefanoc/bora-racing/pull/42))
 
 ## Blockers
 
-The M0 promotion PR to `production` waits only for BR-009. M1 work can continue on `staging`.
+None for M1.
 
 ## Pending owner decisions
 
-- Make the CI job `check` a required status for `staging` and `production`? Recommended, so GitHub blocks a merge when it fails.
+- Make the CI job `check` required on `production` too? Recommended. `staging` already requires a PR and a passing `check`; `production` requires only a PR.
 - Should corners reward braking, or should the car be drivable flat-out? Settled at the BR-017 drive.
 - At full speed a lap of a one-screen course takes about 8 seconds. Accept that, or slow or shrink the cars? Decide before making track art.
 
 ## Next recommended tasks
 
-1. Merge BR-009, then open the M0 promotion PR to `production`.
-2. BR-011 and BR-012 + BR-014 after BR-010 + BR-015.
+1. Promote M0 to `production`.
+2. BR-016 · Wall collisions, after BR-013.
+3. The owner's first drive, which also needs BR-011.
+4. BR-017 · Tune grip and lateral movement.
+
+Also ready, at low priority: [#43](https://github.com/sthefanoc/bora-racing/issues/43), protecting hand-added track walls.
 
 The [roadmap](roadmap.md#m0-and-m1-order) has the full order.
 

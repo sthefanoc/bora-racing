@@ -35,7 +35,7 @@ Node names in the [scene structure](architecture.md#scene-structure) are contrac
 
 ## Code
 
-**Type everything** Give every variable, parameter, return value and signal parameter a type. Use `:=` when the right side makes the type obvious.
+**Type everything** Give every variable, parameter, return value and signal parameter a type. Use `:=` when the right side makes the type obvious. The project check rejects untyped declarations, including `for` variables whose type Godot cannot infer. Addons are exempt.
 
 **Classes** Add `class_name` only when other files refer to the type. Put it on one line with `extends`.
 
