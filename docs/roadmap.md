@@ -1,12 +1,49 @@
 # Bora Racing roadmap
 
-Each BR identifier represents one proposed GitHub issue and one focused PR. Keep IDs stable when reordering work. GitHub tracks live status. The [playable build checklist](backlog.md) groups tasks by what a player can try. Its section numbers are independent of milestone IDs.
+Each BR identifier represents one GitHub issue, created as its milestone approaches, and, apart from the [shared pull requests](#shared-pull-requests), one focused PR. Keep IDs stable when reordering work. GitHub tracks live status and [progress](progress.md) summarizes it. The [playable build checklist](backlog.md) groups tasks by what a player can try. Its section numbers are independent of milestone IDs.
 
 Use [game design](design.md) for rules, [architecture](architecture.md) for interfaces and [testing](testing.md) for evidence. For test-only tasks, commit reproducible scenarios, fixtures or a playtest report. Record failures honestly and open follow-ups.
 
 ## Dependency guide
 
-Start with BR-001. Build the test oval alongside the vehicle once the scene contract is clear. Bring BR-052 forward before BR-040 so human and AI drivers share one interface. Use a minimal test menu until M8. Build the first Rio course and the relevant parts of BR-090–095 alongside career and combat so the first cup can be tested early. Establish BR-117 and BR-124 before producing final assets. Set up export checks as soon as a playable build exists.
+### Shared pull requests
+
+These tasks edit the same files or cannot be checked apart, so each group ships as one PR.
+
+- BR-001 + BR-003
+- BR-002 + BR-005
+- BR-010 + BR-015
+- BR-012 + BR-014
+- BR-020 + BR-021 + BR-022
+
+### M0 and M1 order
+
+Tasks in braces can run in parallel.
+
+```text
+M0   001+003 → {002+005, 004, 006}
+     006 → 007
+     009 last; 008 at any time
+
+M1   010+015 → {011, 012+014}
+     012+014 → 013 → 016 → informal owner drive → 017 → 023 → 024
+     020+021+022 alongside the car work, finished before 016
+     018 and 019 after 011, 013 and 020, merged one at a time
+```
+
+The informal drive also needs BR-011 for keyboard control. BR-024, the recorded playtest, needs BR-018 and BR-019 too. In M0 and M1 only BR-001/003 and BR-011 edit `project.godot`.
+
+### Later milestones
+
+- BR-010 now includes the minimal driver interface from BR-052, so human and AI drivers share it from the start. BR-052 keeps the AI-facing part.
+- BR-026 places any number of cars on the grid. BR-042 is only the multiplayer use of it.
+- BR-038 introduces a small, versioned, atomic JSON save helper. BR-064 and BR-065 reuse it.
+- Do BR-081 together with BR-083. Avoid a general weapon framework before a second weapon needs one.
+- A boost of 25% for 0.5 seconds gains at most about 45 px at 360 px/s. Tune the charging detour and boost together in BR-078 and BR-079 so the detour can pay off.
+- BR-128 is release verification of the recovery built in BR-065.
+- Do a trial export with BR-131 and BR-132 after M2, to find export problems early.
+
+Use a minimal test menu until M8. Build the first Rio course and the relevant parts of BR-090–095 alongside career and combat so the first cup can be tested early. Establish BR-117 and BR-124 before producing final assets.
 
 ## M0 · Project foundation
 

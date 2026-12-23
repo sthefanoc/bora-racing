@@ -6,11 +6,11 @@ Bora Racing is an offline, top-down arcade game where miniature cars race throug
 
 The proposed first tour starts on the Rio de Janeiro waterfront, winds through São Paulo and finishes in Salvador.
 
-This repository contains the design and development plan. There is no playable build yet.
+There is no playable build yet. See [current progress](docs/progress.md).
 
 **First question to answer** — After missing a corner, can a new player see what happened, recover quickly and want another lap?
 
-Start with [Mac setup and first run](docs/setup.md). Then take the first unchecked task in the [development checklist](docs/backlog.md). Use the [game design](docs/design.md) for rules, the [technical plan](docs/architecture.md) for implementation and the [test sheet](docs/testing.md) after each change.
+To contribute, take the next task from [current progress](docs/progress.md); the [roadmap](docs/roadmap.md) gives the order. The [playable checklist](docs/backlog.md) shows what each stage should let someone do. [Mac setup](docs/setup.md) covers installing Godot; its steps for creating a project by hand are out of date and will be rewritten in BR-009. Use the [game design](docs/design.md) for rules, the [technical plan](docs/architecture.md) for implementation, the [conventions](docs/conventions.md) for file locations and code style, and the [test sheet](docs/testing.md) after each change.
 
 ## What to build
 
