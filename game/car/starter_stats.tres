@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CarStats" format=3 uid="uid://chkeqkx5044bq"]
+
+[ext_resource type="Script" uid="uid://gu4tllwwuony" path="res://car/car_stats.gd" id="1_safws"]
+
+[resource]
+script = ExtResource("1_safws")
+id = &"starter"
+max_speed = 360.0
+reverse_speed = 100.0
+acceleration = 240.0
+reverse_acceleration = 240.0
+coast_drag = 200.0
+brake_deceleration = 480.0
+steer_rate = 3.5
+steer_full_speed = 100.0
+lateral_grip = 700.0
+wall_speed_loss = 0.8
