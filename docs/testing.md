@@ -82,6 +82,8 @@ The check does not notice:
 - a shader with an error that no scene uses
 - `push_warning` and other warnings, except for nodes lost from a scene
 - a signal connection to a missing method in a scene that neither the main scene nor a test opens
+- an exported node path to a node that does not exist
+- a custom `run/main_loop_type`, because the smoke run replaces it
 - a misspelled test function, such as `tests_wall_hit`, beside correct ones
 - anything that needs a real renderer, sound or a person, because it runs without a window
 

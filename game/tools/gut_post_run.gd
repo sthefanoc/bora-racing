@@ -34,7 +34,7 @@ func run() -> void:
 # at most prints a warning. Helpers are fine as long as they do not look like tests.
 func _find_uncollected_tests() -> Array[String]:
 	var files_with_tests: Dictionary[String, bool] = {}
-	for collected in gut.get_test_collector().scripts:
+	for collected: Object in gut.get_test_collector().scripts:
 		if not collected.tests.is_empty():
 			files_with_tests[collected.path] = true
 		var script: Script = collected.load_script()
@@ -63,23 +63,29 @@ func _find_uncollected_tests() -> Array[String]:
 		if (in_test_dir or has_test_name or _extends_gut_test(script)) and _has_lost_tests(script):
 			problems.append("%s was not run: tests belong in %s/%s<subject>.gd"
 					% [path, TEST_DIR, TEST_PREFIX])
-		problems.append_array(_find_lost_inner_classes(script, path, in_test_dir))
+		problems.append_array(_find_lost_inner_classes(script, path, in_test_dir, {}))
 	return problems
 
 
-func _find_lost_inner_classes(script: GDScript, path: String, in_test_dir: bool) -> Array[String]:
+# Classes can refer to each other through constants, so [param visited] remembers
+# the ones already checked in this file.
+func _find_lost_inner_classes(script: GDScript, path: String, in_test_dir: bool,
+		visited: Dictionary[Script, bool]) -> Array[String]:
 	var problems: Array[String] = []
+	visited[script] = true
 	var constants := script.get_script_constant_map()
 	for key: StringName in constants:
 		# A constant can also hold a preloaded script. That one has a path.
 		if not constants[key] is GDScript or constants[key].resource_path != "":
 			continue
 		var inner: GDScript = constants[key]
+		if visited.has(inner):
+			continue
 		var name := "%s.%s" % [path, key]
 		if (in_test_dir or _extends_gut_test(inner)) and _has_lost_tests(inner):
 			problems.append(("%s was not run: a test class must start with Test, extend GutTest"
 					+ " and be at the top level of a test file") % name)
-		problems.append_array(_find_lost_inner_classes(inner, name, in_test_dir))
+		problems.append_array(_find_lost_inner_classes(inner, name, in_test_dir, visited))
 	return problems
 
 
@@ -100,10 +106,10 @@ func _extends_gut_test(script: Script) -> bool:
 
 func _find_tests_not_run() -> Array[String]:
 	var problems: Array[String] = []
-	for script in gut.get_test_collector().scripts:
+	for script: Object in gut.get_test_collector().scripts:
 		if script.was_skipped:
 			continue
-		for test in script.tests:
+		for test: Object in script.tests:
 			if not test.was_run:
 				problems.append("%s: %s was not run" % [script.get_full_name(), test.name])
 	return problems
@@ -113,7 +119,7 @@ func _find_tests_not_run() -> Array[String]:
 # before_all, before_each, after_each and after_all.
 func _find_errors_outside_tests() -> Array[String]:
 	var problems: Array[String] = []
-	for error in gut.error_tracker.get_errors_for_test(GutUtils.NO_TEST):
+	for error: GutTrackedError in gut.error_tracker.get_errors_for_test(GutUtils.NO_TEST):
 		if not error.handled:
 			problems.append("raised outside a test body: %s %s (%s:%s)"
 					% [error.code, error.rationale, error.file, error.line])

@@ -143,10 +143,16 @@ esac
 step import "" --import
 step load "CHECK OK: " -s res://tools/load_all.gd
 step smoke "CHECK OK: " --fixed-fps 60 -s res://tools/smoke.gd
-# "-gconfig=" ignores personal GUT settings, which could turn off error tracking.
-step tests "CHECK OK: " --fixed-fps 60 -s res://addons/gut/gut_cmdln.gd \
-  -gconfig= -gdir=res://tests -ginclude_subdirs -gexit -gdisable_colors \
-  -gpost_run_script=res://tools/gut_post_run.gd
+if grep -q 'GDScript::reload (res://tools/' "$log_dir/load.log"; then
+  # GUT would hang until the timeout if gut_post_run.gd did not compile.
+  failed=1
+  echo "FAIL  tests: not run, because a script in game/tools does not compile"
+else
+  # "-gconfig=" ignores personal GUT settings, which could turn off error tracking.
+  step tests "CHECK OK: " --fixed-fps 60 -s res://addons/gut/gut_cmdln.gd \
+    -gconfig= -gdir=res://tests -ginclude_subdirs -gexit -gdisable_colors \
+    -gpost_run_script=res://tools/gut_post_run.gd
+fi
 
 if [ "$failed" -ne 0 ]; then
   echo "Check failed"
