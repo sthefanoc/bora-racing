@@ -18,7 +18,7 @@ Run the relevant rows after each feature. Repeat all implemented rows before a m
 
 ## Session log
 
-Follow the [playtest instructions](playtests/README.md). They explain how to get the staging build, what to try and what to write down, with a report to copy.
+Follow the [playtest instructions](playtests/README.md). They explain how to get the staging build, what to try and what to write down, with a report to copy. The first report is the [drive of 2026-12-23](playtests/2026-12-23-driving.md).
 
 For the first outside playtest, watch where the driver first loses control. Ask which corner they would like to try again. Compare lap times and wall hits across three attempts before adjusting handling.
 
@@ -76,6 +76,8 @@ It does not notice a change in coasting or reversing, which the autopilot never 
 - stronger brakes, or faster steering below 200 px/s
 - `wall_speed_loss` anywhere from 0.4 to 1, because a scrape is short
 - how the car feels
+
+Small changes can also pass, such as 5% more or less grip, or a car that turns 10% faster than it should; other tests catch those.
 
 The car tests catch a change to any of the starter numbers. Feel needs a [playtest](playtests/README.md).
 

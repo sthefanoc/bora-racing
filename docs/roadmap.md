@@ -15,6 +15,9 @@ These tasks edit the same files or cannot be checked apart, so each group ships 
 - BR-010 + BR-015
 - BR-012 + BR-014
 - BR-020 + BR-021 + BR-022
+- BR-025 + BR-027 + BR-028
+- BR-030 + BR-031 + BR-032
+- BR-033 + BR-034
 
 ### M0 and M1 order
 

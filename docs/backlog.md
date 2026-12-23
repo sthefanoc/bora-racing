@@ -4,11 +4,13 @@ These are playable outcomes, not a work queue. Use the [roadmap](roadmap.md) for
 
 ## 0 · Driving test
 
-- [ ] Open the project from a fresh checkout and run it.
+- [x] Open the project from a fresh checkout and run it.
 - [ ] Drive the car with W, A, S and D around an oval with a solid center island. Press R to reset it.
 - [ ] Hit walls at several angles and drive away each time.
-- [ ] Brake for the tight corner and compare the lap with taking it flat-out.
-- [ ] Drive three circuits without getting trapped. Change one value at a time until turns feel predictable.
+- [x] Brake for the tight corner and compare the lap with taking it flat-out.
+- [x] Drive three circuits without getting trapped. Change one value at a time until turns feel predictable.
+
+The ticks rest on the [first playtest](playtests/2026-12-23-driving.md), the [setup notes](setup.md) and the [lap test](testing.md#lap-test). No value had to change. The open boxes wait for a person to confirm R and wall hits at several angles; so far only automated tests cover those.
 
 ## 1 · First complete race
 
