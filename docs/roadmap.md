@@ -136,7 +136,7 @@ Use a minimal test menu until M8. Build the first Rio course and the relevant pa
 - BR-046 · Track each player's progress independently
 - BR-047 · Display live standings
 - BR-048 · Add versus results and rematches
-- BR-049 · Detect and assign controllers
+- BR-049 · Detect and assign controllers. Gamepad triggers need a deadzone, because any brake above 0 beats the throttle
 - BR-050 · Allow rebinding controls
 - BR-051 · Record multiplayer regression and playability tests
 
