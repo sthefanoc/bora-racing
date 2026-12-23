@@ -1,4 +1,15 @@
+# macOS
 .DS_Store
+
+# Godot: import cache and per-machine editor state (rebuilt by --import)
 .godot/
+
+# Godot: Android build template installed by the editor
+/game/android/
+
+# Exported games and logs
 builds/
 *.log
+
+# Keep tracked: *.uid, *.import and game/export_presets.cfg
+# (credentials for exports live in .godot/export_credentials.cfg)

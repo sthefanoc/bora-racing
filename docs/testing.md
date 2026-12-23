@@ -28,3 +28,81 @@ Copy this block for each session. Find the revision with `git rev-parse --short 
 - Next change to try —
 
 For the first outside playtest, watch where the driver first loses control. Ask which corner they would like to try again. Compare lap times and wall hits across three attempts before adjusting handling.
+
+## Automated check
+
+One command checks the whole project. It needs Godot 4.8 and works on a fresh clone, from any folder. From the repository root on a Mac:
+
+```sh
+GODOT=/Applications/Godot.app/Contents/MacOS/Godot game/tools/check.sh
+```
+
+| Step | What it checks |
+| --- | --- |
+| import | Assets import without errors |
+| load | Every script, scene and resource outside `addons` loads, even if nothing uses it yet, and no scene loses nodes |
+| smoke | The main scene runs for all of 120 frames without errors |
+| tests | Every GUT test runs and passes, and no test is left out because of its name or folder |
+
+It exits 0 if everything passed, 1 if a step failed and 2 if it could not start. A step that takes longer than 180 seconds is stopped and fails. Set `CHECK_TIMEOUT` to change the limit, and `CHECK_LOG_DIR` to keep the full logs.
+
+### CI
+
+GitHub Actions runs this check on every pull request to `staging` or `production` and on every push to them, using [`check.yml`](../.github/workflows/check.yml). It also fails if the check changes or creates files, which usually means a `.uid` or `.import` file was not committed. Editing a pull request also starts a new run, so that changing its target branch does. When a run fails, times out or is cancelled after the check has started, its page has the full logs under **Artifacts** as `check-logs`, for seven days. To change the Godot version, update the release and its checksum in the workflow together with `GODOT_VERSION` in `check.sh`.
+
+### Add a test
+
+Create `game/tests/test_<subject>.gd`, start it with `extends GutTest` and name each test function `test_<behavior>`. Commit the `.uid` file Godot creates beside the script. Use `game/tests/test_project.gd` as an example and see the [GUT documentation](https://gut.readthedocs.io/).
+
+An unexpected error fails the test that raised it. If the error is the point of the test, confirm it with `assert_push_error`. A test marked `pending` does not fail the check, but the result line counts it.
+
+GUT skips tests that break its naming rules, so the check fails and names the file when it finds one:
+
+- a file in `game/tests` with `test_` functions but another name, such as `car_test.gd` or `Test_car.gd`
+- a test file outside `game/tests`
+- a test file without any `test_` function
+- an inner class with `test_` functions that does not start with `Test`, does not extend `GutTest` or sits inside another inner class
+
+Helper scripts and shared base classes can live in `game/tests`. Do not start their file names with `test_`. A base class may contain `test_` functions if a test file extends it.
+
+### Add an image or sound
+
+Godot writes a `.import` file beside each new asset. Until it exists, the first check can fail with "no resource loaders" if a script preloads the asset. Import, commit the `.import` file and run the check again:
+
+```sh
+/Applications/Godot.app/Contents/MacOS/Godot --headless --path game --import
+```
+
+Godot does not retry a failed import, so a broken asset that nothing uses fails only the first run. If CI reports an import error that you do not see, delete `game/.godot` and run the check again.
+
+### Known limits
+
+The check does not notice:
+
+- a shader with an error that no scene uses
+- `push_warning` and other warnings, except for nodes lost from a scene
+- a signal connection to a missing method in a scene that neither the main scene nor a test opens
+- an exported node path to a node that does not exist
+- a custom `run/main_loop_type`, because the smoke run replaces it
+- a misspelled test function, such as `tests_wall_hit`, beside correct ones
+- anything that needs a real renderer, sound or a person, because it runs without a window
+
+### GUT
+
+`game/addons/gut` is a copy of [GUT 9.7.1](https://github.com/bitwes/Gut/tree/v9.7.1) (MIT license, in `LICENSE.md` there). It is the `addons/gut` folder of [the v9.7.1 archive](https://codeload.github.com/bitwes/Gut/tar.gz/refs/tags/v9.7.1), SHA-256 `6da99c4e9228d9bec3fb4bd1730a487770a989f0f511dac82a2897a964613385`.
+
+Every file matches the archive except 13 `.import` files, which describe how Godot imports GUT's images. Godot 4.8 adds these default settings to them on the first import, and they are committed so that a new clone stays clean:
+
+```text
+compress/high_quality_mode=0
+mipmaps/preserve_alpha_test_coverage=false
+mipmaps/alpha_test_threshold=0.5
+```
+
+To upgrade GUT:
+
+1. Replace the whole folder with the one from the new archive, update the version and checksum above, and commit.
+2. Run the check, which imports the project. In `git diff`, confirm that only `.import` files changed and only by added default settings.
+3. Commit those files separately and update the list above.
+
+A new Godot version can also rewrite these files. In that case repeat steps 2 and 3.

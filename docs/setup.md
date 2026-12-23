@@ -1,27 +1,132 @@
-# From an empty folder to a running scene
+# Set up the project
 
-The initial machine check found Apple Silicon, Git and Visual Studio Code. Godot was absent from Applications and the shell search path.
+These steps take you from an empty folder to the running game. They are written for a Mac with Apple Silicon. [Linux](#linux) needs only different download and program paths.
 
-1. Download the standard stable [Godot 4 editor for macOS, Apple Silicon](https://godotengine.org/download/macos/). Choose the standard build for GDScript. Unzip it and drag Godot into Applications. Record the exact version in the test sheet.
-2. In Godot's project manager create a project named Bora Racing. Create the project inside the cloned repository so the path ends in `bora-racing/game`. Create that subfolder if needed. Choose Compatibility rendering and None for version control metadata. The parent folder already tracks changes with Git.
-3. Create a 2D scene. Rename its root Race and save as `res://race.tscn`. A scene is a saved tree of objects called nodes. Here `res://` means the game folder.
-4. Add a Polygon2D child. Draw a bright triangle near the middle of the window outline with its nose pointing right. Save. Use Run Current Scene, then Run Project and select Race as the main scene. Stop and run again. The same triangle should appear both times.
-5. Open the bottom Debugger panel and check for errors. If the window is empty, check that the polygon has three points inside the window and a visible color. Continue with [the checklist](backlog.md).
+**What was checked:** the commands were run on Linux from a fresh clone, except the Mac-only `mdfind`. On 2026-12-23 the owner did the following on macOS with Godot 4.8 stable:
 
-Use the editor's script workspace and debugger for gameplay. VS Code is convenient for these Markdown files and its Source Control panel. No separate compiler, server, paid subscription or controller is required for the first race. Download matching export templates through the editor when you need a standalone app. Test the exported app separately.
+- opened and ran the project, with no Debugger errors
+- found Godot with `mdfind` and passed the project check
+- pulled `staging`, and updated a clone after the branch rename
 
-## Save a checkpoint
+The run and the check were on an early version, before the car and track were added. Anything not listed here has not been confirmed on a Mac.
 
-In Terminal, from the repository root, run these commands after the first successful launch. Inspect the file list before committing.
+You need Git and Godot. VS Code is handy for the Markdown files. The first race needs no compiler, server, paid subscription or controller.
+
+## 1. Install Godot 4.8
+
+1. Open the [Godot 4.8 download page](https://godotengine.org/download/archive/4.8-stable/) and get the standard macOS build for Apple Silicon, not the .NET one.
+2. Unzip it and drag Godot into Applications.
+3. Confirm the version in Terminal. It should start with `4.8.stable`.
+
+   ```sh
+   /Applications/Godot.app/Contents/MacOS/Godot --version
+   ```
+
+Use 4.8 exactly. The project check rejects other versions, and a newer editor may rewrite project files.
+
+## 2. Clone the repository
+
+```sh
+git clone --branch staging https://github.com/sthefanoc/bora-racing.git
+cd bora-racing
+```
+
+`staging` has the latest integrated work. `production`, the default branch, holds only milestones the owner has approved. For the last approved version, run `git switch production`.
+
+If there is no `game` folder, you are on a `production` from before the first milestone, M0, was promoted. Run `git switch staging`.
+
+Already have a clone from before `main` was renamed? See [Update an older clone](#update-an-older-clone).
+
+## 3. Open and run the game
+
+1. Start Godot. In the project manager choose **Import** and select `game/project.godot` in your clone.
+2. Wait for the first import to finish.
+3. Press the Play button at the top right, or Cmd+B.
+
+You should see a small yellow car on an oval track. If it does not react to the keyboard, your version is from before keyboard control (BR-011) was added. Check that the **Debugger** panel at the bottom has no errors. If something is wrong, use the [debugging guide](debugging.md), which also lists the commands for running from a terminal.
+
+## 4. Run the project check
+
+From the repository root:
+
+```sh
+GODOT=/Applications/Godot.app/Contents/MacOS/Godot game/tools/check.sh
+```
+
+It imports the project, loads every script and scene, runs the game briefly without a window and runs the tests. The last line should be `Check passed`.
+
+If it says that `GODOT is not a program that can be run`, Godot is not at that path. Find it with the command below, then move the app to `/Applications` and name it `Godot`:
+
+```sh
+mdfind "kMDItemCFBundleIdentifier == 'org.godotengine.godot'"
+```
+
+After the check passes, look for files that Godot changed:
 
 ```sh
 git status --short
-git add README.md docs .gitignore game
-git diff --cached --stat
-git commit -m "Document game plan and launch first race scene"
-git log --oneline -5
 ```
 
-Repeat with the changed files and a new message after each working feature. Keep project.godot, scenes, scripts, .uid files and source assets. The [Godot version control guide](https://docs.godotengine.org/en/stable/tutorials/best_practices/version_control_systems.html) explains generated files. Local history stays on this computer. Include the repository in your backups.
+On a clean clone this prints nothing. After adding a script or an asset, commit the `.uid` or `.import` file Godot creates beside it. CI runs the same check on every pull request. The [test guide](testing.md#automated-check) explains each step.
 
-For a guided introduction, work through [Godot's first 2D game](https://docs.godotengine.org/en/stable/getting_started/first_2d_game/index.html) in a separate folder. Focus on scenes, input and signals.
+## Test the latest staging build
+
+Commit or stash your own changes first, then run this from the repository root:
+
+```sh
+git switch staging
+git pull --ff-only
+GODOT=/Applications/Godot.app/Contents/MacOS/Godot game/tools/check.sh
+git rev-parse --short HEAD
+```
+
+The last command prints the revision to write in your notes. Run the game and try the relevant rows of the [playtest sheet](testing.md). To record what you saw, copy the block under [Session log](testing.md#session-log) and fill it in.
+
+To change something, start a branch from `staging` and follow [CONTRIBUTING.md](../CONTRIBUTING.md).
+
+## Update an older clone
+
+The `main` branch was renamed to `production` on 2026-12-23. Run this once in each clone made before then:
+
+```sh
+git branch -m main production
+git fetch origin --prune
+git branch -u origin/production production
+git remote set-head origin -a
+```
+
+The first command can fail in two ways:
+
+- **There is no branch named `main`:** skip it. Skip the third command too, unless you have a local `production` branch.
+- **A branch named `production` already exists:** run the other three commands, then delete the old branch:
+
+  ```sh
+  git switch staging
+  git branch -d main
+  ```
+
+  If Git says that `main` is not fully merged, it may have commits of your own. Move them to another branch before deleting it.
+
+To check the result, run `git branch -vv`. `production` should show `[origin/production]`, and `staging`, if you have it, `[origin/staging]`. Either may also say that it is behind.
+
+## Linux
+
+Download and unpack Godot in a folder outside the repository:
+
+```sh
+curl -fLO https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+unzip Godot_v4.8-stable_linux.x86_64.zip
+export GODOT="$PWD/Godot_v4.8-stable_linux.x86_64"
+"$GODOT" --version
+```
+
+[Clone the repository](#2-clone-the-repository) from the same terminal. Then, from its root, run the check and open the editor:
+
+```sh
+game/tools/check.sh
+"$GODOT" --editor --path game
+```
+
+## New to Godot?
+
+Work through [Godot's first 2D game](https://docs.godotengine.org/en/stable/getting_started/first_2d_game/index.html) in a separate folder. Focus on scenes, input and signals.

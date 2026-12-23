@@ -1,0 +1,80 @@
+name: Check
+
+on:
+  pull_request:
+    branches: [staging, production]
+    # "edited" covers a PR retargeted to one of these branches. It also reruns the
+    # check when a title or description changes. Do not skip those runs with "if":
+    # GitHub counts a skipped required job as passed.
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [staging, production]
+
+permissions:
+  contents: read
+
+# A new run for a PR cancels that PR's older run. Pushes to staging and production
+# get a group of their own, so every merged commit keeps its result.
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  # Branch protection refers to this job by name. Do not rename it.
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GODOT_RELEASE: 4.8-stable
+      # From SHA512-SUMS.txt in the Godot release. Update both values together.
+      GODOT_ZIP_SHA512: 3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Restore Godot
+        id: godot-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/godot/godot.zip
+          key: godot-linux-x86_64-${{ env.GODOT_ZIP_SHA512 }}
+
+      - name: Download Godot
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot
+          curl --fail --silent --show-error --location --retry 3 --output ~/godot/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_linux.x86_64.zip"
+
+      # Runs for cached copies too, so the cache does not have to be trusted.
+      - name: Verify and unpack Godot
+        run: |
+          echo "${GODOT_ZIP_SHA512}  ${HOME}/godot/godot.zip" | sha512sum --check --strict
+          unzip -q ~/godot/godot.zip -d "$RUNNER_TEMP/godot"
+          echo "GODOT=$RUNNER_TEMP/godot/Godot_v${GODOT_RELEASE}_linux.x86_64" >> "$GITHUB_ENV"
+
+      - name: Run the project check
+        env:
+          CHECK_LOG_DIR: ${{ runner.temp }}/check-logs
+        run: game/tools/check.sh
+
+      # Godot writes .uid and .import files during import. They belong in the commit.
+      - name: Confirm that the check changed no files
+        run: |
+          changes="$(git status --porcelain --untracked-files=all)"
+          if [ -n "$changes" ]; then
+            echo "::error::The check changed these files. Run it locally and commit the result."
+            echo "$changes"
+            git diff
+            exit 1
+          fi
+
+      - name: Upload logs
+        # A job that reaches timeout-minutes counts as cancelled, not failed.
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: check-logs
+          path: ${{ runner.temp }}/check-logs
+          retention-days: 7
