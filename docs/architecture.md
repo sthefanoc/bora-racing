@@ -104,7 +104,14 @@ speed = min(speed, max_speed * (1 - wall_speed_loss * into))
 
 ### What has been tested
 
-These figures come from a throwaway headless prototype on Linux with Godot 4.8, not from the game. The turn radii and wall speeds were measured there. The prototype's laps, about 7.8 seconds each on a 2,810 px oval with corners of 250 px centerline radius, used the older steering without a grip limit. Those corners are wider than the 185 px full-speed turn, so the grip limit alone would not force braking there. No lap has been run with `lateral_grip`, and nobody has judged how any of this feels. The values stay provisional until the owner's drive before BR-017. See [decision 0003](decisions/0003-grip-and-wall-response.md) for why the earlier model was dropped.
+The automated tests measure these in the game, with Godot 4.8:
+
+- **Speed:** the car reaches 360 px/s in 1.5 seconds and brakes from there to a stop in 0.75 seconds, both within 2%. Coasting and reversing also match the table.
+- **Track:** the test oval's 140 px road fits the view and its walls have no gaps. Car-sized bodies at 360 px/s neither pass through the walls nor snag on them.
+
+The turn radii and wall speeds above come only from a throwaway headless prototype. Its laps, about 7.8 seconds each on a 2,810 px oval with corners of 250 px centerline radius, used the older steering without a grip limit. Those corners are wider than the 185 px full-speed turn, so the grip limit alone would not force braking there. No lap has been run with `lateral_grip`.
+
+Nobody has judged how any of this feels. The values stay provisional until the owner's drive before BR-017. See [decision 0003](decisions/0003-grip-and-wall-response.md) for why the earlier model was dropped.
 
 ### Computer drivers
 

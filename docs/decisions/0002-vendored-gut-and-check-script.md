@@ -1,6 +1,6 @@
 # 0002 · Vendored GUT behind a check script
 
-Adopted from the technical assessment on 2026-12-23. To be implemented in BR-006 and BR-007.
+Adopted from the technical assessment on 2026-12-23. Implemented in BR-006 and BR-007, and made stricter in [#35](https://github.com/sthefanoc/bora-racing/issues/35).
 
 ## Context
 
@@ -17,6 +17,7 @@ Automated merges need a check that fails when the project is broken. On Godot 4.
 
 - Commit GUT 9.7.1, a GDScript test framework, with its license in `game/addons/gut/`.
 - Run everything through `game/tools/check.sh`: import, load every script and scene, run GUT, smoke-run the main scene and scan the output for errors. CI and developers use the same command.
+- Also fail when a test would never run because of its name or folder, when a scene loses nodes while loading, and when the smoke run ends before 120 frames.
 - Use `--fixed-fps 60` and test with tolerances, not exact traces.
 
 ## Consequences
