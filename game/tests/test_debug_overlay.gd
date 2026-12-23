@@ -3,6 +3,9 @@ extends GutTest
 ## that it changes nothing about the drive.
 
 const CAR_SCENE := preload("res://car/car.tscn")
+# The numbers expected from a car on its own belong to these stats, so tuning the
+# starter car does not change them.
+const FIXED_STATS := preload("res://tests/fixed_stats.tres")
 const OVERLAY_SCENE := preload("res://ui/debug_overlay.tscn")
 const RACE_SCENE := preload("res://race/race.tscn")
 const CarOverlay := preload("res://ui/debug_overlay.gd")
@@ -235,6 +238,7 @@ func _add_race() -> Node:
 func _add_car_and_overlay() -> void:
 	_overlay = OVERLAY_SCENE.instantiate()
 	_car = CAR_SCENE.instantiate()
+	_car.stats = FIXED_STATS
 	_overlay.car = _car
 	_overlay.visible = true
 	# Before the car, so that the tests cover the scene's process priority.

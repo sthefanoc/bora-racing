@@ -45,10 +45,11 @@ func test_every_number_has_an_inspector_range_that_holds_the_starter_value() -> 
 func test_cars_share_the_starter_stats_and_leave_them_unchanged() -> void:
 	var first: Car = CAR_SCENE.instantiate()
 	var second: Car = CAR_SCENE.instantiate()
+	# Before the cars enter the tree, to notice a change made in _ready().
+	var before := first.stats.duplicate() as CarStats
 	add_child_autofree(first)
 	add_child_autofree(second)
 	assert_same(first.stats, second.stats)
-	var before := first.stats.duplicate() as CarStats
 	first.throttle = 1.0
 	first.steer = 1.0
 	await wait_physics_frames(10)

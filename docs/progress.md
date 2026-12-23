@@ -4,7 +4,9 @@ Snapshot from 2026-12-23. GitHub has live status: [milestones](https://github.co
 
 ## Current milestone
 
-[M1 · Driving prototype](https://github.com/sthefanoc/bora-racing/milestone/2), on `staging`. The car can be driven around the oval with W/A/S/D. It steers with limited grip, loses speed against walls and returns to the start with R. F3 shows live driving values. The owner approved the handling on 2026-12-23. What remains is BR-017, BR-023 and the first recorded playtest.
+[M1 · Driving prototype](https://github.com/sthefanoc/bora-racing/milestone/2), on `staging`. The car can be driven around the oval with W/A/S/D. It steers with limited grip, loses speed against walls and returns to the start with R. F3 shows live driving values. The owner approved the handling on 2026-12-23, and an automated lap test protects it.
+
+The [first recorded playtest](playtests/2026-12-23-driving.md) (BR-024) is the last M1 task. Once its PR is merged, M1 is ready for its promotion to `production`.
 
 ## Completed milestones
 
@@ -21,18 +23,19 @@ M1 tasks merged to `staging`:
 - BR-012 + BR-014 · Acceleration, coasting, braking and reverse ([#40](https://github.com/sthefanoc/bora-racing/pull/40))
 - BR-013 · Steering ([#42](https://github.com/sthefanoc/bora-racing/pull/42))
 - BR-016 · Wall collisions ([#47](https://github.com/sthefanoc/bora-racing/pull/47))
+- BR-017 · Handling values, kept as the owner approved them ([#66](https://github.com/sthefanoc/bora-racing/pull/66))
 - BR-018 · Vehicle reset ([#46](https://github.com/sthefanoc/bora-racing/pull/46))
 - BR-019 · Driving debug overlay ([#49](https://github.com/sthefanoc/bora-racing/pull/49))
 - BR-020 + BR-021 + BR-022 · Oval track, boundaries and camera ([#39](https://github.com/sthefanoc/bora-racing/pull/39))
+- BR-023 · Lap regression tests and playtest instructions ([#67](https://github.com/sthefanoc/bora-racing/pull/67))
 
 ## Active tasks
 
-- BR-017 · Tune grip and lateral movement ([#18](https://github.com/sthefanoc/bora-racing/issues/18)), in review as [#66](https://github.com/sthefanoc/bora-racing/pull/66). It records the owner's answers and keeps every handling value
-- BR-023 · Driving regression tests and playtest instructions ([#24](https://github.com/sthefanoc/bora-racing/issues/24))
+- BR-024 · First driving playtest ([#25](https://github.com/sthefanoc/bora-racing/issues/25)): the report and small corrections to tests and documents
 
 ## Blockers
 
-None for M1.
+None.
 
 ## Owner decisions
 
@@ -45,16 +48,22 @@ The handling drive on 2026-12-23, on a Mac with wall response in place, settled 
 - The owner wanted another lap.
 - F3 works on the owner's Mac only with Fn.
 
-None are pending.
+The owner also chose to count that drive as the first playtest.
+
+Pending: approval of the M1 promotion PR, once it is open.
 
 ## Next recommended tasks
 
-1. Finish BR-017 and BR-023.
-2. BR-024 · First recorded driving playtest ([#25](https://github.com/sthefanoc/bora-racing/issues/25)), using the [playtest instructions](playtests/README.md).
+1. Merge the BR-024 PR, then promote M1 to `production` with one owner-approved PR.
+2. Start [M2 · Race system](https://github.com/sthefanoc/bora-racing/milestone/3), issues #51 to #65, in this order. Tasks joined by + share a PR.
 
-Also ready, at low priority: [#43](https://github.com/sthefanoc/bora-racing/issues/43), protecting hand-added track walls, and [#50](https://github.com/sthefanoc/bora-racing/issues/50), making wall hits cost a little more. M2 starts with BR-025 ([#51](https://github.com/sthefanoc/bora-racing/issues/51)).
+```text
+025+027+028 → 030+031+032 → 026, 029, 035 → 033+034 → 036 → 037 → 038 → 039
+```
 
-The [roadmap](roadmap.md#m0-and-m1-order) has the full order.
+Also ready, at low priority: [#43](https://github.com/sthefanoc/bora-racing/issues/43), protecting hand-added track walls, and [#50](https://github.com/sthefanoc/bora-racing/issues/50), making wall hits cost a little more.
+
+The [roadmap](roadmap.md#m2--race-system) lists every M2 task.
 
 ## Important technical decisions
 
