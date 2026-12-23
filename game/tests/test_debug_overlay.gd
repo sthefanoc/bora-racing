@@ -188,7 +188,8 @@ func test_drive_is_identical_with_the_overlay_on() -> void:
 	var hidden := await _drive(false)
 	var shown := await _drive(true)
 	assert_gt(hidden.size(), 200)
-	# The same build repeats a drive exactly, so no tolerance is needed.
+	# No tolerance is needed for a drive this short. A second race in the same
+	# process can differ by 0.01 px after about 3,300 ticks.
 	assert_eq(shown, hidden)
 
 

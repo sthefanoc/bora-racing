@@ -2,7 +2,7 @@
 
 Use this when something misbehaves, or when you want to see what the running game is doing. It targets Godot 4.8 on a Mac.
 
-**What was checked:** every command in the terminal table was run on Linux with Godot 4.8, with extra flags for a virtual display and an automatic exit. Menu, tab and button names were checked in the 4.8 editor on Linux. The macOS paths and shortcuts come from Godot's documentation and source code. Steps marked *editor, not verified* have not been clicked through. On a Mac, only opening and running the project and the project check have been confirmed.
+**What was checked:** every command in the terminal table was run on Linux with Godot 4.8, with extra flags for a virtual display and an automatic exit. Menu, tab and button names were checked in the 4.8 editor on Linux. The macOS paths and shortcuts come from Godot's documentation and source code. Steps marked *editor, not verified* have not been clicked through. On a Mac, only opening and running the project, the project check, driving with W/A/S/D and F3 have been confirmed.
 
 ## Find a runtime error
 
@@ -53,8 +53,9 @@ Select a node under **Remote** to see its current values in the Inspector. Chang
 
 ## Show driving values
 
-Press F3 while driving to show speed, turn rate, steering, pedals, wall contact and FPS. Press it again to hide them. On a Mac keyboard you may need to hold Fn.
+Press F3 while driving to show speed, turn rate, steering, pedals, wall contact and FPS. Press it again to hide them. On a Mac keyboard you may need to hold Fn; the owner's Mac needs it.
 
+- **speed** is the drive speed, `car.speed`, not how fast the car moves across the screen. It shows 72 while the car is held head-on against a wall and does not move.
 - **turn** is measured from how the car really rotated. **steer** is only the command.
 - Positive **steer** and **turn** are to the right. In reverse they have opposite signs. **speed** is negative in reverse.
 - **wall contact** is for the last physics tick, so it can flicker while the car scrapes along a wall.
@@ -65,7 +66,7 @@ Press F3 while driving to show speed, turn rate, steering, pedals, wall contact 
 
 Turn on **Debug > Visible Collision Shapes** in the menu bar at the top, then start the game again. The setting applies at launch. From a terminal, use `--debug-collisions`.
 
-Shapes appear as translucent overlays. If a car passes through a wall, first check that both shapes appear where you expect, then compare their collision layers and masks. The placeholder race scene has no collision shapes yet, so nothing extra appears there.
+Shapes appear as translucent overlays. If a car passes through a wall, first check that both shapes appear where you expect, then compare their collision layers and masks. In the race scene you should see a rectangle on the car and shapes over everything outside the road, including the center island.
 
 ## Check performance
 
