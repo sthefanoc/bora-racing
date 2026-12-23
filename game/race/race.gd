@@ -42,7 +42,7 @@ var race_time := 0.0
 
 
 func _ready() -> void:
-	countdown_left = countdown_seconds
+	countdown_left = maxf(countdown_seconds, 0.0)
 	_update_car_controls()
 	_reset_car()
 
