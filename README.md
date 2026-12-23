@@ -1,0 +1,24 @@
+# Bora Racing
+
+Bora Racing is an offline, top-down arcade game where miniature cars race through Brazilian cities. Each city is a world with its own championship, scenery and driving challenges. Race a friend locally or earn credits in career mode to upgrade your car and buy weapons.
+
+The proposed first tour starts on the Rio de Janeiro waterfront, winds through São Paulo and finishes in Salvador.
+
+This repository contains the design and development plan. There is no playable build yet.
+
+**First question to answer** — After missing a corner, can a new player see what happened, recover quickly and want another lap?
+
+Start with [Mac setup and first run](docs/setup.md). Then take the first unchecked task in the [development checklist](docs/backlog.md). Use the [game design](docs/design.md) for rules, the [technical plan](docs/architecture.md) for implementation and the [test sheet](docs/testing.md) after each change.
+
+## What to build
+
+| Stage | What someone can play |
+| --- | --- |
+| Driving test | Steer a colored car around an oval and restart instantly |
+| First complete race | Race a friend on one keyboard or try to beat your own time |
+| First cup in Rio de Janeiro | Race a computer driver, earn credits, choose an upgrade or a weapon and return for another event |
+| Small release | Three Brazilian cities, each with three events, plus a fair local versus mode |
+
+These are proposed milestones for one developer learning game development. Budget several evenings for the driving test and expect the full game to take months of part-time iteration. Revisit estimates after timing the first race milestone. Track art, computer drivers and playtesting will determine much of the schedule.
+
+[Mini Car Racing on MobyGames](https://www.mobygames.com/game/144087/mini-car-racing/) describes an overhead racer with vehicle purchases, combat and up to four local players. The inspiration here is the choice of what to buy after racing. Design new courses, vehicles, artwork, sounds and rules. Keep a record of the source and license of any third-party assets.

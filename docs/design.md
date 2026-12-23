@@ -1,0 +1,43 @@
+# How a race works
+
+All numbers below are starting values for playtests.
+
+Miniature cars race on fictional circuits inspired by Brazilian cities. Keep the geography recognizable from above and simplify the streets so players can read the next turn at speed.
+
+Each course has a painted charging strip on the longer route around one bend. Crossing it grants one charge, capped at two. Spend a charge on a brief boost or fire an equipped pulse gun. This gives the trailing driver a reason to take a different line. Add the strip only after basic racing works.
+
+## Modes
+
+- Time trial uses one car, three laps and a local best time. Disable weapons and use stock stats so runs are comparable.
+- Local versus uses two players, one fixed overhead view and identical equipment chosen before the race. No career rewards. Start with one keyboard and support two controllers later.
+- Career uses one human and initially one computer car. Finish a race to earn credits, visit the garage and replay or advance. Everything runs locally.
+
+| Action | Player 1 | Player 2 |
+| --- | --- | --- |
+| Accelerate / brake then reverse | W / S | Up / Down |
+| Turn | A / D | Left / Right |
+| Boost / fire | Q / E | Comma / Period |
+
+Escape pauses everyone. Offer resume, restart and quit. Show a colored outline and a numbered marker above each car. Keep the whole course visible even when players are on opposite sides.
+
+## Progression
+
+Each world represents one Brazilian city and hosts a three-event cup. A phase is one event within it. Each cup starts with a clean race, then a combat race on a revised route, then a final combining both skills. Finish to unlock the next event. Win the final to open the next world. Allow retries without an entry fee.
+
+### Proposed first tour
+
+| City world | Circuit inspiration | Driving challenge |
+| --- | --- | --- |
+| Rio de Janeiro | Copacabana beachfront, wave-pattern paving and palm trees | Take a wide seaside bend to charge or hug the inside for a shorter lap |
+| São Paulo | Downtown avenues, viaducts and painted concrete pillars | Brake after a long straight for a tight sequence of turns |
+| Salvador | Colorful façades and cobbled streets inspired by Pelourinho | Choose between a tight cobbled shortcut with less grip and a smooth sweeping route |
+
+In Rio’s opening race, follow the promenade and learn to spend a charge on the return straight. The second event opens a side street and enables pulse guns. The final joins both routes so drivers must decide whether to spend their last charge on a shot or save it for the sprint home.
+
+Future cups could explore Manaus, Brasília, Florianópolis, Gramado and Foz do Iguaçu. Give each city a distinct driving decision before adding it to the tour.
+
+Start with zero credits. Award 100 for first and 60 for second. A permanent grip kit costs 60, a pulse gun 100 and an alternate lightweight car 240. After one loss the player can improve handling immediately or save for a gun. Show the before and after stats before purchase. One purchase per item per profile. Make the starter car capable of winning every event.
+
+A boost adds 25% speed for 0.5 seconds. A pulse travels straight, disappears at a wall or after one second and slows the first rival hit by 30% for 0.6 seconds. Give the target one second of immunity after recovery. No stacking or elimination. Start each race with zero charge. One strip award per lap.
+
+Defer online services, split-screen, four drivers, a track editor and complex damage. Reconsider split-screen if cars become too small to read on the intended display.
