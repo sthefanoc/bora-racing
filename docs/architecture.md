@@ -4,7 +4,7 @@ Use Godot 4 and GDScript. The built-in 2D editor lets us place walls, start posi
 
 File locations, naming and code style are in the [conventions](conventions.md).
 
-The M1 contracts below come from issues BR-010 to BR-022, which are being built one at a time, so some of them may not exist in the game yet. If an issue changes one, update this file in the same PR.
+The driving contracts below were built in M1. Race rules, the HUD, computer drivers, content and storage are plans for later milestones. If an issue changes a contract, update this file in the same PR.
 
 ## Project settings
 
@@ -38,7 +38,9 @@ Race (Node2D)                    race/race.tscn, owns race state, clock and resu
     Car (CharacterBody2D)        movement and collision response
       Body (Polygon2D)           replace with original sprite later
       Collision (CollisionShape2D)  28 × 14 rectangle, nose toward +X
+      HumanDriver (Node)         keyboard control, added in race.tscn and not in car.tscn
   HUD (CanvasLayer)              countdown, laps, charge and results
+  DebugOverlay (CanvasLayer)     ui/debug_overlay.tscn, live values of its exported car, hidden until F3
 ```
 
 **Track contract** Every track has the child names above. A start marker's +X axis is the race direction. Wall collision matches the visible edge. `tracks/track.gd` generates the road and the walls from `RacingLine`, which is currently also the center of the road. The first track is `tracks/test_oval.tscn`, with a road about 140 px wide and one hairpin, close to 180°, of about 90–110 px centerline radius. A 90° corner that size would not do, because a car can cut across it flat-out. The whole course fits the 1280 × 720 view.
@@ -78,6 +80,8 @@ All handling numbers live in a `CarStats` resource, `car/starter_stats.tres`, wh
 
 In each physics tick, move the signed speed toward `max_speed` under throttle or toward zero when coasting. Braking slows a car moving forward to zero, then accelerates it backward to `reverse_speed`. Brake wins when both pedals are held. Multiply rates by elapsed seconds.
 
+A partly pressed pedal asks for that share of the top speed, so half throttle settles at 180 px/s; while the car moves forward, a partial brake instead slows it at a rate between `coast_drag` and `brake_deceleration`. Throttle while reversing uses `acceleration` all the way through zero.
+
 Grip limits how fast the car can turn. Steering also grows with speed up to `steer_full_speed` and reverses when backing up:
 
 ```text
@@ -85,7 +89,7 @@ turn_rate = min(steer_rate, lateral_grip / abs(speed))
 rotation += steer * turn_rate * clamp(speed / steer_full_speed, -1, 1) * delta
 ```
 
-Handle zero speed separately; a stationary car does not turn. With the starting values, grip takes over above 200 px/s, so braking for a corner lets the car turn tighter. The turn radius is about 43 px at 150 px/s and 185 px at 360 px/s.
+Use the speed after this tick's change, and turn before setting velocity, so the car travels along its nose. Limit `steer` to −1 to 1 here, where it is used. Handle zero speed separately; a stationary car does not turn. With the starting values, grip takes over above 200 px/s, so braking for a corner lets the car turn tighter. The turn radius is about 43 px at 150 px/s and 185 px at 360 px/s.
 
 Set velocity to the car's right vector (its nose, +X) times speed. Call `move_and_slide()` once without multiplying velocity by time again. Use floating motion mode. See [Godot's 2D movement guide](https://docs.godotengine.org/en/stable/tutorials/2d/2d_movement.html).
 
@@ -98,18 +102,25 @@ into  = max(0, -travel_dir.dot(wall_normal))
 speed = min(speed, max_speed * (1 - wall_speed_loss * into))
 ```
 
-`travel_dir` is the direction of motion, so the cap also works in reverse; keep the sign of `speed` when applying it. With throttle held, the starting values settle near 310, 217 and 110 px/s at 10°, 30° and 60° to the wall. The car emits `wall_hit(strength: float)` on first contact only.
+`travel_dir` is the way the car is driving: its nose, or its tail in reverse. The sign of `speed` is kept, so the cap also works in reverse. With throttle held, the starting values settle near 310, 217 and 110 px/s at 10°, 30° and 60° to the wall, and at 72 px/s head-on. Keep that last value above zero: a stationary car does not turn, so a full stop would leave the player unable to steer away. When the car touches several walls, the most direct contact counts.
+
+On rare single ticks Godot reports a wall normal more than 40° off, which would cut the speed suddenly. The car therefore uses the smaller `into` of the last two ticks of contact, so the cap starts one tick after the first touch.
+
+The car emits `wall_hit(strength: float)` once per contact, on the first tick. `strength` is the speed into the wall in px/s, `abs(speed) * into`, before the cap. A contact ends after the car has driven for 0.1 seconds without pushing against a wall. Shorter gaps occur while scraping along a bend. A parked car stays in contact.
 
 ### What has been tested
 
-The automated tests measure these in the game, with Godot 4.8:
+The automated tests measure these in the game, with Godot 4.8. The movement, steering and wall tests use a fixed copy of the handling values, `tests/fixed_stats.tres`, so tuning the starter car does not break them. One separate test holds the approved starter values.
 
 - **Speed:** the car reaches 360 px/s in 1.5 seconds and brakes from there to a stop in 0.75 seconds, both within 2%. Coasting and reversing also match the table.
 - **Track:** the test oval's 140 px road fits the view and its walls have no gaps. Car-sized bodies at 360 px/s neither pass through the walls nor snag on them.
+- **Steering:** the turn radius is 43 px at 150 px/s and 185 px at 360 px/s, within 5%.
+- **Walls:** with throttle held, the car settles at 310, 217, 110 and 72 px/s at 10°, 30°, 60° and 90° to the wall, within 5%, and `wall_hit` comes once per contact. A contact continues after five ticks off the wall and has ended after seven.
+- **Laps:** an autopilot drives the starter car for three laps in the race. Braking for the hairpin takes about 7.9 seconds per lap without touching a wall, and flat-out about 8.1. The [lap test](testing.md#lap-test) has the details.
 
-The turn radii and wall speeds above come only from a throwaway headless prototype. Its laps, about 7.8 seconds each on a 2,810 px oval with corners of 250 px centerline radius, used the older steering without a grip limit. Those corners are wider than the 185 px full-speed turn, so the grip limit alone would not force braking there. No lap has been run with `lateral_grip`.
+In earlier autopilot runs with the game's own car and track, braking for the hairpin beat driving flat-out by about 0.15 to 0.33 seconds on laps of about 8 seconds, depending on the line. The lap tables are in [PR #47](https://github.com/sthefanoc/bora-racing/pull/47) and its review comment.
 
-Nobody has judged how any of this feels. The values stay provisional until the owner's drive before BR-017. See [decision 0003](decisions/0003-grip-and-wall-response.md) for why the earlier model was dropped.
+The owner approved the starting values in a handling drive on 2026-12-23, on macOS and with wall response in place. Speed was "just right", steering "looks right", and braking for the hairpin felt better than scraping through it. Wall hits "could be a little worse, but it's fine for now"; [#50](https://github.com/sthefanoc/bora-racing/issues/50) follows that up. See [decision 0003](decisions/0003-grip-and-wall-response.md) for all handling answers and for why the earlier model was dropped.
 
 ### Computer drivers
 

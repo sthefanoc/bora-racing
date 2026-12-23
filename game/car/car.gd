@@ -1,6 +1,14 @@
 class_name Car extends CharacterBody2D
 ## A car that takes its commands from a [Driver]. Its nose points toward +X.
 
+## Emitted once when the car runs into a wall, not again while it stays there.
+## [param strength] is how fast it was moving toward the wall, in px/s.
+signal wall_hit(strength: float)
+
+## A new hit needs this many seconds of driving clear of the walls first. A car
+## scraping along a bend can lose touch for a few ticks.
+const WALL_CLEAR_TIME := 0.1
+
 ## Handling numbers, shared with every car that uses the same file. Read only.
 @export var stats: CarStats
 ## Writes the commands below at the start of each physics tick. Without a driver
@@ -16,14 +24,23 @@ var brake := 0.0
 ## Signed speed along the nose, in px/s. Negative when reversing.
 var speed := 0.0
 
+# What _get_into_wall() returned when the car last pushed against a wall.
+var _last_into := 0.0
+# Seconds of driving since then.
+var _time_off_wall := WALL_CLEAR_TIME
+
 
 func _physics_process(delta: float) -> void:
 	if driver:
 		driver.drive(self)
 	speed = _next_speed(delta)
+	# Turn with the new speed and before setting velocity, so the car both turns
+	# and moves at the same speed, and always travels along its nose.
+	rotation += _turn_rate() * delta
 	velocity = Vector2.from_angle(global_rotation) * speed
 	# This applies delta itself, so velocity stays in px/s.
 	move_and_slide()
+	_respond_to_walls(delta)
 
 
 ## Places the car at [param t], in global coordinates, and stops it. The car must
@@ -32,6 +49,7 @@ func reset_to(t: Transform2D) -> void:
 	global_transform = t
 	speed = 0.0
 	velocity = Vector2.ZERO
+	_time_off_wall = WALL_CLEAR_TIME
 	# Without this the car is drawn sliding from its old position.
 	reset_physics_interpolation()
 
@@ -63,3 +81,57 @@ func _next_speed(delta: float) -> float:
 			rate = stats.acceleration
 	# move_toward stops exactly at the target, so speed never overshoots it.
 	return move_toward(speed, target, rate * delta)
+
+
+## Returns how fast the car turns now, in rad/s. Positive is clockwise on screen.
+func _turn_rate() -> float:
+	# A parked car does not turn. This also keeps speed out of the division below.
+	if speed == 0.0:
+		return 0.0
+	# Sideways acceleration is speed * turn rate, so grip allows less at high speed.
+	var fastest := minf(stats.steer_rate, stats.lateral_grip / absf(speed))
+	# Steering builds up as the car gets moving. In reverse this is negative, which
+	# swings the nose the other way, like a real car backing up.
+	var strength := clampf(speed / stats.steer_full_speed, -1.0, 1.0)
+	return clampf(steer, -1.0, 1.0) * fastest * strength
+
+
+## Caps the speed while the car pushes against a wall, and reports new hits.
+##
+## Capping gives a steady speed at each angle. Taking away a share on every tick
+## would bring the car almost to a stop.
+func _respond_to_walls(delta: float) -> void:
+	var into := _get_into_wall()
+	if into == 0.0:
+		# A parked car has not left the wall, so its time does not count.
+		if speed != 0.0:
+			_time_off_wall += delta
+		return
+
+	var is_new_hit := _time_off_wall >= WALL_CLEAR_TIME
+	var impact_speed := absf(speed) * into
+	_time_off_wall = 0.0
+	if not is_new_hit:
+		# On rare single ticks Godot reports a wall direction that is far off. Using
+		# the gentler of two ticks ignores it. The first tick of a hit has nothing
+		# to compare with, so the cap starts on the second.
+		var gentler := minf(into, _last_into)
+		var fastest := stats.max_speed * (1.0 - stats.wall_speed_loss * gentler)
+		speed = clampf(speed, -fastest, fastest)
+	_last_into = into
+	# Last, so that a listener can safely call reset_to().
+	if is_new_hit:
+		wall_hit.emit(impact_speed)
+
+
+## Returns how directly the car is heading into the walls it touches, from 0
+## (along or away from them) to 1 (straight in).
+func _get_into_wall() -> float:
+	# move_and_slide() moves the car along the wall, but in floating motion mode it
+	# leaves velocity as it was, so this is still the way the car was driving.
+	var direction := velocity.normalized()
+	var into := 0.0
+	# In a corner the car touches two walls. The most direct contact counts.
+	for i: int in get_slide_collision_count():
+		into = maxf(into, -direction.dot(get_slide_collision(i).get_normal()))
+	return into

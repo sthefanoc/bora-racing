@@ -18,14 +18,7 @@ Run the relevant rows after each feature. Repeat all implemented rows before a m
 
 ## Session log
 
-Copy this block for each session. Find the revision with `git rev-parse --short HEAD` after the first commit.
-
-- Date, revision and Godot version —
-- Device, input and mode —
-- Single change under test —
-- Steps and expected behavior —
-- Observed behavior and debugger errors —
-- Next change to try —
+Follow the [playtest instructions](playtests/README.md). They explain how to get the staging build, what to try and what to write down, with a report to copy. The first report is the [drive of 2026-12-23](playtests/2026-12-23-driving.md).
 
 For the first outside playtest, watch where the driver first loses control. Ask which corner they would like to try again. Compare lap times and wall hits across three attempts before adjusting handling.
 
@@ -64,6 +57,29 @@ GUT skips tests that break its naming rules, so the check fails and names the fi
 - an inner class with `test_` functions that does not start with `Test`, does not extend `GutTest` or sits inside another inner class
 
 Helper scripts and shared base classes can live in `game/tests`. Do not start their file names with `test_`. A base class may contain `test_` functions if a test file extends it.
+
+### Lap test
+
+`game/tests/test_laps.gd` protects the handling the owner approved on 2026-12-23. An autopilot drives the race's own car for three laps, once braking for the hairpin and once flat-out. The test expects:
+
+- lap times within 1% of the measured ones, about 7.9 seconds braking and 8.1 flat-out after a slower first lap
+- no wall hits when braking, and one to three per lap when flat-out
+- about 250 px/s at the start of the hairpin when braking
+- braking to win every lap by more than 0.1 seconds
+
+If it fails, the handling, the track or the starting place changed. If that was not intended, fix the change. If it was, have the owner drive it, then replace the lap times at the top of the file with the ones the test prints. Do not widen the tolerance.
+
+The times were measured on Linux. Lap times barely change even at half or four times the tick rate, so a Mac should agree, but nobody has compared yet. If the test fails on one computer and passes in CI with the same code, report the printed times.
+
+It does not notice a change in coasting or reversing, which the autopilot never does, or these:
+
+- stronger brakes, or faster steering below 200 px/s
+- `wall_speed_loss` anywhere from 0.4 to 1, because a scrape is short
+- how the car feels
+
+Small changes can also pass, such as 5% more or less grip, or a car that turns 10% faster than it should; other tests catch those.
+
+The car tests catch a change to any of the starter numbers. Feel needs a [playtest](playtests/README.md).
 
 ### Add an image or sound
 
