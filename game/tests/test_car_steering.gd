@@ -2,6 +2,9 @@ extends GutTest
 ## Checks how steering turns the car, by measuring the path it drives.
 
 const CAR_SCENE := preload("res://car/car.tscn")
+# Expected numbers below belong to these stats, so tuning the starter car does not
+# change them.
+const FIXED_STATS := preload("res://tests/fixed_stats.tres")
 const TOLERANCE := 0.02
 const RADIUS_TOLERANCE := 0.05
 
@@ -30,6 +33,7 @@ func after_each() -> void:
 ## Adds a car at the origin, facing +X, that stands by until [method _drive].
 func _add_car(start_speed: float) -> Car:
 	var car: Car = CAR_SCENE.instantiate()
+	car.stats = FIXED_STATS
 	car.speed = start_speed
 	add_child_autofree(car)
 	car.set_physics_process(false)
@@ -52,10 +56,9 @@ func _drive(car: Car, seconds: float) -> PathLog:
 
 ## Drives a little over half a circle at a steady forward speed and returns its
 ## radius. The point of a circle farthest from the start is one diameter away.
-func _measure_radius(at_speed: float, steer: float, stats: CarStats = null) -> float:
+func _measure_radius(at_speed: float, steer: float, stats: CarStats = FIXED_STATS) -> float:
 	var car := _add_car(at_speed)
-	if stats:
-		car.stats = stats
+	car.stats = stats
 	car.steer = steer
 	# This share of full throttle holds the speed.
 	car.throttle = at_speed / car.stats.max_speed
@@ -164,7 +167,7 @@ func test_turning_does_not_depend_on_the_tick_rate() -> void:
 
 
 func test_all_steering_numbers_come_from_stats() -> void:
-	# Every number differs from the starter car.
+	# Every number differs from the fixed stats.
 	var stats := CarStats.new()
 	stats.max_speed = 400.0
 	stats.acceleration = 100.0

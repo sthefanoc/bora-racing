@@ -2,6 +2,8 @@ extends GutTest
 ## Checks the starter car's numbers and that cars leave the shared file alone.
 
 const CAR_SCENE := preload("res://car/car.tscn")
+# The owner approved these in the handling drive of 2026-12-23. The other car tests
+# use their own fixed_stats.tres.
 const STARTER_VALUES: Dictionary[StringName, Variant] = {
 	&"id": &"starter",
 	&"max_speed": 360.0,
@@ -17,13 +19,13 @@ const STARTER_VALUES: Dictionary[StringName, Variant] = {
 }
 
 
-func _assert_starter_values(stats: CarStats) -> void:
+func test_starter_values_are_the_ones_the_owner_approved() -> void:
+	var stats := load("res://car/starter_stats.tres") as CarStats
 	for field in STARTER_VALUES:
-		assert_eq(stats.get(field), STARTER_VALUES[field], field)
-
-
-func test_starter_values() -> void:
-	_assert_starter_values(load("res://car/starter_stats.tres") as CarStats)
+		assert_eq(
+			stats.get(field), STARTER_VALUES[field],
+			"%s is owner-approved: change it here only after the owner approves a new value" % field
+		)
 
 
 func test_every_number_has_an_inspector_range_that_holds_the_starter_value() -> void:
@@ -46,9 +48,11 @@ func test_cars_share_the_starter_stats_and_leave_them_unchanged() -> void:
 	add_child_autofree(first)
 	add_child_autofree(second)
 	assert_same(first.stats, second.stats)
+	var before := first.stats.duplicate() as CarStats
 	first.throttle = 1.0
 	first.steer = 1.0
 	await wait_physics_frames(10)
 	first.reset_to(Transform2D(0.0, Vector2(100, 100)))
 	await wait_physics_frames(2)
-	_assert_starter_values(first.stats)
+	for field in STARTER_VALUES:
+		assert_eq(first.stats.get(field), before.get(field), field)

@@ -2,6 +2,9 @@ extends GutTest
 ## Checks how the pedals change a car's speed and how that speed moves it.
 
 const CAR_SCENE := preload("res://car/car.tscn")
+# Expected numbers below belong to these stats, so tuning the starter car does not
+# change them.
+const FIXED_STATS := preload("res://tests/fixed_stats.tres")
 const TOLERANCE := 0.02
 
 var _normal_tick_rate := Engine.physics_ticks_per_second
@@ -32,6 +35,7 @@ func after_each() -> void:
 ## Adds a car that stands by until [method _hold] runs it.
 func _add_car(start_speed := 0.0, parent: Node = self) -> Car:
 	var car: Car = CAR_SCENE.instantiate()
+	car.stats = FIXED_STATS
 	car.speed = start_speed
 	parent.add_child(car)
 	autofree(car)
@@ -167,7 +171,7 @@ func test_result_does_not_depend_on_the_tick_rate() -> void:
 
 func test_all_pedal_numbers_come_from_stats() -> void:
 	var car := _add_car()
-	# Every number differs from the starter car and from the others.
+	# Every number differs from the fixed stats and from the others.
 	var stats := CarStats.new()
 	stats.max_speed = 200.0
 	stats.reverse_speed = 60.0
