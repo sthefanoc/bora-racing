@@ -9,7 +9,7 @@ The original rules required a `production` branch that never existed, and a prom
 ## Decision
 
 - Task branches start from `staging` and their PRs target `staging`.
-- `main` takes the role of `production`. Each milestone gets one promotion PR from `staging` to `main`, approved by the owner.
+- `main` takes the role of `production`. Each milestone gets one promotion PR to `main`, approved by the owner. It comes from a branch cut at the validated `staging` commit, so task merges during the review do not change what the owner is approving.
 - The orchestrator may merge a task PR once CI passes, when CI exists, and an independent agent has approved the exact commit.
 - Releases, promotions, scope and handling feel remain the owner's decisions.
 

@@ -5,9 +5,9 @@
 - There should always be two long-lived branches: `staging` and `main`.
 - The `staging` branch is used to integrate and test changes before they are promoted.
 - The `main` branch holds promoted, owner-approved milestones. There is no `production` branch.
-- Promote `staging` to `main` with one pull request per milestone, approved by the owner.
+- Promote `staging` to `main` with one pull request per milestone, approved by the owner. Open it from a branch cut at the validated `staging` commit, such as `chore/promote-m0`, so later task merges do not enter it during the review.
 - Always use `staging` as the base branch for new work.
-- Target pull requests at `staging` unless the user specifically requests another target.
+- Target pull requests at `staging`, except for milestone promotions or when the user specifically requests another target.
 - Name branches `{type}/{slugified-title}`.
 - Use a lowercase, hyphen-separated title slug that concisely describes the work; omit redundant wording.
 - These branch naming rules take precedence over a default `codex/` prefix.
@@ -70,16 +70,16 @@ When starting work on a new feature or bug fix:
 1. Read the ticket and its acceptance criteria.
 2. Create a new branch with the naming convention `{type}/{slugified-title}` (eg. `fix/clarify-region-selection-title`).
 3. Push the branch to the repository.
-4. If the active branch in my local environment is staging, pull the changes from staging to my local environment and checkout the created branch.
-5. If there's another active branch in my local environment, ask me if I want to work in a separate worktree or if I want to checkout staging and checkout the created branch in my local environment.
+4. Outside an orchestrated session, if the active branch in my local environment is staging, pull the changes from staging to my local environment and checkout the created branch.
+5. Outside an orchestrated session, if there's another active branch in my local environment, ask me if I want to work in a separate worktree or if I want to checkout staging and checkout the created branch in my local environment.
 6. Use your own model to implement the feature or bug fix.
 7. Run the relevant validation.
-8. Run a code review and add the review findings to a separate comment. Each review comment should have: type, severity, complexity, and description fields.
-9. Record additional fixes and follow-up findings in the same comment thread where supported.
-10. Open a pull request with the branch according to the orientations above.
+8. Open a pull request with the branch according to the orientations above.
+9. Run a code review and add the review findings to a separate comment. Each review comment should have: type, severity, complexity, and description fields. In an orchestrated session, the independent reviewer does this.
+10. Record additional fixes and follow-up findings in the same comment thread where supported.
 11. Create a blog text to describe the changes and the purpose of the changes. Use markdown and make it as detailed as possible, with code blocks and other formatting. Put it in the PR's `### Write-up` section.
 12. Outside an orchestrated session, ask me to review the changes. In an orchestrated session, the merge rules below apply instead.
-13. When a milestone's exit check passes on `staging`, open its promotion PR to `main` and ask me to review it. Do not open one after each task merge.
+13. When a milestone's exit check passes on `staging`, open its promotion PR to `main` as described under [Branches](#branches-and-pull-request-targets) and ask me to review it. Do not open one after each task merge.
 
 ## Merging
 
@@ -92,10 +92,10 @@ The reasons are in [decision 0001](docs/decisions/0001-branch-and-merge-workflow
 
 ## Bora Racing project rules
 
-Read the [README](README.md), [roadmap](docs/roadmap.md), [design](docs/design.md), [architecture](docs/architecture.md) and [test sheet](docs/testing.md) before starting relevant work. Use [setup](docs/setup.md) to reproduce the environment.
+Read the [README](README.md), [roadmap](docs/roadmap.md), [design](docs/design.md), [architecture](docs/architecture.md), [conventions](docs/conventions.md) and [test sheet](docs/testing.md) before starting relevant work. Use [setup](docs/setup.md) to reproduce the environment.
 
 - The [orchestrator](.agents/orchestrator.md) coordinates only when assigned that role. Delegate all implementation, file edits, testing, conflict resolution and independent reviews. The implementation steps above apply to workers. A worker owns its assigned scope and returns findings to the orchestrator.
 - In an orchestrated session, use a separate Git worktree per worker. Leave the owner's checkout intact. Use branches such as `feat/br-010-reusable-car-scene` from current staging. Never share an active worktree or overwrite unrelated edits.
-- Use Godot 4, GDScript and simple 2D scenes. Preserve offline play, independent local controls and original Brazilian city themes. Use placeholders until handling is validated. Record source and license for assets.
+- Use Godot 4.8, typed GDScript and simple 2D scenes. The [conventions](docs/conventions.md) cover file locations, names, code style and tests. Preserve offline play, independent local controls and original Brazilian city themes. Use placeholders until handling is validated. Record source and license for assets.
 - Keep each BR task to one focused issue and PR. Tightly coupled tasks may share a PR where the [roadmap](docs/roadmap.md#shared-pull-requests) says so. Include acceptance criteria, issue reference, changed files, validation evidence and remaining limitations. Obtain independent review and gameplay QA where applicable.
 - Merge only as described under [Merging](#merging). Do not publish, spend money or introduce online dependencies without approval. If a required branch is missing, report it before any deployment work.

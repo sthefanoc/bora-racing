@@ -1,6 +1,6 @@
 # Progress
 
-Snapshot from 2026-12-23. GitHub has live status: [milestones](https://github.com/sthefanoc/bora-racing/milestones), [issues](https://github.com/sthefanoc/bora-racing/issues), [pull requests](https://github.com/sthefanoc/bora-racing/pulls). Update this page at meaningful handoffs. Task BR-NNN is issue NNN + 1 for BR-001 to BR-024, so BR-010 is #11.
+Snapshot from 2026-12-23. GitHub has live status: [milestones](https://github.com/sthefanoc/bora-racing/milestones), [issues](https://github.com/sthefanoc/bora-racing/issues), [pull requests](https://github.com/sthefanoc/bora-racing/pulls). Update this page at meaningful handoffs. Task BR-NNN is issue NNN + 1 for BR-001 to BR-024, so BR-010 is #11. BR-025 onward has no issues yet; they are created as each milestone approaches.
 
 ## Current milestone
 
@@ -12,13 +12,17 @@ None. There is no playable build yet.
 
 ## Completed tasks
 
-No BR tasks. The design, roadmap and orchestration guide are on `staging`.
+Merged to `staging`:
+
+- BR-001 + BR-003 · Godot project and display settings ([#28](https://github.com/sthefanoc/bora-racing/pull/28))
+- BR-008 · Contribution guidelines and templates ([#27](https://github.com/sthefanoc/bora-racing/pull/27))
+- [#26](https://github.com/sthefanoc/bora-racing/issues/26) · Refined plan, workflow and this page ([#29](https://github.com/sthefanoc/bora-racing/pull/29))
 
 ## Active tasks
 
-- BR-001 + BR-003 · Godot project and display settings
-- BR-008 · Contribution guidelines and templates
-- [#26](https://github.com/sthefanoc/bora-racing/issues/26) · Refined plan, workflow and this page
+- BR-002 + BR-005 · Conventions and agent guidance
+- BR-004 · Development tools and debugging
+- BR-006 · Automated tests and the project check
 
 ## Open PRs
 
@@ -35,8 +39,8 @@ None.
 
 ## Next recommended tasks
 
-1. After BR-001 + BR-003 merges: BR-002 + BR-005, BR-004 and BR-006 in parallel.
-2. BR-007 after BR-006, then BR-009 to finish M0.
+1. BR-007 after BR-006, then BR-009 to finish M0.
+2. BR-010 + BR-015 to start M1.
 
 The [roadmap](roadmap.md#m0-and-m1-order) has the full order.
 

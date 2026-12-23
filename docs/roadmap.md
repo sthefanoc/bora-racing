@@ -1,6 +1,6 @@
 # Bora Racing roadmap
 
-Each BR identifier represents one GitHub issue and, apart from the [shared pull requests](#shared-pull-requests), one focused PR. Keep IDs stable when reordering work. GitHub tracks live status and [progress](progress.md) summarizes it. The [playable build checklist](backlog.md) groups tasks by what a player can try. Its section numbers are independent of milestone IDs.
+Each BR identifier represents one GitHub issue, created as its milestone approaches, and, apart from the [shared pull requests](#shared-pull-requests), one focused PR. Keep IDs stable when reordering work. GitHub tracks live status and [progress](progress.md) summarizes it. The [playable build checklist](backlog.md) groups tasks by what a player can try. Its section numbers are independent of milestone IDs.
 
 Use [game design](design.md) for rules, [architecture](architecture.md) for interfaces and [testing](testing.md) for evidence. For test-only tasks, commit reproducible scenarios, fixtures or a playtest report. Record failures honestly and open follow-ups.
 
