@@ -8,7 +8,9 @@ The proposed first tour starts on the Rio de Janeiro waterfront, winds through S
 
 **Play it** — You can race one car around a test oval for three laps against the clock. There are no opponents yet, and nothing to download: you run the project from Godot 4.8. The [playtest instructions](docs/playtests/README.md) take you through it on a Mac, without knowing Godot.
 
-W accelerates, S brakes and reverses, A and D steer, R returns to the start and Escape pauses. After the race, press Enter to race again. See [current progress](docs/progress.md) for what comes next.
+W accelerates, S brakes and reverses, A and D steer, R returns to the start and Escape pauses. After the race, press Enter to race again. The game remembers your best time. See [current progress](docs/progress.md) for what comes next.
+
+**Your best times** — On a Mac they are in `~/Library/Application Support/Godot/app_userdata/Bora Racing/`. In Finder, choose **Go > Go to Folder** and paste that path. To start over, close the game and delete every file whose name starts with `best_times`. The one with `backup` in its name counts too: the game uses it when `best_times.json` is missing.
 
 **First question to answer** — After missing a corner, can a new player see what happened, recover quickly and want another lap?
 

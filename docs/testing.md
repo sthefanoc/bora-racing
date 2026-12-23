@@ -5,6 +5,7 @@ Run the relevant rows after each feature. Repeat all implemented rows before a m
 | Check | Procedure | Expected result | Pass / fail |
 | --- | --- | --- | --- |
 | Handling | Coast, brake, reverse and hit a wall at an angle | Car slows predictably and can drive away | |
+| Best time | Finish a time trial, close the game, open it and finish a slower one | "Your first best time!", then the best time from before | |
 | Lap integrity | Cross finish repeatedly, reverse through a gate, skip gate 2 | No false lap | |
 | Race | Follow all gates in order for three circuits | One result on third finish | |
 | Shared keyboard | Hold W + A and Up + Right together, then try both fire keys | Both drivers respond. Try different bindings or a gamepad if the keyboard drops keys | |
