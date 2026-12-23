@@ -184,17 +184,6 @@ func test_r_leaves_the_clock_running() -> void:
 	assert_almost_eq(_race.race_time, 1.0, 0.0001)
 
 
-func test_placeholder_label_counts_down_and_disappears() -> void:
-	await _add_race_before_tick(3.0)
-	var label: Label = _race.get_node(^"CountdownLabel")
-	var shown: Array[String] = []
-	for second: int in 5:
-		await _run_ticks(30)
-		shown.append(label.text)
-		await _run_ticks(30)
-	assert_eq(shown, ["3", "2", "1", "Go!", ""] as Array[String])
-
-
 func test_w_key_drives_the_car_forward_from_start1() -> void:
 	_add_race()
 	await wait_physics_frames(10)

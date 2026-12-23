@@ -4,7 +4,7 @@ Use Godot 4 and GDScript. The built-in 2D editor lets us place walls, start posi
 
 File locations, naming and code style are in the [conventions](conventions.md).
 
-The driving contracts below were built in M1, and the [race states and clock](#states-and-clock) in M2, along with the [gates and laps](#gates-laps-and-winner). The winner rule, the HUD, computer drivers, content and storage are plans for later milestones. If an issue changes a contract, update this file in the same PR.
+The driving contracts below were built in M1, and the [race states and clock](#states-and-clock) in M2, along with the [gates and laps](#gates-laps-and-winner). The [HUD](#hud) shows them. The winner rule, computer drivers, content and storage are plans for later milestones. If an issue changes a contract, update this file in the same PR.
 
 ## Project settings
 
@@ -39,7 +39,7 @@ Race (Node2D)                    race/race.tscn, owns race state, clock and resu
       Body (Polygon2D)           replace with original sprite later
       Collision (CollisionShape2D)  28 × 14 rectangle, nose toward +X
       HumanDriver (Node)         keyboard control, added in race.tscn and not in car.tscn
-  HUD (CanvasLayer)              countdown, laps, charge and results
+  HUD (CanvasLayer)              ui/hud.tscn, countdown, race time, laps; later charge and results
   DebugOverlay (CanvasLayer)     ui/debug_overlay.tscn, live values of its exported car, hidden until F3
 ```
 
@@ -151,7 +151,13 @@ For the computer driver, aim at a point ahead along the racing line and slow dow
 - Set `countdown_seconds` to 0 before adding the race to the tree to start driving on its first tick. Tests do this to skip the wait.
 - R (`dev_reset`) moves the car to the start, where it begins its current lap again. Completed laps, state, countdown and clock stay as they are.
 
-`CountdownLabel` shows 3, 2, 1, Go! until the HUD replaces it. It only reads Race, so its node and `race/countdown_label.gd` can simply be deleted.
+### HUD
+
+`ui/hud.tscn` shows the countdown (3, 2, 1, Go!), the race time, and the current lap and last lap time of its exported `car`. It only reads `race` and listens to `lap_completed`, so removing it changes nothing about the race. After `Race.LAP_COUNT` laps it stays on the last one, such as "Lap 3/3".
+
+`TimeFormat.format_time()` in `ui/time_format.gd` writes every time as m:ss.mmm. Use it wherever a time is shown.
+
+The labels sit on the infield of the test oval, off the road and clear of the debug overlay. The space to the right of `Player1` is for a second player. A track with another shape needs another layout.
 
 ### Gates, laps and winner
 
