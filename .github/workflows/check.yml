@@ -2,15 +2,19 @@ name: Check
 
 on:
   pull_request:
-    branches: [staging, main]
+    branches: [staging, production]
+    # "edited" covers a PR retargeted to one of these branches. It also reruns the
+    # check when a title or description changes. Do not skip those runs with "if":
+    # GitHub counts a skipped required job as passed.
+    types: [opened, synchronize, reopened, edited]
   push:
-    branches: [staging, main]
+    branches: [staging, production]
 
 permissions:
   contents: read
 
-# A new push to a PR cancels that PR's older run. Pushes to staging and main get
-# a group of their own, so every merged commit keeps its result.
+# A new run for a PR cancels that PR's older run. Pushes to staging and production
+# get a group of their own, so every merged commit keeps its result.
 concurrency:
   group: check-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
@@ -67,7 +71,8 @@ jobs:
           fi
 
       - name: Upload logs
-        if: failure()
+        # A job that reaches timeout-minutes counts as cancelled, not failed.
+        if: failure() || cancelled()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: check-logs
