@@ -3,11 +3,16 @@ extends GutHookScript
 ## some tests did not run or something broke around them. Run by check.sh.
 
 const TEST_DIR := "res://tests"
+const TEST_PREFIX := "test_"
+const ProjectFiles := preload("res://tools/project_files.gd")
+
+# Scripts whose tests GUT collected, and the scripts they extend.
+var _collected: Dictionary[Script, bool] = {}
 
 
 func run() -> void:
 	var problems: Array[String] = []
-	problems.append_array(_find_uncollected_files(TEST_DIR))
+	problems.append_array(_find_uncollected_tests())
 	problems.append_array(_find_tests_not_run())
 	problems.append_array(_find_errors_outside_tests())
 
@@ -25,17 +30,72 @@ func run() -> void:
 				% [totals.passing_tests, totals.pending + totals.risky])
 
 
-# GUT only warns about files it cannot parse or that do not extend GutTest.
-func _find_uncollected_files(dir: String) -> Array[String]:
+# GUT ignores tests in files and classes that do not follow its naming rules, and
+# at most prints a warning. Helpers are fine as long as they do not look like tests.
+func _find_uncollected_tests() -> Array[String]:
+	var files_with_tests: Dictionary[String, bool] = {}
+	for collected in gut.get_test_collector().scripts:
+		if not collected.tests.is_empty():
+			files_with_tests[collected.path] = true
+		var script: Script = collected.load_script()
+		while script != null:
+			_collected[script] = true
+			script = script.get_base_script()
+
 	var problems: Array[String] = []
-	for file in DirAccess.get_files_at(dir):
-		var path := dir.path_join(file)
-		if file.begins_with("test_") and file.ends_with(".gd") \
-				and not gut.get_test_collector().has_script(path):
+	for path in ProjectFiles.find("res://", ["gd"]):
+		var in_test_dir := path.begins_with(TEST_DIR + "/")
+		var has_test_name := path.get_file().to_lower().begins_with(TEST_PREFIX)
+		if gut.get_test_collector().has_script(path):
+			if not files_with_tests.has(path):
+				problems.append("%s has no %s functions" % [path, TEST_PREFIX])
+		elif in_test_dir and path.get_file().begins_with(TEST_PREFIX):
 			problems.append("%s was not run: it does not parse or does not extend GutTest" % path)
-	for child in DirAccess.get_directories_at(dir):
-		problems.append_array(_find_uncollected_files(dir.path_join(child)))
+			continue
+		elif in_test_dir and has_test_name:
+			problems.append("%s was not run: its name must start with lowercase %s"
+					% [path, TEST_PREFIX])
+			continue
+
+		var script := load(path) as GDScript
+		if script == null:
+			continue  # The load step reports it.
+		if (in_test_dir or has_test_name or _extends_gut_test(script)) and _has_lost_tests(script):
+			problems.append("%s was not run: tests belong in %s/%s<subject>.gd"
+					% [path, TEST_DIR, TEST_PREFIX])
+		problems.append_array(_find_lost_inner_classes(script, path, in_test_dir))
 	return problems
+
+
+func _find_lost_inner_classes(script: GDScript, path: String, in_test_dir: bool) -> Array[String]:
+	var problems: Array[String] = []
+	var constants := script.get_script_constant_map()
+	for key: StringName in constants:
+		# A constant can also hold a preloaded script. That one has a path.
+		if not constants[key] is GDScript or constants[key].resource_path != "":
+			continue
+		var inner: GDScript = constants[key]
+		var name := "%s.%s" % [path, key]
+		if (in_test_dir or _extends_gut_test(inner)) and _has_lost_tests(inner):
+			problems.append(("%s was not run: a test class must start with Test, extend GutTest"
+					+ " and be at the top level of a test file") % name)
+		problems.append_array(_find_lost_inner_classes(inner, name, in_test_dir))
+	return problems
+
+
+func _has_lost_tests(script: GDScript) -> bool:
+	if _collected.has(script):
+		return false
+	return script.get_script_method_list().any(
+			func(method: Dictionary) -> bool: return method.name.begins_with(TEST_PREFIX))
+
+
+func _extends_gut_test(script: Script) -> bool:
+	while script != null:
+		if script == GutTest:
+			return true
+		script = script.get_base_script()
+	return false
 
 
 func _find_tests_not_run() -> Array[String]:
