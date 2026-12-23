@@ -142,7 +142,7 @@ For the computer driver, aim at a point ahead along the racing line and slow dow
 - `end_race()` does nothing outside `RUNNING`. Nothing in the game calls it yet; lap counting and the winner rule will.
 - Race switches `controls_enabled` on every car under `Cars` when the state changes. While it is off, the car ignores its driver and all its commands are zero, so it coasts to a stop or stays parked. A car added later has to be switched off by whoever adds it.
 - Both timers count physics time. They pause with the scene tree and do not depend on the frame rate. At 60 ticks per second the default countdown takes 180 ticks, and a held accelerator moves the car on the next tick, the first of `RUNNING`.
-- Race runs before its cars, so in a car's tick `race_time` is already the time at the end of that tick. A car that crosses a line at `fraction` of the tick (0 to 1) crosses at `race_time - (1 - fraction) * delta`. An `Area2D` signal arrives at the start of the following tick, before Race runs, and still finds that same `race_time`.
+- Race runs before its cars, so in a car's tick `race_time` is already the time at the end of that tick. A car that crosses a line at `fraction` of the tick (0 to 1) crosses at `race_time - (1 - fraction) * delta`. This holds only for a crossing found in the tick in which it happens.
 - Set `countdown_seconds` to 0 before adding the race to the tree to start driving on its first tick. Tests do this to skip the wait.
 - R (`dev_reset`) moves the car to the start and leaves state, countdown and clock alone.
 
