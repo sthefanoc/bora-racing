@@ -139,6 +139,10 @@ case "$version" in
   *) die "Godot $GODOT_VERSION is required, but $GODOT reports: ${version:-nothing}" ;;
 esac
 
+# Tools and tests never get the player's save folder, see save/save_location.gd.
+# This one replaces any that is set outside, and clean_up deletes it.
+export BORA_SAVE_DIR="$temp_dir/saves"
+
 # Import first: it registers class names, which the other steps need.
 step import "" --import
 step load "CHECK OK: " -s res://tools/load_all.gd

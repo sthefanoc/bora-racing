@@ -58,6 +58,14 @@ GUT skips tests that break its naming rules, so the check fails and names the fi
 
 Helper scripts and shared base classes can live in `game/tests`. Do not start their file names with `test_`. A base class may contain `test_` functions if a test file extends it.
 
+### Saves in tests
+
+Tests never touch the player's saves. Whatever runs as `godot -s script.gd`, which includes GUT, the smoke step and any script of your own, gets an empty temporary folder from `SaveLocation.get_dir()`. Godot deletes it at the end. There is nothing to remember in a test, as long as game code finds its save folder through `SaveLocation`; a test fails if another script names the player's folder.
+
+- All tests in one run share that folder. For a folder of its own, a test sets the environment variable `BORA_SAVE_DIR` and puts it back afterwards.
+- Set the same variable to play without touching your own times: `BORA_SAVE_DIR=/tmp/bora-try godot --path game`.
+- Running tests from GUT's panel in the editor is not protected, because GUT then runs as an ordinary scene. The panel is off in this project.
+
 ### Lap test
 
 `game/tests/test_laps.gd` protects the handling the owner approved on 2026-12-23. An autopilot drives the race's own car for three laps, once braking for the hairpin and once flat-out. The test expects:
