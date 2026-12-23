@@ -1,6 +1,6 @@
 # 0003 · Grip-limited steering and wall response
 
-Provisional, from the technical assessment on 2026-12-23. The owner's drive before BR-017 settles it.
+Provisional, from the technical assessment on 2026-12-23. Built in [#42](https://github.com/sthefanoc/bora-racing/pull/42) and [#47](https://github.com/sthefanoc/bora-racing/pull/47). The owner's handling drive before BR-017 settles it.
 
 ## Context
 
@@ -13,6 +13,7 @@ A throwaway prototype of the original driving plan ran headless on Linux with Go
 
 - Limit the turn rate by `lateral_grip / abs(speed)`, so fast cars turn wider.
 - While touching a wall, cap speed by impact angle instead of reducing it repeatedly.
+- Base the cap on the gentler of the last two ticks of contact. Roughly once in 20,000 to 30,000 contact ticks, Godot reports a wall normal more than 40° off. Used directly, it turns a gentle scrape into a sudden cut in speed. In long runs these errors never came twice in a row, while a real change of angle lasts longer than one tick. The cost is that the cap starts one tick after the first touch.
 - Raise coast drag from 120 to 200 px/s², because 120 took 3 seconds to stop.
 
 Formulas and values are in the [architecture](../architecture.md#driving).
@@ -20,7 +21,8 @@ Formulas and values are in the [architecture](../architecture.md#driving).
 ## Consequences
 
 - Grip alone does not make every corner need braking. The prototype oval had corners of 250 px centerline radius, wider than the 185 px turn at full speed, so it can still be driven flat-out.
-- The shape of the corner matters too. On a 140 px road, a car can cut across a 90° corner of 100 px centerline radius on an arc of well over 185 px. In a 180° hairpin that size, the widest arc a 14 px wide car can take between straights is about 163 px, so the car must slow down. The test track therefore needs a near-180° hairpin of about 90–110 px radius ([#21](https://github.com/sthefanoc/bora-racing/issues/21)). These are calculations, not driven results.
-- The turn radii and wall speeds were measured, but no lap was run with the grip limit and no person has driven it.
+- The shape of the corner matters too. On a 140 px road, a car can cut across a 90° corner of 100 px centerline radius on an arc of well over 185 px. In a 180° hairpin that size, the widest arc a 14 px wide car can take between straights is about 163 px, so the car must slow down. The test track therefore needs a near-180° hairpin of about 90–110 px radius ([#21](https://github.com/sthefanoc/bora-racing/issues/21)). These are calculations; the lap times below are measured.
+- The game's tests now confirm the turn radii and wall speeds. In autopilot laps of the test track, braking for the hairpin beat driving flat-out by about 0.15 to 0.33 seconds per lap, depending on the line ([#47](https://github.com/sthefanoc/bora-racing/pull/47), description and review comment). Before the wall cap they tied, because scraping the wall cost nothing.
+- The owner's first drive, before the wall cap, gave good first impressions. No person has judged the handling with it.
 - If the owner prefers flat-out driving, raise `lateral_grip` and record the choice here.
 - There is no sideways sliding. BR-017 adds it only if the owner misses it.

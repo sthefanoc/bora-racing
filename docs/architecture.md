@@ -113,10 +113,12 @@ The automated tests measure these in the game, with Godot 4.8:
 
 - **Speed:** the car reaches 360 px/s in 1.5 seconds and brakes from there to a stop in 0.75 seconds, both within 2%. Coasting and reversing also match the table.
 - **Track:** the test oval's 140 px road fits the view and its walls have no gaps. Car-sized bodies at 360 px/s neither pass through the walls nor snag on them.
+- **Steering:** the turn radius is 43 px at 150 px/s and 185 px at 360 px/s, within 5%.
+- **Walls:** with throttle held, the car settles at 310, 217, 110 and 72 px/s at 10°, 30°, 60° and 90° to the wall, within 5%, and `wall_hit` comes once per contact.
 
-The turn radii and wall speeds above come only from a throwaway headless prototype. Its laps, about 7.8 seconds each on a 2,810 px oval with corners of 250 px centerline radius, used the older steering without a grip limit. Those corners are wider than the 185 px full-speed turn, so the grip limit alone would not force braking there. No lap has been run with `lateral_grip`.
+Laps are not in the automated tests yet; BR-023 adds them. In separate autopilot runs with the game's own car and track, braking for the hairpin beat driving flat-out by about 0.15 to 0.33 seconds on laps of about 8 seconds, depending on the line. The lap tables are in [PR #47](https://github.com/sthefanoc/bora-racing/pull/47) and its review comment.
 
-Nobody has judged how any of this feels. The values stay provisional until the owner's drive before BR-017. See [decision 0003](decisions/0003-grip-and-wall-response.md) for why the earlier model was dropped.
+The owner drove the car on 2026-12-23, before wall response was added. Controls and collisions worked as expected and first impressions were good. Nobody has judged the feel since then, so the values stay provisional until the owner's handling drive before BR-017. See [decision 0003](decisions/0003-grip-and-wall-response.md) for why the earlier model was dropped.
 
 ### Computer drivers
 
