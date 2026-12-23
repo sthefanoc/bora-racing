@@ -41,9 +41,12 @@ You should see a small yellow car on a track. If the keys do nothing, click on t
 | A / D | Steer left / right |
 | R | Back to the start |
 | Esc | Pause or resume. In the pause panel, choose with the up and down arrows and press Return |
+| Return | After the race: race again. The arrows also reach Quit |
 | F3 | Show or hide driving values. If nothing appears, hold Fn and press F3 |
 
 ## 3. What to try
+
+A race is three laps after a countdown. Then the results appear; race again as often as you need.
 
 The car starts facing right. Follow the road from there: right, up, and back along the top. The **hairpin** is the tight U-turn at the left end, just before you are back at the start.
 
@@ -54,7 +57,7 @@ The car starts facing right. Follow the road from there: right, up, and back alo
 5. **Reverse and reset** Back up, turn while reversing, and press R while moving.
 6. **Driving values** Turn them on with F3, drive a lap and turn them off.
 
-The game has no lap timer yet. If you want times, use the stopwatch on your phone and say so in the report.
+The results show your lap times. Copy them into the report if you want to compare. R does not stop the clock.
 
 If you are watching someone else, do not help. Note where they first lose control and what they say.
 

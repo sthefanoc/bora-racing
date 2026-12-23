@@ -1,0 +1,93 @@
+extends CanvasLayer
+## Shows the times when the race ends, with buttons to race again or quit.
+##
+## Without a finished car, after a race that was stopped early, it shows only the
+## buttons. Further lines, such as the best time, fit between Times and RaceAgain.
+
+## For this long after opening, the buttons ignore new presses, because a player
+## who is still driving cannot mean them.
+const GUARD_SECONDS := 0.5
+const BEST_LAP_COLOR := Color(1, 0.8, 0.2)
+
+@export var race: Race
+
+var _guard_left := 0.0
+
+@onready var _times: GridContainer = $Center/Panel/Rows/Times
+@onready var _race_again: Button = $Center/Panel/Rows/RaceAgain
+@onready var _quit: Button = $Center/Panel/Rows/Quit
+
+
+func _ready() -> void:
+	race.results_ready.connect(_on_results_ready)
+	_race_again.pressed.connect(func() -> void: RaceRestart.restart(get_tree()))
+	# There is no menu to go back to until M8.
+	_quit.pressed.connect(get_tree().quit)
+
+
+# Closing the pause panel leaves no button with the focus.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_UNPAUSED and visible:
+		_race_again.grab_focus()
+
+
+# Runs before the buttons get the event. A key that was already down when the
+# screen opened only sends repeats, which buttons ignore anyway.
+func _input(event: InputEvent) -> void:
+	if _guard_left > 0.0 and event.is_pressed() \
+			and (event.is_action(&"ui_accept") or event is InputEventMouseButton):
+		get_viewport().set_input_as_handled()
+
+
+func _physics_process(delta: float) -> void:
+	_guard_left = maxf(_guard_left - delta, 0.0)
+
+
+func _on_results_ready(results: Array[CarResult]) -> void:
+	_fill_times(results)
+	_guard_left = GUARD_SECONDS
+	show()
+	_race_again.grab_focus()
+
+
+# One row per lap and one for the total. Each car has two columns, for its times
+# and for the mark beside its best lap. Several cars come winner first.
+#
+# Every time is rounded on its own, so each is the same as on the HUD. The laps can
+# therefore add up to a millisecond or two more or less than the total.
+func _fill_times(results: Array[CarResult]) -> void:
+	_times.visible = not results.is_empty()
+	if results.is_empty():
+		return
+	_times.columns = 1 + 2 * results.size()
+	if results.size() > 1:
+		_add_cell("")
+		for result: CarResult in results:
+			_add_cell("%d. %s" % [result.position, result.car.name])
+			_add_cell("")
+	for lap: int in Race.LAP_COUNT:
+		_add_cell("Lap %d" % (lap + 1))
+		for result: CarResult in results:
+			var time := TimeFormat.format_time(result.lap_times[lap])
+			# Compares what is shown, so laps that look the same are marked alike.
+			var is_best := time == TimeFormat.format_time(result.lap_times.min() as float)
+			var time_cell := _add_cell(time)
+			var mark := _add_cell("best lap" if is_best else "", 20)
+			if is_best:
+				time_cell.modulate = BEST_LAP_COLOR
+				mark.modulate = BEST_LAP_COLOR
+	_add_cell("Total", 36)
+	for result: CarResult in results:
+		_add_cell(TimeFormat.format_time(result.total_time), 36)
+		_add_cell("")
+
+
+func _add_cell(text: String, font_size := 28) -> Label:
+	var cell := Label.new()
+	cell.text = text
+	cell.add_theme_font_size_override(&"font_size", font_size)
+	# The first column holds the names of the rows.
+	if _times.get_child_count() % _times.columns != 0:
+		cell.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_times.add_child(cell)
+	return cell

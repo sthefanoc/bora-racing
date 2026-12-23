@@ -4,7 +4,7 @@ Use Godot 4 and GDScript. The built-in 2D editor lets us place walls, start posi
 
 File locations, naming and code style are in the [conventions](conventions.md).
 
-The driving contracts below were built in M1, and the [race states and clock](#states-and-clock) in M2, along with the [gates and laps](#gates-and-laps) and the [results](#finish-and-results). The [HUD](#hud) shows the race. Computer drivers, content and storage are plans for later milestones. If an issue changes a contract, update this file in the same PR.
+The driving contracts below were built in M1, and the [race states and clock](#states-and-clock) in M2, along with the [gates and laps](#gates-and-laps) and the [results](#finish-and-results). The [HUD](#hud) shows the race and the [results screen](#results-screen) its times. Computer drivers, content and storage are plans for later milestones. If an issue changes a contract, update this file in the same PR.
 
 ## Project settings
 
@@ -39,7 +39,8 @@ Race (Node2D)                    race/race.tscn, owns race state, clock and resu
       Body (Polygon2D)           replace with original sprite later
       Collision (CollisionShape2D)  28 × 14 rectangle, nose toward +X
       HumanDriver (Node)         keyboard control, added in race.tscn and not in car.tscn
-  HUD (CanvasLayer)              ui/hud.tscn, countdown, race time, laps; later charge and results
+  HUD (CanvasLayer)              ui/hud.tscn, countdown, race time, laps; later charge
+  ResultsScreen (CanvasLayer)    ui/results_screen.tscn, hidden until the race ends
   PausePanel (CanvasLayer)       ui/pause_panel.tscn, hidden until Escape
   DebugOverlay (CanvasLayer)     ui/debug_overlay.tscn, live values of its exported car, hidden until F3
 ```
@@ -190,6 +191,18 @@ A car finishes when it completes `Race.LAP_COUNT` (3) laps. It then ignores its 
 | `lap_times` | Seconds per lap. They add up to `total_time`, but not always once each is rounded for display |
 
 The lowest total time wins. Times within `CarResult.DRAW_TOLERANCE`, 10 millionths of a second, are a draw. Cars that draw share the better position and the next car skips the shared ones, so a draw for first gives 1, 1, 3. The order of the nodes decides nothing, except which of two equal cars is listed first. In career a draw pays second place and does not count as a win.
+
+### Results screen
+
+`ui/results_screen.tscn` opens on `results_ready` with the lap times, the total, Race again and Quit. The best lap is marked. Several cars stand side by side, winner first, with their position and node name; the versus results in M3 replace that.
+
+- For half a second after opening, `GUARD_SECONDS`, it ignores new presses of Enter, Space and the mouse. A key held since before the finish only sends repeats, which buttons ignore. The guard counts race ticks, so it waits during a pause.
+- Race again has the focus, and gets it back when the pause panel closes.
+- Each time is rounded on its own, so it reads the same as on the HUD, and the total is the finish time. The laps shown can add up to a millisecond or two more or less.
+- It covers the HUD on the infield of the test oval and leaves the straight below free, where the car rolls to a stop. A track with another shape needs another place.
+- The best time ([#64](https://github.com/sthefanoc/bora-racing/issues/64)) goes between `Times` and `RaceAgain`. One more line fits above the road.
+
+The results screen and the pause panel share their look through `ui/panel_theme.tres`.
 
 ## Content and storage
 
