@@ -4,24 +4,27 @@ extends GutTest
 const CAR_SCENE := preload("res://car/car.tscn")
 
 
-## Gives fixed commands and remembers which cars asked for them.
+## Gives fixed commands and remembers which cars asked for them, and when.
 class FixedDriver extends Driver:
 	var cars: Array[Car] = []
+	var calls_outside_physics := 0
 
 	func drive(car: Car) -> void:
 		cars.append(car)
+		if not Engine.is_in_physics_frame():
+			calls_outside_physics += 1
 		car.steer = -0.5
 		car.throttle = 1.0
 		car.brake = 0.25
 
 
-## Counts how often its parent restarts physics interpolation.
+## Remembers where it was each time its parent restarted physics interpolation.
 class InterpolationProbe extends Node2D:
-	var resets := 0
+	var reset_positions: Array[Vector2] = []
 
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_RESET_PHYSICS_INTERPOLATION:
-			resets += 1
+			reset_positions.append(global_position)
 
 
 func _add_car() -> Car:
@@ -57,9 +60,15 @@ func test_driver_commands_reach_its_own_car() -> void:
 	var other := _add_car()
 	var driver := FixedDriver.new()
 	add_child_autofree(driver)
+	await get_tree().physics_frame
+	var first_tick := Engine.get_physics_frames()
 	car.driver = driver
-	await wait_physics_frames(3)
-	assert_gt(driver.cars.size(), 1, "called on every tick")
+	for tick in 3:
+		await get_tree().physics_frame
+	assert_eq(driver.cars.size(), Engine.get_physics_frames() - first_tick, "once per tick")
+	# The check runs one drawn frame per tick, so the count alone would not
+	# notice a car that uses _process.
+	assert_eq(driver.calls_outside_physics, 0, "only in physics ticks")
 	assert_does_not_have(driver.cars, other)
 	assert_eq(car.steer, -0.5)
 	assert_eq(car.throttle, 1.0)
@@ -116,6 +125,7 @@ func test_reset_to_restarts_physics_interpolation() -> void:
 	var probe := InterpolationProbe.new()
 	car.add_child(probe)
 	await wait_physics_frames(2)
-	var before := probe.resets
+	probe.reset_positions.clear()
 	car.reset_to(Transform2D(0.0, Vector2(300, 400)))
-	assert_eq(probe.resets, before + 1)
+	# Restarting before the move would still draw the car sliding to the target.
+	assert_eq(probe.reset_positions, [Vector2(300, 400)] as Array[Vector2], "once, after moving")
