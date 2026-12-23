@@ -8,7 +8,7 @@
 #           CHECK_LOG_DIR=folder to keep the full logs in
 #
 # Godot 4.8 exits 0 for most script errors, so each step also has to print no
-# error and, where possible, a line proving that it reached the end.
+# error and, except for import, a line proving that it reached the end.
 # Must keep working with the bash 3.2 and BSD tools that ship with macOS.
 set -uo pipefail
 
@@ -142,11 +142,17 @@ esac
 # Import first: it registers class names, which the other steps need.
 step import "" --import
 step load "CHECK OK: " -s res://tools/load_all.gd
-step smoke "" --fixed-fps 60 --quit-after 120
-# "-gconfig=" ignores personal GUT settings, which could turn off error tracking.
-step tests "CHECK OK: " --fixed-fps 60 -s res://addons/gut/gut_cmdln.gd \
-  -gconfig= -gdir=res://tests -ginclude_subdirs -gexit -gdisable_colors \
-  -gpost_run_script=res://tools/gut_post_run.gd
+step smoke "CHECK OK: " --fixed-fps 60 -s res://tools/smoke.gd
+if grep -q 'GDScript::reload (res://tools/' "$log_dir/load.log"; then
+  # GUT would hang until the timeout if gut_post_run.gd did not compile.
+  failed=1
+  echo "FAIL  tests: not run, because a script in game/tools does not compile"
+else
+  # "-gconfig=" ignores personal GUT settings, which could turn off error tracking.
+  step tests "CHECK OK: " --fixed-fps 60 -s res://addons/gut/gut_cmdln.gd \
+    -gconfig= -gdir=res://tests -ginclude_subdirs -gexit -gdisable_colors \
+    -gpost_run_script=res://tools/gut_post_run.gd
+fi
 
 if [ "$failed" -ne 0 ]; then
   echo "Check failed"

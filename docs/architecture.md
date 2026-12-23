@@ -4,7 +4,7 @@ Use Godot 4 and GDScript. The built-in 2D editor lets us place walls, start posi
 
 File locations, naming and code style are in the [conventions](conventions.md).
 
-The M1 contracts below come from issues BR-010 to BR-022 and nothing here is built yet. If an issue changes one, update this file in the same PR.
+The M1 contracts below come from issues BR-010 to BR-022, which are being built one at a time, so some of them may not exist in the game yet. If an issue changes one, update this file in the same PR.
 
 ## Project settings
 
@@ -41,7 +41,7 @@ Race (Node2D)                    race/race.tscn, owns race state, clock and resu
   HUD (CanvasLayer)              countdown, laps, charge and results
 ```
 
-**Track contract** Every track has the child names above. A start marker's +X axis is the race direction. Wall collision matches the visible edge. The first track is `tracks/test_oval.tscn`, with a road about 140 px wide and one hairpin, close to 180°, of about 90–110 px centerline radius. A 90° corner that size would not do, because a car can cut across it flat-out. The whole course fits the 1280 × 720 view.
+**Track contract** Every track has the child names above. A start marker's +X axis is the race direction. Wall collision matches the visible edge. `tracks/track.gd` generates the road and the walls from `RacingLine`, which is currently also the center of the road. The first track is `tracks/test_oval.tscn`, with a road about 140 px wide and one hairpin, close to 180°, of about 90–110 px centerline radius. A 90° corner that size would not do, because a car can cut across it flat-out. The whole course fits the 1280 × 720 view.
 
 ## Driving
 

@@ -3,13 +3,30 @@ extends SceneTree
 ## the check even when nothing uses it yet. Run by check.sh.
 
 const EXTENSIONS: Array[String] = ["gd", "tscn", "scn", "tres", "res"]
-const SKIPPED_DIR := "res://addons"
+const ProjectFiles := preload("res://tools/project_files.gd")
+
+var _dropped_nodes := DroppedNodeLogger.new()
+
+
+## Collects the warnings Godot prints when a scene refers to a node that is gone,
+## for example after a rename in an instanced scene. It then drops the node or
+## its changes, but still returns a scene.
+class DroppedNodeLogger extends Logger:
+	var messages: Array[String] = []
+
+	func _log_error(_function: String, _file: String, _line: int, code: String,
+			rationale: String, _editor_notify: bool, _error_type: int,
+			_script_backtraces: Array[ScriptBacktrace]) -> void:
+		var message := rationale if rationale != "" else code
+		if message.contains("has vanished"):
+			messages.append(message)
 
 
 # Autoloads are registered by now. A plain load is used instead of
 # --check-only, which wrongly rejects scripts that mention autoloads.
 func _initialize() -> void:
-	var paths := _find_files("res://")
+	OS.add_logger(_dropped_nodes)
+	var paths := ProjectFiles.find("res://", EXTENSIONS)
 	var broken := 0
 	for path in paths:
 		var problem := _find_problem(path)
@@ -37,21 +54,11 @@ func _find_problem(path: String) -> String:
 		var scene: PackedScene = resource
 		# Some faults, such as a missing base scene, only show up here.
 		# The scene never enters the tree, so _ready() does not run.
+		_dropped_nodes.messages.clear()
 		var root_node := scene.instantiate()
 		if root_node == null:
 			return "cannot be instantiated"
 		root_node.free()
+		if not _dropped_nodes.messages.is_empty():
+			return "loses nodes: " + " ".join(_dropped_nodes.messages)
 	return ""
-
-
-func _find_files(dir: String) -> Array[String]:
-	var found: Array[String] = []
-	if dir == SKIPPED_DIR or FileAccess.file_exists(dir.path_join(".gdignore")):
-		return found
-	for file in DirAccess.get_files_at(dir):
-		if file.get_extension() in EXTENSIONS:
-			found.append(dir.path_join(file))
-	for child in DirAccess.get_directories_at(dir):
-		if not child.begins_with("."):
-			found.append_array(_find_files(dir.path_join(child)))
-	return found

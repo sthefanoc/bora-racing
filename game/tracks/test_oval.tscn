@@ -1,0 +1,25 @@
+[gd_scene format=3 uid="uid://c5l31i0ie3lel"]
+
+[ext_resource type="Script" uid="uid://b46yhmpgouewd" path="res://tracks/track.gd" id="1_track"]
+
+[sub_resource type="Curve2D" id="Curve2D_line"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 180, 630, 0, 0, 149.12, 0, 920, 630, 0, 149.12, 0, -149.12, 1190, 360, 149.12, 0, 0, 0, 920, 90, 0, 0, -58.35, 0, 842, 90, 41.26, -41.26, 0, 0, 686.44, 154.44, 0, 0, -41.26, 41.26, 455.31, 385.56, 58.35, 0, 0, 0, 299.75, 450, 0, 0, -49.71, 0, 180, 450, 0, -49.71, 0, 49.71, 90, 540, -49.71, 0, 0, 0, 180, 630)
+}
+point_count = 11
+
+[node name="Track" type="Node2D" unique_id=45154222]
+script = ExtResource("1_track")
+
+[node name="Walls" type="StaticBody2D" parent="." unique_id=983801255]
+collision_mask = 0
+
+[node name="Starts" type="Node2D" parent="." unique_id=621449621]
+
+[node name="Start1" type="Marker2D" parent="Starts" unique_id=281109434]
+position = Vector2(400, 630)
+
+[node name="Gates" type="Node2D" parent="." unique_id=1238815541]
+
+[node name="RacingLine" type="Path2D" parent="." unique_id=1000623109]
+curve = SubResource("Curve2D_line")
