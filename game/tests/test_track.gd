@@ -10,11 +10,21 @@ const START_ROOM := 5.0
 
 func test_every_track_scene_follows_the_contract() -> void:
 	var checked := 0
+	var ids: Array[StringName] = []
 	for file in ResourceLoader.list_directory(TRACKS):
 		if file.get_extension() == "tscn":
-			await _check_contract(_add_scene(TRACKS.path_join(file)), file)
+			var track := _add_scene(TRACKS.path_join(file))
+			await _check_contract(track, file)
+			var id: StringName = track.get(&"id")
+			assert_false(id in ids, "%s has an ID of its own: %s" % [file, id])
+			ids.append(id)
 			checked += 1
 	assert_gt(checked, 0, "found track scenes")
+
+
+# Changing it would lose the best times that players have saved.
+func test_the_test_oval_keeps_its_id() -> void:
+	assert_eq(_add_scene("res://tracks/test_oval.tscn").get(&"id"), &"test_oval")
 
 
 func test_race_contains_a_track() -> void:
@@ -31,6 +41,8 @@ func _check_contract(track: Node, label: String) -> void:
 	if track == null:
 		return
 	assert_eq(track.name, &"Track", label)
+	var id: String = track.get(&"id")
+	assert_true(id != "" and id == id.to_snake_case(), "%s has a snake_case ID: %s" % [label, id])
 	assert_is(track.get_node_or_null(^"Gates"), Node2D, label)
 
 	var walls := track.get_node_or_null(^"Walls") as StaticBody2D
