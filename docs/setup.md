@@ -2,7 +2,7 @@
 
 These steps take you from an empty folder to the running game. They are written for a Mac with Apple Silicon. [Linux](#linux) needs only different download and program paths.
 
-**What was checked:** on 2026-12-23 the owner opened and ran the project on macOS with Godot 4.8 stable. The placeholder triangle appeared and the Debugger showed no errors. Steps marked *awaiting owner check* have not been confirmed on a Mac. The commands were run on Linux from a fresh clone.
+**What was checked:** on 2026-12-23 the owner opened and ran the project on macOS with Godot 4.8 stable. The placeholder triangle appeared, the Debugger showed no errors and the project check passed. Steps marked *awaiting owner check* have not been confirmed on a Mac. All commands except `mdfind`, which only macOS has, were run on Linux from a fresh clone.
 
 You need Git and Godot. VS Code is handy for the Markdown files. The first race needs no compiler, server, paid subscription or controller.
 
@@ -10,7 +10,7 @@ You need Git and Godot. VS Code is handy for the Markdown files. The first race 
 
 1. Open the [Godot 4.8 download page](https://godotengine.org/download/archive/4.8-stable/) and get the standard macOS build for Apple Silicon, not the .NET one.
 2. Unzip it and drag Godot into Applications.
-3. Confirm the version in Terminal. It should start with `4.8.stable`. *Awaiting owner check.*
+3. Confirm the version in Terminal. It should start with `4.8.stable`.
 
    ```sh
    /Applications/Godot.app/Contents/MacOS/Godot --version
@@ -39,13 +39,21 @@ You should see a triangle. Check that the **Debugger** panel at the bottom has n
 
 ## 4. Run the project check
 
-*Awaiting owner check on macOS.* From the repository root:
+From the repository root:
 
 ```sh
 GODOT=/Applications/Godot.app/Contents/MacOS/Godot game/tools/check.sh
 ```
 
-It imports the project, loads every script and scene, runs the game briefly without a window and runs the tests. The last line should be `Check passed`. Then look for files that Godot changed:
+It imports the project, loads every script and scene, runs the game briefly without a window and runs the tests. The last line should be `Check passed`.
+
+If it says that `GODOT is not a program that can be run`, Godot is not at that path. Find it with the command below, then move the app to `/Applications` and name it `Godot`:
+
+```sh
+mdfind "kMDItemCFBundleIdentifier == 'org.godotengine.godot'"
+```
+
+After the check passes, look for files that Godot changed:
 
 ```sh
 git status --short
@@ -55,7 +63,7 @@ On a clean clone this prints nothing. After adding a script or an asset, commit 
 
 ## Test the latest staging build
 
-*Awaiting owner check on macOS.* Commit or stash your own changes first, then run this from the repository root:
+*Updating with Git: awaiting owner check on macOS.* Commit or stash your own changes first, then run this from the repository root:
 
 ```sh
 git switch staging

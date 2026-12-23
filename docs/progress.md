@@ -22,7 +22,7 @@ Merged to `staging`:
 - BR-008 · Contribution guidelines and templates ([#27](https://github.com/sthefanoc/bora-racing/pull/27))
 - [#26](https://github.com/sthefanoc/bora-racing/issues/26) · Refined plan, workflow and this page ([#29](https://github.com/sthefanoc/bora-racing/pull/29))
 
-On 2026-12-23 the owner opened and ran the project on macOS with Godot 4.8 stable, with no Debugger errors. The same day the owner renamed `main` to `production` on GitHub. Older clones need [a one-time update](setup.md#update-an-older-clone).
+On 2026-12-23 the owner opened and ran the project on macOS with Godot 4.8 stable, with no Debugger errors. The project check also passed there: import, load (4 files), smoke and 5 tests. The same day the owner renamed `main` to `production` on GitHub. Older clones need [a one-time update](setup.md#update-an-older-clone).
 
 ## Active tasks
 
@@ -37,11 +37,7 @@ See the [open pull requests](https://github.com/sthefanoc/bora-racing/pulls).
 
 ## Blockers
 
-The M0 promotion PR to `production` waits for BR-009 and the owner's macOS check run below. M1 work can continue on `staging`.
-
-## Pending owner actions
-
-- Run the [project check](setup.md#4-run-the-project-check) on macOS and confirm the result.
+The M0 promotion PR to `production` waits only for BR-009. M1 work can continue on `staging`.
 
 ## Pending owner decisions
 
@@ -51,7 +47,7 @@ The M0 promotion PR to `production` waits for BR-009 and the owner's macOS check
 
 ## Next recommended tasks
 
-1. Merge BR-009, then open the M0 promotion PR once its blockers clear.
+1. Merge BR-009, then open the M0 promotion PR to `production`.
 2. BR-011 and BR-012 + BR-014 after BR-010 + BR-015.
 
 The [roadmap](roadmap.md#m0-and-m1-order) has the full order.
