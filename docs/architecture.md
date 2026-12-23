@@ -56,7 +56,7 @@ func drive(car: Car) -> void:
 	pass
 ```
 
-`drive()` writes `car.steer` (−1 to 1, right positive), `car.throttle` and `car.brake` (both 0 to 1). The car calls its driver first in `_physics_process`. Without a driver those fields are left alone, so tests can set them directly. `car.reset_to(t: Transform2D)` moves the car, clears its speed and calls `reset_physics_interpolation()`.
+`drive()` writes `car.steer` (−1 to 1, right positive), `car.throttle` and `car.brake` (both 0 to 1). Assign a driver to the car's exported `driver` property. The car calls it first in `_physics_process`. Without a driver those fields are left alone, so tests can set them directly. `car.reset_to(t: Transform2D)` moves the car, clears its speed and calls `reset_physics_interpolation()`.
 
 The human driver reads Input Map actions through an exported `action_prefix`, such as `p1` for `p1_accelerate`, `p1_brake`, `p1_left` and `p1_right`. Development actions are `dev_reset` (R) and `dev_overlay` (F3). Bind physical keycodes so keys keep their position on other layouts. Bind each controller to one player.
 
