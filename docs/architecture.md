@@ -40,6 +40,7 @@ Race (Node2D)                    race/race.tscn, owns race state, clock and resu
       Collision (CollisionShape2D)  28 × 14 rectangle, nose toward +X
       HumanDriver (Node)         keyboard control, added in race.tscn and not in car.tscn
   HUD (CanvasLayer)              countdown, laps, charge and results
+  DebugOverlay (CanvasLayer)     ui/debug_overlay.tscn, live values of its exported car, hidden until F3
 ```
 
 **Track contract** Every track has the child names above. A start marker's +X axis is the race direction. Wall collision matches the visible edge. `tracks/track.gd` generates the road and the walls from `RacingLine`, which is currently also the center of the road. The first track is `tracks/test_oval.tscn`, with a road about 140 px wide and one hairpin, close to 180°, of about 90–110 px centerline radius. A 90° corner that size would not do, because a car can cut across it flat-out. The whole course fits the 1280 × 720 view.
