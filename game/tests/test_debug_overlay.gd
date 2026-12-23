@@ -83,6 +83,24 @@ func test_values_follow_the_car() -> void:
 	assert_almost_eq(_value("turn (rad/s)").to_float(), 0.875, 0.02, "swings right")
 
 
+func test_values_are_from_the_same_tick_as_the_car() -> void:
+	_add_car_and_overlay()
+	_car.throttle = 1.0
+	await _next_tick()
+	for i in 10:
+		await _next_tick()
+		assert_eq(_value("speed (px/s)"), str(roundi(_car.speed)))
+	assert_gt(_car.speed, 30.0, "still changing on every tick")
+
+
+func test_values_are_filled_in_as_soon_as_the_overlay_shows() -> void:
+	_add_race()
+	_press(KEY_F3)
+	# No tick has passed since.
+	assert_true(_overlay.visible)
+	assert_eq(_value("speed (px/s)"), "0")
+
+
 func test_turn_rate_stays_right_past_half_a_turn() -> void:
 	_add_car_and_overlay()
 	_car.throttle = 1.0
@@ -90,7 +108,7 @@ func test_turn_rate_stays_right_past_half_a_turn() -> void:
 	await wait_physics_frames(100)
 	# More than a full circle, so the angle wraps from PI to -PI on the way.
 	for i in 220:
-		await wait_physics_frames(1)
+		await _next_tick()
 		var turn := _value("turn (rad/s)").to_float()
 		if absf(turn - 1.94) > 0.04:
 			fail_test("turn rate is %f on tick %d" % [turn, i])
@@ -118,7 +136,7 @@ func test_reset_does_not_count_as_a_turn() -> void:
 	await wait_physics_frames(60)
 	_car.reset_to(Transform2D(PI / 2, Vector2(300, 300)))
 	for i in 5:
-		await wait_physics_frames(1)
+		await _next_tick()
 		assert_eq(_value("turn (rad/s)"), "+0.00")
 
 
@@ -131,7 +149,7 @@ func test_showing_again_does_not_measure_from_the_old_place() -> void:
 	await wait_physics_frames(3)
 	_overlay.visible = true
 	for i in 3:
-		await wait_physics_frames(1)
+		await _next_tick()
 		assert_eq(_value("turn (rad/s)"), "+0.00")
 
 
@@ -184,6 +202,7 @@ func _drive(show_overlay: bool) -> PackedFloat64Array:
 	assert_eq(_overlay.visible, show_overlay)
 	var trace := PackedFloat64Array()
 	var touched_wall := false
+	await _next_tick()
 	for tick in 240:
 		match tick:
 			0: _press(KEY_W)
@@ -192,7 +211,7 @@ func _drive(show_overlay: bool) -> PackedFloat64Array:
 			145: _release(KEY_R)
 			150: _release(KEY_D)
 			200: _press(KEY_S)
-		await wait_physics_frames(1)
+		await _next_tick()
 		touched_wall = touched_wall or _car.get_slide_collision_count() > 0
 		trace.append_array([_car.global_position.x, _car.global_position.y,
 				_car.global_rotation, _car.speed, _car.steer, _car.throttle, _car.brake])
@@ -233,6 +252,12 @@ func _value(value_name: String) -> String:
 	var line := names.text.split("\n").find(value_name)
 	assert_ne(line, -1, "%s is listed" % value_name)
 	return _values()[line]
+
+
+# Waits for exactly one tick, to catch a value that is wrong only briefly. The
+# signal comes before the nodes run, so the values are those of the last tick.
+func _next_tick() -> void:
+	await get_tree().physics_frame
 
 
 func _tap(key: Key) -> void:
