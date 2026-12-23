@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" uid="uid://c87dw2s3qxx6i" path="res://car/car.tscn" id="3_car"]
 [ext_resource type="Script" uid="uid://c8e6crucr3xp5" path="res://drivers/human_driver.gd" id="4_driver"]
 [ext_resource type="PackedScene" uid="uid://breoflfwmpsec" path="res://ui/debug_overlay.tscn" id="5_overlay"]
+[ext_resource type="PackedScene" uid="uid://bb52uxr4evsc" path="res://ui/pause_panel.tscn" id="7_pause"]
 [ext_resource type="Script" uid="uid://cb6naoroqy3e4" path="res://race/countdown_label.gd" id="6_countdown"]
 
 [node name="Race" type="Node2D" unique_id=1311418207]
@@ -22,6 +23,8 @@ script = ExtResource("4_driver")
 
 [node name="DebugOverlay" parent="." unique_id=1407285533 node_paths=PackedStringArray("car") instance=ExtResource("5_overlay")]
 car = NodePath("../Cars/Car")
+
+[node name="PausePanel" parent="." unique_id=1895545379 instance=ExtResource("7_pause")]
 
 [node name="CountdownLabel" type="Label" parent="." unique_id=1093358214 node_paths=PackedStringArray("race")]
 offset_left = 760.0
