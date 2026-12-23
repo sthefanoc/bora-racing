@@ -45,7 +45,7 @@ func test_r_resets_the_car_at_speed_and_while_turning() -> void:
 	await wait_physics_frames(80)
 	_press(KEY_A)
 	await wait_physics_frames(15)
-	assert_gt(_car.speed, 300.0, "fast before the reset")
+	assert_gt(_car.speed, _car.stats.max_speed / 2.0, "fast before the reset")
 	assert_gt(absf(_car.global_rotation), 0.1, "turned before the reset")
 	_release(KEY_W)
 	_release(KEY_A)
