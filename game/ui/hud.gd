@@ -30,7 +30,7 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	_countdown.text = _get_countdown_text()
 	_race_time.text = TimeFormat.format_time(race.race_time)
-	# After the last lap, a car can drive on. That is not a lap of the race.
+	# There is no lap after the last one. A finished car only rolls to a stop.
 	var lap := mini(race.get_laps(car) + 1, Race.LAP_COUNT)
 	_lap.text = "Lap %d/%d" % [lap, Race.LAP_COUNT]
 
