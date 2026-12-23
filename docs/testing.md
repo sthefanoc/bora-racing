@@ -46,6 +46,10 @@ GODOT=/Applications/Godot.app/Contents/MacOS/Godot game/tools/check.sh
 
 It exits 0 if everything passed, 1 if a step failed and 2 if it could not start. A step that takes longer than 180 seconds is stopped and fails. Set `CHECK_TIMEOUT` to change the limit, and `CHECK_LOG_DIR` to keep the full logs.
 
+### CI
+
+GitHub Actions runs this check on every pull request to `staging` or `main` and on every push to them, using [`check.yml`](../.github/workflows/check.yml). It also fails if the check changes or creates files, which usually means a `.uid` or `.import` file was not committed. When a run fails, its page has the full logs under **Artifacts** as `check-logs`, for seven days. To change the Godot version, update the release and its checksum in the workflow together with `GODOT_VERSION` in `check.sh`.
+
 ### Add a test
 
 Create `game/tests/test_<subject>.gd`, start it with `extends GutTest` and name each test function `test_<behavior>`. GUT silently ignores files without the `test_` prefix. Commit the `.uid` file Godot creates beside the script. Use `game/tests/test_project.gd` as an example and see the [GUT documentation](https://gut.readthedocs.io/).
