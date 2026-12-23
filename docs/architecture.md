@@ -110,16 +110,16 @@ The car emits `wall_hit(strength: float)` once per contact, on the first tick. `
 
 ### What has been tested
 
-The automated tests measure these in the game, with Godot 4.8:
+The automated tests measure these in the game, with Godot 4.8. The movement, steering and wall tests use a fixed copy of the handling values, `tests/fixed_stats.tres`, so tuning the starter car does not break them. One separate test holds the approved starter values.
 
 - **Speed:** the car reaches 360 px/s in 1.5 seconds and brakes from there to a stop in 0.75 seconds, both within 2%. Coasting and reversing also match the table.
 - **Track:** the test oval's 140 px road fits the view and its walls have no gaps. Car-sized bodies at 360 px/s neither pass through the walls nor snag on them.
 - **Steering:** the turn radius is 43 px at 150 px/s and 185 px at 360 px/s, within 5%.
-- **Walls:** with throttle held, the car settles at 310, 217, 110 and 72 px/s at 10°, 30°, 60° and 90° to the wall, within 5%, and `wall_hit` comes once per contact.
+- **Walls:** with throttle held, the car settles at 310, 217, 110 and 72 px/s at 10°, 30°, 60° and 90° to the wall, within 5%, and `wall_hit` comes once per contact. A contact continues after five ticks off the wall and has ended after seven.
 
 Laps are not in the automated tests yet; BR-023 adds them. In separate autopilot runs with the game's own car and track, braking for the hairpin beat driving flat-out by about 0.15 to 0.33 seconds on laps of about 8 seconds, depending on the line. The lap tables are in [PR #47](https://github.com/sthefanoc/bora-racing/pull/47) and its review comment.
 
-The owner drove the car on 2026-12-23, before wall response was added. Controls and collisions worked as expected and first impressions were good. Nobody has judged the feel since then, so the values stay provisional until the owner's handling drive before BR-017. See [decision 0003](decisions/0003-grip-and-wall-response.md) for why the earlier model was dropped.
+The owner approved the starting values in a handling drive on 2026-12-23, on macOS and with wall response in place. Speed was "just right", steering "looks right", and braking for the hairpin felt better than scraping through it. Wall hits "could be a little worse, but it's fine for now"; [#50](https://github.com/sthefanoc/bora-racing/issues/50) follows that up. See [decision 0003](decisions/0003-grip-and-wall-response.md) for all handling answers and for why the earlier model was dropped.
 
 ### Computer drivers
 
