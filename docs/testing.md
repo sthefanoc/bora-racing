@@ -28,3 +28,32 @@ Copy this block for each session. Find the revision with `git rev-parse --short 
 - Next change to try —
 
 For the first outside playtest, watch where the driver first loses control. Ask which corner they would like to try again. Compare lap times and wall hits across three attempts before adjusting handling.
+
+## Automated check
+
+One command checks the whole project. It needs Godot 4.8 and works on a fresh clone, from any folder. From the repository root on a Mac:
+
+```sh
+GODOT=/Applications/Godot.app/Contents/MacOS/Godot game/tools/check.sh
+```
+
+| Step | What it checks |
+| --- | --- |
+| import | Assets import without errors |
+| load | Every script, scene and resource outside `addons` loads, even if nothing uses it yet |
+| smoke | The main scene runs for 120 frames without errors |
+| tests | Every GUT test in `game/tests` runs and passes |
+
+It exits 0 if everything passed, 1 if a step failed and 2 if it could not start. A step that takes longer than 180 seconds is stopped and fails. Set `CHECK_TIMEOUT` to change the limit, and `CHECK_LOG_DIR` to keep the full logs.
+
+### Add a test
+
+Create `game/tests/test_<subject>.gd`, start it with `extends GutTest` and name each test function `test_<behavior>`. GUT silently ignores files without the `test_` prefix. Commit the `.uid` file Godot creates beside the script. Use `game/tests/test_project.gd` as an example and see the [GUT documentation](https://gut.readthedocs.io/).
+
+An unexpected error fails the test that raised it. If the error is the point of the test, confirm it with `assert_push_error`. A test marked `pending` does not fail the check, but the result line counts it.
+
+### GUT
+
+`game/addons/gut` is an unmodified copy of [GUT 9.7.1](https://github.com/bitwes/Gut/tree/v9.7.1) (MIT license, in `LICENSE.md` there). It is the `addons/gut` folder of [the v9.7.1 archive](https://codeload.github.com/bitwes/Gut/tar.gz/refs/tags/v9.7.1), SHA-256 `6da99c4e9228d9bec3fb4bd1730a487770a989f0f511dac82a2897a964613385`. To upgrade, replace the whole folder.
+
+On the first import Godot 4.8 adds three default settings to 13 of GUT's `.import` files, so Git lists them as changed. Leave them out of commits.
