@@ -1,36 +1,113 @@
 # Technical plan
 
-Use Godot 4 and GDScript. The built-in 2D editor lets us place walls, start positions and checkpoints visually. A single fixed view avoids managing camera separation. Begin at 1280 × 720 with proportional scaling and keep important information inside the frame.
+Use Godot 4 and GDScript. The built-in 2D editor lets us place walls, start positions and checkpoints visually. A single fixed view avoids managing camera separation. Keep important information inside the frame.
+
+The M1 contracts below come from issues BR-010 to BR-022 and nothing here is built yet. If an issue changes one, update this file in the same PR.
+
+## Project settings
+
+- Godot 4.8 stable, standard build, Compatibility renderer
+- 1280 × 720, stretch mode `canvas_items`, aspect `keep`, resizable window
+- 60 physics ticks per second with physics interpolation on
+- Main scene `res://race/race.tscn`, which stays the main scene
+
+| 2D physics layer | Used by |
+| --- | --- |
+| 1 walls | Track edges |
+| 2 cars | Cars |
+| 3 gates | Checkpoints and finish line |
+| 4 surfaces | Grip and other surface areas |
+| 5 projectiles | Pulse shots |
+
+Cars are on layer 2 and collide only with layer 1, so they pass through one another until BR-044.
 
 ## Scene structure
 
 Build only the pieces needed by the current milestone.
 
 ```text
-Race (Node2D)                    owns race state, clock and results
+Race (Node2D)                    race/race.tscn, owns race state, clock and results
   Track (Node2D)                 one interchangeable scene per layout
     Walls (StaticBody2D)         collision shapes along both edges
-    Starts (Marker2D children)   one per driver
-    Gates (Area2D children)      ordered checkpoints and finish line
-    RacingLine (Path2D)          optional guide for computer drivers
-  Cars (Node2D)                  instances of Car.tscn
+    Starts (Marker2D children)   Start1, Start2 …, one per driver
+    Gates (Area2D children)      ordered checkpoints and finish line, empty in M1
+    RacingLine (Path2D)          drawn in race direction, for autopilot and AI
+  Cars (Node2D)                  instances of car/car.tscn
     Car (CharacterBody2D)        movement and collision response
-      Polygon2D                  replace with original sprite later
-      CollisionShape2D           slightly smaller than the body
+      Body (Polygon2D)           replace with original sprite later
+      Collision (CollisionShape2D)  28 × 14 rectangle, nose toward +X
   HUD (CanvasLayer)              countdown, laps, charge and results
 ```
 
+**Track contract** Every track has the child names above. A start marker's +X axis is the race direction. Wall collision matches the visible edge. The first track is `tracks/test_oval.tscn`, with a road about 140 px wide and one tighter corner of about 90–110 px centerline radius. The whole course fits the 1280 × 720 view.
+
 ## Driving
 
-Define separate Input Map actions such as p1_left and p2_left. Each human or computer driver supplies steering from −1 to 1, throttle, brake and pressed actions to the same car script. Bind each controller to one player. Use [Godot's 2D movement guide](https://docs.godotengine.org/en/stable/tutorials/2d/2d_movement.html) for the physics API.
+### Driver interface
 
-In each physics tick, move signed speed toward 360 pixels/second under throttle, toward zero when coasting, or toward −100 under braking after stopping. Try acceleration 240, coast drag 120 and braking 480 pixels/second squared. Multiply rates by elapsed seconds. Scale steering up to 3.5 radians/second by speed 100, reversing steering when backing up. Set velocity to the rotated right vector times speed. Call move_and_slide() once without multiplying velocity by time again. Reduce speed after head-on impacts. Begin with cars passing through one another to isolate steering.
+A driver is a node that decides what a car should do. People, AI and test autopilots all use the same class in `drivers/driver.gd`.
+
+```gdscript
+class_name Driver extends Node
+
+func drive(car: Car) -> void:
+	pass
+```
+
+`drive()` writes `car.steer` (−1 to 1, right positive), `car.throttle` and `car.brake` (both 0 to 1). The car calls its driver first in `_physics_process`. Without a driver those fields are left alone, so tests can set them directly. `car.reset_to(t: Transform2D)` moves the car, clears its speed and calls `reset_physics_interpolation()`.
+
+The human driver reads Input Map actions through an exported `action_prefix`, such as `p1` for `p1_accelerate`, `p1_brake`, `p1_left` and `p1_right`. Development actions are `dev_reset` (R) and `dev_overlay` (F3). Bind physical keycodes so keys keep their position on other layouts. Bind each controller to one player.
+
+### Movement
+
+All handling numbers live in a `CarStats` resource, `car/starter_stats.tres`, which is never changed at runtime.
+
+| Field | Starting value |
+| --- | --- |
+| `max_speed` / `reverse_speed` | 360 / 100 px/s |
+| `acceleration` / `reverse_acceleration` | 240 / 240 px/s² |
+| `coast_drag` | 200 px/s² |
+| `brake_deceleration` | 480 px/s² |
+| `steer_rate` | 3.5 rad/s |
+| `steer_full_speed` | 100 px/s |
+| `lateral_grip` | 700 px/s² |
+| `wall_speed_loss` | 0.8 |
+
+In each physics tick, move the signed speed toward `max_speed` under throttle or toward zero when coasting. Braking slows a car moving forward to zero, then accelerates it backward to `reverse_speed`. Brake wins when both pedals are held. Multiply rates by elapsed seconds.
+
+Grip limits how fast the car can turn. Steering also grows with speed up to `steer_full_speed` and reverses when backing up:
+
+```text
+turn_rate = min(steer_rate, lateral_grip / abs(speed))
+rotation += steer * turn_rate * clamp(speed / steer_full_speed, -1, 1) * delta
+```
+
+Handle zero speed separately; a stationary car does not turn. With the starting values, grip takes over above 200 px/s, so braking for a corner lets the car turn tighter. The turn radius is about 43 px at 150 px/s and 185 px at 360 px/s.
+
+Set velocity to the car's right vector (its nose, +X) times speed. Call `move_and_slide()` once without multiplying velocity by time again. Use floating motion mode. See [Godot's 2D movement guide](https://docs.godotengine.org/en/stable/tutorials/2d/2d_movement.html).
+
+### Wall response
+
+While the car touches a wall, cap its speed by how directly it is heading into it:
+
+```text
+into  = max(0, -travel_dir.dot(wall_normal))
+speed = min(speed, max_speed * (1 - wall_speed_loss * into))
+```
+
+`travel_dir` is the direction of motion, so the cap also works in reverse; keep the sign of `speed` when applying it. With throttle held, the starting values settle near 310, 217 and 110 px/s at 10°, 30° and 60° to the wall. The car emits `wall_hit(strength: float)` on first contact only.
+
+### What has been tested
+
+These figures come from a throwaway headless prototype on Linux with Godot 4.8, not from the game. The turn radii and wall speeds were measured there. The prototype's laps, about 7.8 seconds each on a 2,810 px oval, used the older steering without a grip limit. No lap has been run with `lateral_grip`, and nobody has judged how any of this feels. The values stay provisional until the owner's drive before BR-017. See [decision 0003](decisions/0003-grip-and-wall-response.md) for why the earlier model was dropped.
+
+### Computer drivers
 
 For the computer driver, aim at a point ahead along the racing line and slow down for large heading errors. Track progress locally along the curve to avoid jumping to a nearby parallel lane. If stuck for three seconds, reset to the last valid checkpoint facing forward.
 
 ## Race rules
 
-Countdown → Running → Results. Freeze controls and timer outside Running. Start just behind the finish line expecting checkpoint 1. A gate signals its ID and car to Race. Accept only the expected ID and a positive dot product between velocity and the gate's forward arrow. Require checkpoints 1, 2 and 3 before finish, then increment completed laps and expect 1 again. Keep progress per car. First to three wins. Compare crossing times within the physics tick for close finishes and allow a draw for identical times. A draw pays second place and does not count as a win.
+Countdown → Running → Results. Freeze controls and timer outside Running. Start just behind the finish line expecting checkpoint 1. A gate signals its ID and car to Race. Accept only the expected ID and a positive dot product between velocity and the gate's forward arrow. Require checkpoints 1, 2 and 3 before finish, then increment completed laps and expect 1 again. Keep progress per car. The first car to complete three laps wins. Compare crossing times within the physics tick for close finishes and allow a draw for identical times. A draw pays second place and does not count as a win.
 
 ## Content and storage
 

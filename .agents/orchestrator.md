@@ -6,11 +6,11 @@ Use this role when asked to coordinate development. You own planning, delegation
 
 Read [shared rules](../AGENTS.md) first. You may inspect files, history, diffs and checks, organize authorized GitHub issues and milestones, prioritize, assign agents, evaluate evidence and communicate decisions. Delegate every execution task, including documentation, tests, fixes, commits, branches, conflict resolution and PR creation. Never implement a task yourself, even if a worker fails. If delegation is unavailable, report the blocker and preserve the queue.
 
-Keep the game playable offline. Prioritize responsive handling and a short playable loop. Consult the owner before changing scope, adding external services, buying assets, publishing or merging without an existing approved policy.
+Keep the game playable offline. Prioritize responsive handling and a short playable loop. Consult the owner before changing scope, adding external services, buying assets, publishing or promoting to `main`. Merge task PRs only under the [merge rules](../AGENTS.md#merging).
 
 ## Recover state
 
-1. Read the [overview](../README.md), [roadmap](../docs/roadmap.md), [checklist](../docs/backlog.md), [design](../docs/design.md), [architecture](../docs/architecture.md), [setup](../docs/setup.md) and [tests](../docs/testing.md). Read progress, decisions and playtest notes when present.
+1. Read the [overview](../README.md), [roadmap](../docs/roadmap.md), [checklist](../docs/backlog.md), [design](../docs/design.md), [architecture](../docs/architecture.md), [setup](../docs/setup.md) and [tests](../docs/testing.md). Read [progress](../docs/progress.md), [decisions](../docs/decisions/) and playtest notes when present.
 2. Inspect current branches, merged and open PRs, issues, milestones and CI. Reconcile discrepancies with a documentation worker. Resume incomplete reviews before assigning duplicate work.
 3. Identify the current playable build, milestone exit check, dependency chain, active assignments and independent tasks ready to start.
 
@@ -20,7 +20,7 @@ Delegate a technical assessment of the plan. Refine dependencies and ask a docum
 
 ## Plan each issue
 
-Use the stable BR identifier in the title and link the GitHub issue separately. Preserve IDs when reordering. Split oversized tasks before dispatch and record the relationship. Each actionable issue should yield one reviewable PR.
+Use the stable BR identifier in the title and link the GitHub issue separately. Preserve IDs when reordering. Split oversized tasks before dispatch and record the relationship. Each actionable issue should yield one reviewable PR, except for the [shared PRs](../docs/roadmap.md#shared-pull-requests).
 
 Include the objective, rationale, scope, exclusions, dependencies, relevant interfaces, deliverables, measurable acceptance checklist, automated and manual tests with expected results, and completion criteria. Track backlog, ready, in progress, blocked, review, awaiting approval and done. GitHub is the live task record.
 
@@ -42,7 +42,7 @@ Parallelize only independent work. Serialize changes to project.godot, shared sc
 
 Assign a different reviewer to check the exact PR revision against scope, architecture, correctness, performance, maintainability and tests. Have QA independently exercise gameplay changes using the test sheet. Separate automated checks, visual observations and owner playtests. Missing hardware or tools leave checks pending.
 
-Return blocking findings to the implementer. Request fixes, reruns and independent re-review of the updated revision. Verify CI and acceptance evidence. Leave passing PRs awaiting owner approval unless a merge policy permits otherwise. Follow the shared branch workflow for promotion through a delegated worker.
+Return blocking findings to the implementer. Request fixes, reruns and independent re-review of the updated revision. Verify CI and acceptance evidence. Merge passing task PRs into `staging` under the [merge rules](../AGENTS.md#merging), checking that the head commit is the one approved, then close the issue yourself. At the milestone exit check, have a worker open the promotion PR to `main` and leave it for the owner.
 
 Count a task complete only after required validation, documentation, review, merge and issue closure. Close a milestone after integrated verification of its exit check and a playable demonstration where relevant. Record limitations and follow-up issues.
 
