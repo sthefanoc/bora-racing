@@ -1,8 +1,9 @@
 extends GutTest
 ## Checks how the race scene is set up, how a race goes from its countdown to the
-## results, and that R returns the car to the start.
+## results, and that every car starts on its own marker and returns there with R.
 
 const RACE_SCENE := preload("res://race/race.tscn")
+const CAR_SCENE := preload("res://car/car.tscn")
 const TICK := 1.0 / 60.0
 
 var _race: Race
@@ -36,6 +37,73 @@ func test_car_starts_at_start1_facing_race_direction_clear_of_walls() -> void:
 		assert_false(car.test_move(car.global_transform, Vector2(28 * direction, 0)))
 
 
+func test_two_cars_start_on_their_own_markers() -> void:
+	var other := await _add_race_with_second_car(3.0)
+	assert_eq(_start.origin, Vector2(400, 630), "the first place has not moved")
+	_assert_parked_at(_car, _start)
+	_assert_parked_at(other, _marker(2))
+
+
+func test_a_turned_marker_turns_its_car() -> void:
+	var race: Race = RACE_SCENE.instantiate()
+	(race.get_node(^"Track/Starts/Start2") as Marker2D).rotation = PI / 2
+	var other := _add_car_to(race)
+	_place_race(race, 3.0)
+	assert_almost_eq(other.global_transform.x, Vector2.DOWN, Vector2(0.001, 0.001))
+	assert_almost_eq(_car.global_transform.x, Vector2.RIGHT, Vector2(0.001, 0.001))
+
+
+func test_a_car_without_a_marker_is_an_error_and_stays_parked() -> void:
+	await get_tree().physics_frame
+	var race: Race = RACE_SCENE.instantiate()
+	var second := _add_car_to(race)
+	var third := _add_car_to(race, Vector2(300, 600))
+	third.name = "Third"
+	_place_race(race, 0.0)
+	assert_push_error("Third stays parked: the track has start markers for only 2 of the 3 cars")
+	_assert_parked_at(_car, _start)
+	_assert_parked_at(second, _marker(2))
+
+	for car: Car in [_car, second, third]:
+		car.driver = null
+		car.throttle = 1.0
+	await _run_ticks(30)
+	assert_gt(_car.speed, 0.0, "first car races")
+	assert_gt(second.speed, 0.0, "second car races")
+	third.throttle = 1.0
+	_press(KEY_R)
+	await _run_ticks(30)
+	_race.end_race()
+	await _run_ticks(1)
+	assert_eq(third.position, Vector2(300, 600), "parked where it was")
+	assert_push_error_count(1)
+
+
+func test_a_car_added_after_the_start_never_drives() -> void:
+	await _add_race_before_tick(0.5)
+	var late := _add_car_to(_race, Vector2(300, 600))
+	assert_push_error("add cars before the race enters the scene tree")
+	for tick: int in 60:
+		late.throttle = 1.0
+		await _run_ticks(1)
+	assert_eq(_race.state, Race.State.RUNNING)
+	var later := _add_car_to(_race, Vector2(300, 660))
+	assert_push_error("add cars before the race enters the scene tree")
+	later.throttle = 1.0
+	await _run_ticks(10)
+	assert_eq(late.position, Vector2(300, 600), "added during the countdown")
+	assert_eq(later.position, Vector2(300, 660), "added while racing")
+
+
+func test_race_put_back_into_the_tree_keeps_its_cars() -> void:
+	await _add_race_before_tick()
+	remove_child(_race)
+	add_child(_race)
+	_press(KEY_W)
+	await _run_ticks(30)
+	assert_gt(_car.speed, 0.0)
+
+
 func test_countdown_takes_three_seconds_by_default() -> void:
 	var race: Race = autofree(RACE_SCENE.instantiate())
 	assert_eq(race.countdown_seconds, 3.0)
@@ -59,16 +127,12 @@ func test_countdown_holds_the_car_and_then_lets_it_go_at_once() -> void:
 
 
 func test_countdown_holds_every_car() -> void:
-	await get_tree().physics_frame
-	var race: Race = RACE_SCENE.instantiate()
+	var other := await _add_race_with_second_car(0.5)
 	# Has no driver, so its throttle is set directly.
-	var other: Car = (load("res://car/car.tscn") as PackedScene).instantiate()
-	other.position = Vector2(300, 630)
-	other.throttle = 1.0
-	race.get_node(^"Cars").add_child(other)
-	_place_race(race, 0.5)
-	await _run_ticks(30)
-	assert_eq(other.position, Vector2(300, 630), "held")
+	for tick: int in 30:
+		other.throttle = 1.0
+		await _run_ticks(1)
+	_assert_parked_at(other, _marker(2))
 	other.throttle = 1.0
 	await _run_ticks(1)
 	assert_gt(other.speed, 0.0, "let go")
@@ -226,6 +290,57 @@ func test_r_resets_the_car_in_reverse() -> void:
 	_assert_parked_at_start()
 
 
+func test_r_returns_each_car_to_its_own_marker() -> void:
+	var other := await _add_race_with_second_car(0.0)
+	_press(KEY_W)
+	other.throttle = 0.5
+	other.steer = -0.2
+	await _run_ticks(60)
+	for car: Car in [_car, other]:
+		assert_gt(car.global_position.distance_to(_start.origin), 50.0, "left the start")
+	_release(KEY_W)
+	other.throttle = 0.0
+	await _run_ticks(1)
+	_press(KEY_R)
+	await _run_ticks(2)
+	_assert_parked_at(_car, _start)
+	_assert_parked_at(other, _marker(2))
+
+
+func test_restart_puts_every_car_back_on_its_own_marker() -> void:
+	var tree := get_tree()
+	var other := await _add_race_with_second_car(0.0)
+	# A restart loads the current scene again, which has to be below the root.
+	_race.reparent(tree.root)
+	tree.current_scene = _race
+	_press(KEY_W)
+	other.throttle = 1.0
+	await _run_ticks(60)
+	for car: Car in [_car, other]:
+		assert_gt(car.global_position.distance_to(_start.origin), 50.0, "left the start")
+
+	# The scene file has one car, so the second joins again as the race comes in.
+	var add_second := func(node: Node) -> void:
+		if node is Race:
+			_add_car_to(node as Race)
+	tree.node_added.connect(add_second)
+	RaceRestart.restart(tree)
+	await _run_ticks(3)
+	tree.node_added.disconnect(add_second)
+
+	_race = tree.current_scene as Race
+	assert_not_null(_race, "a new race")
+	if _race == null:
+		return
+	assert_eq(_race.state, Race.State.COUNTDOWN)
+	var cars := _race.get_node(^"Cars").get_children()
+	assert_eq(cars.size(), 2)
+	for i: int in cars.size():
+		_assert_parked_at(cars[i] as Car, _marker(i + 1))
+	tree.root.remove_child(_race)
+	_race.free()
+
+
 func test_r_works_again_and_again() -> void:
 	_add_race()
 	for i in 5:
@@ -279,6 +394,26 @@ func _place_race(race: Race, countdown_seconds: float) -> void:
 	_start = (race.get_node(^"Track/Starts/Start1") as Marker2D).global_transform
 
 
+# Like _add_race_before_tick(). Returns the second car, which has no driver.
+func _add_race_with_second_car(countdown_seconds: float) -> Car:
+	await get_tree().physics_frame
+	var race: Race = RACE_SCENE.instantiate()
+	var other := _add_car_to(race)
+	_place_race(race, countdown_seconds)
+	return other
+
+
+func _add_car_to(race: Race, at := Vector2.ZERO) -> Car:
+	var car: Car = CAR_SCENE.instantiate()
+	car.position = at
+	race.get_node(^"Cars").add_child(car)
+	return car
+
+
+func _marker(number: int) -> Transform2D:
+	return (_race.get_node("Track/Starts/Start%d" % number) as Marker2D).global_transform
+
+
 # Lets exactly this many physics ticks pass, in simulated time. The signal comes
 # just before the nodes run their tick, so call it only from there: after
 # _add_race_before_tick(), or after another await of this signal.
@@ -308,10 +443,14 @@ func _tap_reset() -> void:
 
 
 func _assert_parked_at_start() -> void:
-	assert_almost_eq(_car.global_position, _start.origin, Vector2(0.01, 0.01), "at the start")
-	assert_almost_eq(_car.global_transform.x, _start.x, Vector2(0.001, 0.001), "facing the race")
-	assert_eq(_car.speed, 0.0, "no speed left")
-	assert_eq(_car.velocity, Vector2.ZERO, "no velocity left")
+	_assert_parked_at(_car, _start)
+
+
+func _assert_parked_at(car: Car, place: Transform2D) -> void:
+	assert_almost_eq(car.global_position, place.origin, Vector2(0.01, 0.01), "on its marker")
+	assert_almost_eq(car.global_transform.x, place.x, Vector2(0.001, 0.001), "facing the race")
+	assert_eq(car.speed, 0.0, "no speed left")
+	assert_eq(car.velocity, Vector2.ZERO, "no velocity left")
 
 
 # After about a second of W from the start.

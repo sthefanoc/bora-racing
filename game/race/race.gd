@@ -2,7 +2,12 @@ class_name Race extends Node2D
 ## Runs one race: a countdown, the driving, then the results. Starting over means
 ## loading the scene again.
 ##
-## [code]dev_reset[/code] (R) puts the car back on the start position, where it
+## The cars that race are the children of Cars when the race enters the scene tree.
+## The first starts on the track's first start marker, the second on the second and
+## so on. A car without a marker, or one added later, is reported as an error and
+## stays parked.
+##
+## [code]dev_reset[/code] (R) puts every car back on its own marker, where it
 ## begins its current lap again. Completed laps, the state, the countdown and the
 ## clock stay as they are.
 
@@ -43,19 +48,22 @@ var countdown_left := 0.0
 ## already is the time at the end of that tick.
 var race_time := 0.0
 
+# Both hold the cars in this race and no others.
 var _progress: Dictionary[Car, LapProgress] = {}
+var _start_markers: Dictionary[Car, Marker2D] = {}
 
-@onready var _start: Marker2D = $Track/Starts/Start1
+@onready var _starts: Node2D = $Track/Starts
 @onready var _gates: Node2D = $Track/Gates
 @onready var _cars: Node2D = $Cars
-@onready var _car: Car = $Cars/Car
 
 
 func _ready() -> void:
 	countdown_left = maxf(countdown_seconds, 0.0)
+	_assign_start_markers()
+	_cars.child_entered_tree.connect(_on_car_added)
 	_update_car_controls()
 	_watch_gates()
-	_reset_car()
+	_reset_cars()
 
 
 # In the physics step, which stops while the game is paused, has the same length
@@ -64,7 +72,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	# True for one tick per press, so holding the key does not pin the car.
 	if Input.is_action_just_pressed(&"dev_reset"):
-		_reset_car()
+		_reset_cars()
 
 	if state == State.COUNTDOWN:
 		if countdown_left > 0.0:
@@ -79,7 +87,7 @@ func _physics_process(delta: float) -> void:
 
 
 ## Returns how many laps [param car] has completed. It has to be one of the cars
-## that were under Cars when the race entered the scene tree.
+## that take part in the race.
 func get_laps(car: Car) -> int:
 	return _progress[car].laps
 
@@ -99,11 +107,29 @@ func _change_state(next: State) -> void:
 
 func _update_car_controls() -> void:
 	for car: Car in _cars.get_children():
-		car.controls_enabled = state == State.RUNNING
+		car.controls_enabled = state == State.RUNNING and _start_markers.has(car)
+
+
+func _assign_start_markers() -> void:
+	var places := _starts.get_child_count()
+	for car: Car in _cars.get_children():
+		if car.get_index() < places:
+			_start_markers[car] = _starts.get_child(car.get_index())
+		else:
+			push_error("%s stays parked: the track has start markers for only %d of the %d cars."
+					% [car.name, places, _cars.get_child_count()])
+
+
+# Called before the new car's first tick, so it never gets to drive.
+func _on_car_added(car: Car) -> void:
+	# Cars also come by here when the whole race is taken out of the tree and put back.
+	if not _start_markers.has(car):
+		car.controls_enabled = false
+		push_error("%s stays parked: add cars before the race enters the scene tree." % car.name)
 
 
 func _watch_gates() -> void:
-	for car: Car in _cars.get_children():
+	for car: Car in _start_markers:
 		_progress[car] = LapProgress.new(_gates.get_child_count())
 	for gate: Gate in _gates.get_children():
 		gate.crossed.connect(_on_gate_crossed.bind(gate.get_index()))
@@ -117,6 +143,7 @@ func _on_gate_crossed(car: Car, seconds_ago: float, gate: int) -> void:
 		lap_completed.emit(car, _progress[car].laps, race_time - seconds_ago)
 
 
-func _reset_car() -> void:
-	_progress[_car].restart_lap()
-	_car.reset_to(_start.global_transform)
+func _reset_cars() -> void:
+	for car: Car in _start_markers:
+		_progress[car].restart_lap()
+		car.reset_to(_start_markers[car].global_transform)

@@ -3,6 +3,9 @@ extends GutTest
 ## on the track placed in the race.
 
 const TRACKS := "res://tracks"
+const CAR_SIZE := Vector2(28, 14)
+## Free space around each car on the start, in px.
+const START_ROOM := 5.0
 
 
 func test_every_track_scene_follows_the_contract() -> void:
@@ -55,6 +58,7 @@ func _check_contract(track: Node, label: String) -> void:
 		"%s start faces race direction" % label
 	)
 	await _check_gates(track, line, start, label)
+	_check_starts(track, line, label)
 
 
 ## Gates are in race order from the start marker, reach both walls and end with
@@ -97,6 +101,43 @@ func _check_gates(track: Track, line: Path2D, start: Marker2D, label: String) ->
 			distance += length
 		assert_gt(distance, last_distance, "%s comes after the gate before it" % gate_label)
 		last_distance = distance
+
+
+## Every start marker is just behind the finish line and faces race direction, with
+## room for a car between the walls and the other cars. Needs the collision shapes
+## that _check_gates() waits for.
+func _check_starts(track: Track, line: Path2D, label: String) -> void:
+	var curve := line.curve
+	var length := curve.get_baked_length()
+	var starts := track.get_node(^"Starts").get_children()
+	var finish: Gate = track.get_node(^"Gates").get_child(-1)
+	var finish_offset := curve.get_closest_offset(line.to_local(finish.global_position))
+	var car := Rect2(-CAR_SIZE / 2, CAR_SIZE).grow(START_ROOM / 2)
+	var corners := PackedVector2Array([
+		car.position, Vector2(car.end.x, car.position.y), car.end, Vector2(car.position.x, car.end.y),
+	])
+	var places: Array[PackedVector2Array] = []
+	for i: int in starts.size():
+		var start := starts[i] as Marker2D
+		var start_label := "%s Start%d" % [label, i + 1]
+		assert_not_null(start, "%s is a Marker2D" % start_label)
+		if start == null:
+			continue
+		assert_eq(start.name, StringName("Start%d" % (i + 1)), "%s: markers are in order" % label)
+		var offset := curve.get_closest_offset(line.to_local(start.global_position))
+		var forward := line.global_transform.basis_xform(curve.sample_baked_with_rotation(offset).x)
+		assert_gt(start.global_transform.x.dot(forward.normalized()), 0.99,
+				"%s faces race direction" % start_label)
+		assert_between(fposmod(finish_offset - offset, length), 20.0, 60.0,
+				"%s is just behind the finish line" % start_label)
+
+		var place := start.global_transform * corners
+		for corner: Vector2 in place:
+			assert_false(_is_wall(track, corner), "%s is clear of the walls" % start_label)
+		for other: int in places.size():
+			assert_eq(Geometry2D.intersect_polygons(place, places[other]).size(), 0,
+					"%s is clear of Start%d" % [start_label, other + 1])
+		places.append(place)
 
 
 func _is_wall(track: Track, point: Vector2) -> bool:

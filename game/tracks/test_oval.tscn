@@ -20,6 +20,9 @@ collision_mask = 0
 [node name="Start1" type="Marker2D" parent="Starts" unique_id=281109434]
 position = Vector2(400, 630)
 
+[node name="Start2" type="Marker2D" parent="Starts" unique_id=417730852]
+position = Vector2(400, 665)
+
 [node name="Gates" type="Node2D" parent="." unique_id=1238815541]
 
 [node name="Checkpoint1" type="Node2D" parent="Gates" unique_id=1530442871]
