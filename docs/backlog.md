@@ -1,13 +1,13 @@
 # Development checklist
 
-Use the [roadmap](roadmap.md) for task IDs and dependencies. These sections group playable checks independently of milestone numbers. Tick a box after testing it. Record the build and any problems in [the test sheet](testing.md).
+These are playable outcomes, not a work queue. Use the [roadmap](roadmap.md) for task IDs and dependencies. These sections group playable checks independently of milestone numbers. Tick a box after testing it. Record the build and any problems in [the test sheet](testing.md).
 
 ## 0 · Driving test
 
-- [ ] Complete [setup](setup.md) and run the triangle scene twice.
-- [ ] Make the triangle a child of a CharacterBody2D with a collision shape. Save that branch as Car.tscn.
-- [ ] Map player 1 inputs and implement [movement](architecture.md). Add R to reset the car during development.
-- [ ] Block out an oval with a solid center island and outer walls. Put the start on a straight.
+- [ ] Open the project from a fresh checkout and run it.
+- [ ] Drive the car with W, A, S and D around an oval with a solid center island. Press R to reset it.
+- [ ] Hit walls at several angles and drive away each time.
+- [ ] Brake for the tight corner and compare the lap with taking it flat-out.
 - [ ] Drive three circuits without getting trapped. Change one value at a time until turns feel predictable.
 
 ## 1 · First complete race
