@@ -40,6 +40,7 @@ Race (Node2D)                    race/race.tscn, owns race state, clock and resu
       Collision (CollisionShape2D)  28 × 14 rectangle, nose toward +X
       HumanDriver (Node)         keyboard control, added in race.tscn and not in car.tscn
   HUD (CanvasLayer)              ui/hud.tscn, countdown, race time, laps; later charge and results
+  PausePanel (CanvasLayer)       ui/pause_panel.tscn, hidden until Escape
   DebugOverlay (CanvasLayer)     ui/debug_overlay.tscn, live values of its exported car, hidden until F3
 ```
 
@@ -151,6 +152,7 @@ For the computer driver, aim at a point ahead along the racing line and slow dow
 - Both timers count physics time. They pause with the scene tree and do not depend on the frame rate. At 60 ticks per second the default countdown takes 180 ticks, and a held accelerator moves the car on the next tick, the first of `RUNNING`.
 - Race runs before its cars, so in a car's tick `race_time` is already the time at the end of that tick. Gates run after the cars and report a crossing in the tick in which it happens, at `race_time - seconds_ago`.
 - Set `countdown_seconds` to 0 before adding the race to the tree to start driving on its first tick. Tests do this to skip the wait.
+- Escape (`pause`) pauses the scene tree in any state. `RaceRestart.restart(tree)` unpauses it and reloads the scene; use it wherever a button starts the race over. Cars that code added to the race are not in the scene file, so that code has to add them again.
 - R (`dev_reset`) moves every car to its own marker, where it begins its current lap again. Completed laps, state, countdown and clock stay as they are.
 
 ### HUD
