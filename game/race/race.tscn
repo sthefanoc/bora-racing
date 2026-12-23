@@ -1,12 +1,14 @@
 [gd_scene format=3 uid="uid://d2fkbs137gfvg"]
 
+[ext_resource type="Script" uid="uid://0sitan05ifpl" path="res://race/race.gd" id="1_race"]
+[ext_resource type="PackedScene" uid="uid://c5l31i0ie3lel" path="res://tracks/test_oval.tscn" id="2_track"]
+[ext_resource type="PackedScene" uid="uid://c87dw2s3qxx6i" path="res://car/car.tscn" id="3_car"]
+
 [node name="Race" type="Node2D" unique_id=1311418207]
+script = ExtResource("1_race")
 
-[node name="PlaceholderGround" type="Polygon2D" parent="." unique_id=234424989]
-color = Color(0.23, 0.42, 0.29, 1)
-polygon = PackedVector2Array(0, 0, 1280, 0, 1280, 720, 0, 720)
+[node name="Track" parent="." unique_id=845120667 instance=ExtResource("2_track")]
 
-[node name="PlaceholderCar" type="Polygon2D" parent="." unique_id=300485747]
-position = Vector2(640, 360)
-color = Color(1, 0.82, 0.1, 1)
-polygon = PackedVector2Array(60, 0, -40, 40, -40, -40)
+[node name="Cars" type="Node2D" parent="." unique_id=1530274816]
+
+[node name="Car" parent="Cars" unique_id=672918345 instance=ExtResource("3_car")]
