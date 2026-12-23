@@ -38,6 +38,7 @@ Race (Node2D)                    race/race.tscn, owns race state, clock and resu
     Car (CharacterBody2D)        movement and collision response
       Body (Polygon2D)           replace with original sprite later
       Collision (CollisionShape2D)  28 × 14 rectangle, nose toward +X
+      HumanDriver (Node)         keyboard control, added in race.tscn and not in car.tscn
   HUD (CanvasLayer)              countdown, laps, charge and results
 ```
 
