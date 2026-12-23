@@ -227,7 +227,9 @@ func _drive(show_overlay: bool) -> PackedFloat64Array:
 
 
 func _add_race() -> Node:
-	var race: Node = RACE_SCENE.instantiate()
+	var race: Race = RACE_SCENE.instantiate()
+	# The car can be driven from the first tick.
+	race.countdown_seconds = 0.0
 	add_child_autofree(race)
 	_car = race.get_node(^"Cars/Car")
 	_overlay = race.get_node(^"DebugOverlay")

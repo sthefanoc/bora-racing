@@ -15,6 +15,9 @@ const WALL_CLEAR_TIME := 0.1
 ## they keep their values, so tests can set them directly.
 @export var driver: Driver
 
+## When false, the car ignores its driver and lets go of everything, so it coasts
+## to a stop or stays parked. The race turns this on and off.
+var controls_enabled := true
 ## Steering command, from -1 (full left) to 1 (full right).
 var steer := 0.0
 ## Accelerator command, from 0 (released) to 1 (full).
@@ -31,7 +34,11 @@ var _time_off_wall := WALL_CLEAR_TIME
 
 
 func _physics_process(delta: float) -> void:
-	if driver:
+	if not controls_enabled:
+		steer = 0.0
+		throttle = 0.0
+		brake = 0.0
+	elif driver:
 		driver.drive(self)
 	speed = _next_speed(delta)
 	# Turn with the new speed and before setting velocity, so the car both turns
