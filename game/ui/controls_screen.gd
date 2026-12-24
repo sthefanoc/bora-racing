@@ -59,7 +59,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _wait_for_key(action: StringName) -> void:
-	_show_settings("Press the new key for %s. Esc cancels" % _get_action_name(action))
+	_show_settings("New key for %s. Esc cancels" % _get_action_name(action))
 	_waiting = action
 	_key_buttons[action].text = "..."
 
@@ -109,7 +109,7 @@ func _get_action_name(action: StringName) -> String:
 	for i: int in PLAYERS.size():
 		var index := ControlSettings.ACTIONS[i].find(action)
 		if index != -1:
-			return "player %d: %s" % [i + 1, ACTION_NAMES[index]]
+			return "Player %d: %s" % [i + 1, ACTION_NAMES[index]]
 	return ""
 
 

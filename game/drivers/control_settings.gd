@@ -57,7 +57,9 @@ static func get_key(action: StringName) -> Key:
 
 ## Returns what is printed on [param key], a position, on the player's own keyboard.
 static func get_key_name(key: Key) -> String:
-	var label: Key = get_label.call(key)
+	# The number pad is the same everywhere, and its labels would read like other keys.
+	var is_on_number_pad := key >= KEY_KP_MULTIPLY and key <= KEY_KP_9
+	var label: Key = key if is_on_number_pad else get_label.call(key)
 	return OS.get_keycode_string(label if label != KEY_NONE else key)
 
 

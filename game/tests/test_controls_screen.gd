@@ -95,13 +95,13 @@ func test_a_new_key_works_at_once() -> void:
 	await _open(SCREEN)
 	_tap(KEY_ENTER)
 	assert_eq(_shown_keys()[0], "...")
-	assert_eq(_message(), "Press the new key for player 1: Accelerate. Esc cancels")
+	assert_eq(_message(), "New key for Player 1: Accelerate. Esc cancels")
 	_tap(KEY_T)
 	assert_eq(_shown_keys()[0], "T")
-	assert_eq(_message(), "player 1: Accelerate is now T")
+	assert_eq(_message(), "Player 1: Accelerate is now T")
 	_expect_keys([KEY_T, KEY_S, KEY_A, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT])
 	_tap(KEY_W)
-	assert_eq(_message(), "player 1: Accelerate is now T", "waits no longer")
+	assert_eq(_message(), "Player 1: Accelerate is now T", "waits no longer")
 
 
 func test_a_used_key_is_swapped_and_nothing_stays_pressed() -> void:
@@ -109,13 +109,13 @@ func test_a_used_key_is_swapped_and_nothing_stays_pressed() -> void:
 	# Player 1's own key, then one of player 2.
 	_tap(KEY_ENTER)
 	_tap(KEY_A)
-	assert_eq(_message(), "Swapped with player 1: Left")
+	assert_eq(_message(), "Swapped with Player 1: Left")
 	_expect_keys([KEY_A, KEY_S, KEY_W, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT])
 	_tap(KEY_DOWN)
 	_tap(KEY_ENTER)
 	_tap(KEY_UP)
 	assert_eq(_focused(), "Player1Brake", "the arrow key did not move the focus")
-	assert_eq(_message(), "Swapped with player 2: Accelerate")
+	assert_eq(_message(), "Swapped with Player 2: Accelerate")
 	_expect_keys([KEY_A, KEY_UP, KEY_W, KEY_D, KEY_S, KEY_DOWN, KEY_LEFT, KEY_RIGHT])
 	_tap(KEY_ENTER)
 	_tap(KEY_UP)
@@ -230,11 +230,13 @@ func test_names_are_those_of_the_players_layout() -> void:
 	var default := ControlSettings.get_label
 	# A French keyboard, and a key without a name.
 	ControlSettings.get_label = func(key: Key) -> Key:
-		return {KEY_W: KEY_Z, KEY_A: KEY_Q, KEY_D: KEY_NONE}.get(key, key)
+		return {KEY_W: KEY_Z, KEY_A: KEY_Q, KEY_D: KEY_NONE,
+				KEY_KP_MULTIPLY: KEY_ASTERISK}.get(key, key)
 	await _open(StartScreen.PATH)
 	assert_eq(_start_keys(), ["Z Q S D", "Arrow keys"])
 	await _open(SCREEN)
 	assert_eq(_shown_keys().slice(0, 4), ["Z", "S", "Q", "D"])
+	assert_eq(ControlSettings.get_key_name(KEY_KP_MULTIPLY), "Kp Multiply")
 	ControlSettings.get_label = default
 
 

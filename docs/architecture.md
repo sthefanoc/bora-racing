@@ -74,7 +74,7 @@ func drive(car: Car) -> void:
 
 `drive()` writes `car.steer` (−1 to 1, right positive), `car.throttle` and `car.brake` (both 0 to 1). Assign a driver to the car's exported `driver` property. The car calls it first in `_physics_process`. Without a driver those fields are left alone, so tests can set them directly. `car.reset_to(t: Transform2D)` moves the car, clears its speed and calls `reset_physics_interpolation()`.
 
-The human driver reads Input Map actions through an exported `action_prefix`:
+The human driver reads Input Map actions through an exported `action_prefix`. These are the default keys, which players can [change](#keys):
 
 | Player | Prefix | `_accelerate` | `_brake` | `_left` | `_right` |
 | --- | --- | --- | --- | --- | --- |
@@ -83,13 +83,44 @@ The human driver reads Input Map actions through an exported `action_prefix`:
 
 **Who drives what** Each step has one place. A key belongs to an action in the Input Map, the actions belong to a player through their prefix, and `car.driver` says which driver a car obeys. Swap two cars' `driver`, or the prefixes, and the players have swapped cars, even during a race. `Car` knows nothing about players, and `HumanDriver` nothing about keys and controllers. In [versus](#versus) each car has its own `HumanDriver`, one with `p1` and one with `p2`. The number and color [on the car](#players) are set separately and only for show.
 
-Bind physical keycodes so keys keep their position on other layouts. [Controllers](#controllers) and rebinding (BR-050) change the events of these actions, not `HumanDriver`. When the window loses the focus, Godot releases all keys, so no car drives on by itself. Controllers keep working in the background, so a trigger that is still held keeps driving.
+Bind physical keycodes so keys keep their position on other layouts. [Controllers](#controllers) and [changed keys](#keys) change the events of these actions, not `HumanDriver`. When the window loses the focus, Godot releases all keys, so no car drives on by itself. Controllers keep working in the background, so a trigger that is still held keeps driving.
 
 Development actions are `dev_reset` (R) and `dev_overlay` (F3).
 
+### Keys
+
+`ControlSettings` in `drivers/control_settings.gd` holds what players can choose on the [controls screen](#controls-screen): the eight driving keys, and who gets a single controller. It has only static functions. `Controllers` calls `load_saved()` when the game starts.
+
+- The keys live in the Input Map. `change_key()` changes the key event of the action and leaves its controller events alone. `project.godot` has the defaults.
+- **No key is used twice.** If another action has the new key, of either player, that action gets the old key in return. Refusing it would make swapping two keys a detour over a third.
+- **Refused:** the keys the game needs (Escape, Enter on both sides, Space, R, F3), and Ctrl, Cmd and Caps Lock, which the system uses. Changing driving keys never changes the arrow keys, Enter and Escape in menus, so nobody can get stuck.
+- Keys are positions. Always show one with `get_key_name()`, which asks Godot for the label on the player's own keyboard layout. That is implemented for macOS, Windows and Linux, and checked only on Linux with a US layout.
+- Left and right Shift, or Alt, count as the same key.
+
+They are saved after each change in `controls.json`, with the numbers of Godot's `Key`:
+
+```json
+{
+	"keys": {
+		"p1_accelerate": 87,
+		"p1_brake": 83,
+		"p1_left": 65,
+		"p1_right": 68,
+		"p2_accelerate": 4194320,
+		"p2_brake": 4194322,
+		"p2_left": 4194319,
+		"p2_right": 4194321
+	},
+	"single_controller_player": 1,
+	"version": 1
+}
+```
+
+If anything in the file is missing, impossible, refused or used twice, the whole file counts as damaged. Then its [backup](#saving-files) is used, or the defaults. A file from a newer version is kept, so changes then last only until the game closes, and the screen says so.
+
 ### Controllers
 
-The first controller to connect belongs to player 1 and the second to player 2. The keys of both players always work too. So one controller is enough for the time trial, and for versus against someone on the arrow keys. Only synthetic input has been tested so far, no real controller.
+The first controller to connect belongs to player 1 and the second to player 2. The keys of both players always work too. If there is only one, the players choose on the [controls screen](#controls-screen) who gets it in versus. That is remembered and starts as player 1. In the time trial it is always player 1's. Only synthetic input has been tested so far, no real controller.
 
 | Control (Xbox names) | Action |
 | --- | --- |
@@ -100,14 +131,15 @@ The first controller to connect belongs to player 1 and the second to player 2. 
 
 **Who gets which** `Controllers` in `drivers/controllers.gd` is an autoload, because players keep their controllers when the scene changes. It writes the device number into the controller events of the `p1_` and `p2_` actions. The numbers in `project.godot` are only placeholders.
 
-- A controller that connects goes to the first player without one, whatever its number. So one that comes back returns to its player. If both are gone, the first to come back is player 1's.
-- The start screen closes gaps: if only player 2's controller is left, it becomes player 1's. During a race nobody's controller changes hands. A third controller only works in menus.
-- Rebinding has to keep the controller events in these actions. If it adds new ones, it has to set their device number too.
+- A controller that connects goes to the first player without one, whatever its number. So one that comes back returns to its player. If both are gone, the first to come back counts as a single one.
+- `deal(driving_players)` shares them out again. The start screen calls it when it opens and when a mode is chosen. It closes gaps and places a single controller. During a race nobody's controller changes hands. A third controller only works in menus.
+- Devices that Godot does not know as gamepads (`Input.is_joy_known()`) get no player. Some keyboards and other devices report themselves as joysticks.
+- A new controller event in these actions also needs its device number, which `Controllers` sets.
 - Use `Controllers.current`, not the autoload's name `ControllerHub`. Scripts started with `-s`, such as the smoke run, cannot compile code that uses that name.
 
 **Dead zone** The driving actions ignore the first 20% of a stick or trigger and spread the rest over 0 to 1. This also keeps a trigger that rests slightly pressed from braking, because any brake above 0 beats the throttle. Fully pushed equals the key, and a key and a stick together do not add up. A half-pushed stick can hold a gentler turn than a key can, but never a tighter one.
 
-**Unplugging** Losing the controller lets go of everything it held. If its player was driving with it and has not finished, the pause panel opens and says whose controller is gone. It stays open when the controller is back. Someone who last drove with the keys is not interrupted when an idle controller switches itself off.
+**Unplugging** Losing the controller lets go of everything it held. If its player was driving with it and has not finished, the pause panel opens and says whose controller is gone. It also points to Menu, because after switching between Bluetooth and USB a controller can come back as the other player's. It stays open when the controller is back. Someone who last drove with the keys is not interrupted when an idle controller switches itself off.
 
 ### Movement
 
@@ -322,24 +354,32 @@ The colors differ from each other, the road, the grass and the track edges for p
 
 ### Start screen
 
-`ui/start_screen.tscn` offers Time trial, Versus and Quit and shows the keys of both players. Time trial has the focus, so one press of Enter starts a race. It is a placeholder until the menu of M8.
+`ui/start_screen.tscn` offers Time trial, Versus, Controls and Quit and shows the keys of both players. Time trial has the focus, so one press of Enter starts a race. It is a placeholder until the menu of M8.
 
 - Choosing a mode opens its race scene. For another mode, add a button and the path of its scene.
 - Menu in the pause panel and in the results calls `StartScreen.open(tree)`, which unpauses the tree and replaces the race. Use it wherever something leads back. Nothing of the race is kept, and the mode is not remembered.
 - Quit is only on the start screen. Pause and results keep three and two buttons that way, the results have no room for another line, and nobody closes the game by accident during a race.
 - Escape does nothing on the start screen.
 - The Menu buttons and those of the start screen do not overlap, because the second click of a double click on Menu lands on the start screen. A test checks it, so mind it when moving a panel.
-- The names of the keys are plain text in `KEY_NAMES`. BR-050 has to replace them with the real bindings. "or controller" appears after them while the player has one.
+- The key list shows the current [keys](#keys). "or controller" appears after them while the player has one.
+
+### Controls screen
+
+`ui/controls_screen.tscn` changes the [keys](#keys) and who gets a single controller. Every change counts and is saved at once, so there is nothing to confirm.
+
+- Pressing a button makes it wait for the new key. Until then no key uses the menu. Escape, any controller button or a click cancels. A refused key is explained, and the button keeps waiting.
+- Back, Escape and B lead to the start screen.
+- Boost and fire (M6) need a row each here, and an entry in `ControlSettings.ACTIONS`.
 
 ### Menus
 
 Every connected controller works in menus. The D-pad and the left stick move the focus, and A presses the button. Start opens and closes the pause panel and B closes it. B does nothing on the start screen and in the results, so that nobody leaves by accident.
 
-A push of the stick moves the focus by one button. The next push counts only after the stick has come back most of the way. A stick that was already pushed when the menu opened has to come back first too. The panel turns each push into a `ui_up` or `ui_down` action, which the guard of the results screen stops like a key.
+A push of the stick, up, down, left or right, moves the focus by one button. The next push counts only after the stick has come back most of the way. A stick that was already pushed when the menu opened has to come back first too. The panel turns each push into a `ui_` action, such as `ui_down`, which the guard of the results screen stops like a key.
 
 The start screen, the results screen and the pause panel share their look through `ui/panel_theme.tres`, and the script `ui/menu_panel.gd` on their `Center/Panel`. Use both for a new menu.
 
-Player 2's arrow keys also move the focus. A key held since the race only sends repeats, and an open menu panel drops all repeats, so such a key neither moves the focus nor presses a button. Every new press works at once. Holding an arrow key in a menu therefore moves one button and not on through all of them. A new press right after Escape counts as meant for the menu, even if player 2 was still driving.
+The arrow keys, with which player 2 drives by default, also move the focus. A key held since the race only sends repeats, and an open menu panel drops all repeats, so such a key neither moves the focus nor presses a button. Every new press works at once. Holding an arrow key in a menu therefore moves one button and not on through all of them. A new press right after Escape counts as meant for the menu, even if player 2 was still driving.
 
 A key can also stay down while the scene changes. Escape, F3, R and Enter act only when they go down, so they do nothing in the next scene. Driving keys are different on purpose: one that is still down when the countdown ends drives the car, whether it went down on the start screen, before a restart or during the countdown.
 
