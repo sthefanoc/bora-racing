@@ -152,6 +152,19 @@ func test_holding_an_arrow_key_moves_the_focus_once() -> void:
 		assert_eq(_focused(), "Restart")
 
 
+func test_closed_menus_leave_key_repeats_alone() -> void:
+	await _add_race()
+	var listener := Control.new()
+	listener.focus_mode = Control.FOCUS_ALL
+	_race.add_child(listener)
+	listener.grab_focus()
+	var repeats: Array[bool] = []
+	listener.gui_input.connect(func(event: InputEvent) -> void: repeats.append(event.is_echo()))
+	_press(KEY_W)
+	_send_key(KEY_W, true, true)
+	assert_eq(repeats, [false, true] as Array[bool])
+
+
 func test_game_keys_do_nothing_while_paused() -> void:
 	await _add_race()
 	_press(KEY_W)

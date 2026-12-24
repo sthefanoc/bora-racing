@@ -7,10 +7,9 @@ extends CanvasLayer
 ## For this long after opening, the screen ignores new presses, because a player who
 ## is still driving cannot mean them.
 const GUARD_SECONDS := 0.5
-## Everything that presses a button or moves the focus on this screen.
-const MENU_ACTIONS: Array[StringName] = [
-	&"ui_accept", &"ui_up", &"ui_down", &"ui_focus_next", &"ui_focus_prev",
-]
+## Everything that presses a button or moves the focus on this screen. Shift+Tab also
+## counts as ui_focus_next here.
+const MENU_ACTIONS: Array[StringName] = [&"ui_accept", &"ui_up", &"ui_down", &"ui_focus_next"]
 const BEST_COLOR := Color(1, 0.8, 0.2)
 
 @export var race: Race
