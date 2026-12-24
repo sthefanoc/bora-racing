@@ -6,6 +6,8 @@ const RACE_SCENE := preload("res://race/race.tscn")
 const VERSUS_SCENE := preload("res://race/versus.tscn")
 ## The results screen ignores new presses for this many ticks after opening.
 const GUARD_TICKS := 32
+const NOT_A_GAMEPAD := 9
+const NOTE_HINT := "\nIf it is back but does not drive, choose Menu"
 
 var _race: Race
 var _connected: Array[int] = []
@@ -16,6 +18,8 @@ func before_each() -> void:
 	# A real controller on this computer must not take part.
 	for device: int in Input.get_connected_joypads():
 		Input.joy_connection_changed.emit(device, false)
+	# Godot does not know the synthetic ones.
+	Controllers.current.is_gamepad = func(device: int) -> bool: return device != NOT_A_GAMEPAD
 
 
 # Input, the assignment and the current scene are global, so they would leak.
@@ -25,6 +29,8 @@ func after_each() -> void:
 	for device: int in _connected.duplicate():
 		_center(device)
 		_unplug(device)
+	Controllers.current.is_gamepad = Input.is_joy_known
+	ControlSettings.set_single_controller_player(1)
 	# Also forgets that the players used a controller.
 	for key: Key in [KEY_W, KEY_UP]:
 		_send_key(key, true)
@@ -102,6 +108,56 @@ func test_the_only_controller_left_becomes_player_1s_on_the_start_screen() -> vo
 	_push(1, JOY_AXIS_TRIGGER_RIGHT, 0.9)
 	assert_gt(Input.get_action_strength(&"p1_accelerate"), 0.0)
 	assert_eq(Input.get_action_strength(&"p2_accelerate"), 0.0)
+
+
+func test_a_device_that_is_no_gamepad_belongs_to_nobody() -> void:
+	await _open_start_screen()
+	_plug_in(NOT_A_GAMEPAD)
+	assert_eq(_shown_controls(), ["W A S D", "Arrow keys"])
+	_plug_in(0)
+	assert_eq(_shown_controls(), ["W A S D or controller", "Arrow keys"])
+	_unplug(NOT_A_GAMEPAD)
+	assert_eq(_shown_controls(), ["W A S D or controller", "Arrow keys"])
+	assert_eq(Controllers.current.is_gamepad.call(NOT_A_GAMEPAD), false)
+
+
+func test_player_2_can_have_the_only_controller() -> void:
+	_plug_in(0)
+	ControlSettings.set_single_controller_player(2)
+	await _open_start_screen()
+	assert_eq(_shown_controls(), ["W A S D", "Arrow keys or controller"])
+	_tap_button(0, JOY_BUTTON_DPAD_DOWN)
+	_tap_button(0, JOY_BUTTON_A)
+	await _expect_race()
+	_push(0, JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	_send_key(KEY_S, true)
+	assert_eq(_all_commands(), [[0.0, 0.0, 1.0], [0.0, 1.0, 0.0]])
+	_unplug(0)
+	assert_eq(_note(), "Player 2's controller disconnected" + NOTE_HINT)
+	_plug_in(3)
+	assert_eq(_note(), "", "it is player 2's again")
+	_plug_in(0)
+	_push(0, JOY_AXIS_LEFT_X, 1.0)
+	_push(3, JOY_AXIS_LEFT_X, -1.0)
+	assert_eq(_all_commands(), [[1.0, 0.0, 1.0], [-1.0, 0.0, 0.0]], "a second one is player 1's")
+
+
+# Whatever the players chose for versus. Otherwise it would drive nothing.
+func test_the_only_controller_drives_the_time_trial() -> void:
+	ControlSettings.set_single_controller_player(2)
+	_plug_in(0)
+	await _open_start_screen()
+	_tap_button(0, JOY_BUTTON_A)
+	await _expect_race()
+	assert_eq(_race.scene_file_path, StartScreen.TIME_TRIAL_PATH)
+	_unplug(0)
+	assert_eq(_note(), "Player 1's controller disconnected" + NOTE_HINT, "A counted as using it")
+	_plug_in(2)
+	assert_eq(_note(), "")
+	_push(2, JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	assert_eq(_all_commands(), [[0.0, 1.0, 0.0]])
+	await _open_start_screen()
+	assert_eq(_shown_controls(), ["W A S D", "Arrow keys or controller"])
 
 
 func test_the_start_screen_keeps_the_order_of_the_players() -> void:
@@ -217,7 +273,7 @@ func test_full_tilt_drives_exactly_like_the_keys() -> void:
 func test_the_stick_moves_the_focus_one_step_per_push() -> void:
 	_plug_in(0)
 	await _open_start_screen()
-	for expected: String in ["Versus", "Quit", "TimeTrial"]:
+	for expected: String in ["Versus", "Controls", "Quit", "TimeTrial"]:
 		# Trembling around the limit is still one push.
 		for value: float in [0.3, 0.5, 0.7, 0.55, 0.62, 1.0, 0.58, 0.61, 0.45, 0.65]:
 			await get_tree().process_frame
@@ -226,6 +282,17 @@ func test_the_stick_moves_the_focus_one_step_per_push() -> void:
 		_push(0, JOY_AXIS_LEFT_Y, 0.1)
 	_push(0, JOY_AXIS_LEFT_Y, -1.0)
 	assert_eq(_focused(), "Quit", "up")
+	_push(0, JOY_AXIS_LEFT_Y, 0.0)
+	_push(0, JOY_AXIS_LEFT_X, -0.59)
+	assert_eq(_focused(), "Quit", "not far enough")
+	_push(0, JOY_AXIS_LEFT_X, -0.8)
+	assert_eq(_focused(), "Controls", "left")
+	_push(0, JOY_AXIS_LEFT_Y, -0.9)
+	assert_eq(_focused(), "Controls", "still the same push")
+	_push(0, JOY_AXIS_LEFT_X, 0.0)
+	_push(0, JOY_AXIS_LEFT_Y, 0.0)
+	_push(0, JOY_AXIS_LEFT_X, 0.8)
+	assert_eq(_focused(), "Quit", "right")
 
 
 func test_any_controller_moves_the_focus_with_the_d_pad() -> void:
@@ -335,6 +402,24 @@ func test_controls_held_through_a_scene_change_do_nothing() -> void:
 	assert_eq(_focused(), "TimeTrial")
 
 
+func test_a_stick_held_while_pausing_does_not_move_the_focus() -> void:
+	_plug_in(0)
+	await _open(RACE_SCENE)
+	for axis: JoyAxis in [JOY_AXIS_LEFT_Y, JOY_AXIS_LEFT_X]:
+		for value: float in [0.8, -0.8]:
+			_push(0, axis, value)
+			_tap_button(0, JOY_BUTTON_START)
+			for tick: int in 4:
+				await get_tree().process_frame
+				_push(0, axis, value * [1.0, 0.6, 0.9, 1.2][tick])
+				assert_eq(_focused(), "Resume", "axis %d at %.1f" % [axis, value])
+			_push(0, axis, 0.0)
+			_push(0, JOY_AXIS_LEFT_Y, 0.8)
+			assert_eq(_focused(), "Restart", "a new push works")
+			_push(0, JOY_AXIS_LEFT_Y, 0.0)
+			_tap_button(0, JOY_BUTTON_START)
+
+
 func test_a_stick_pushed_during_the_pause_does_not_move_the_results() -> void:
 	_plug_in(0)
 	await _open(RACE_SCENE)
@@ -361,7 +446,7 @@ func test_unplugging_pauses_says_why_and_lets_go() -> void:
 		await _run_ticks(5)
 		_unplug(0)
 		assert_true(get_tree().paused)
-		assert_eq(_note(), "Player 1's controller disconnected")
+		assert_eq(_note(), "Player 1's controller disconnected" + NOTE_HINT)
 		assert_eq(_focused(), "Resume")
 		_plug_in(1)
 		assert_true(get_tree().paused, "the player resumes")
@@ -391,10 +476,11 @@ func test_both_players_lose_their_controllers() -> void:
 		_plug_in(device)
 		_push(device, JOY_AXIS_TRIGGER_RIGHT, 1.0)
 	_unplug(1)
-	assert_eq(_note(), "Player 2's controller disconnected")
+	assert_eq(_note(), "Player 2's controller disconnected" + NOTE_HINT)
 	_tap_key(KEY_DOWN)
 	_unplug(0)
-	assert_eq(_note(), "Player 2's controller disconnected\nPlayer 1's controller disconnected")
+	assert_eq(_note(), "Player 2's controller disconnected\nPlayer 1's controller disconnected"
+			+ NOTE_HINT)
 	assert_eq(_focused(), "Restart", "an open panel keeps the focus")
 	# They can go on with the keys, and the next pause is an ordinary one.
 	_tap_key(KEY_ESCAPE)

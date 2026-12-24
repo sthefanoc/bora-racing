@@ -17,12 +17,13 @@ const MAX_CONTROLLERS := 16
 var _pushed: Dictionary[int, bool] = {}
 
 
-# Whenever the panel may have missed what the sticks did.
+# Whenever the panel may have missed what the sticks did. A scene that opens also counts
+# as becoming visible.
 func _notification(what: int) -> void:
-	if what in [NOTIFICATION_READY, NOTIFICATION_VISIBILITY_CHANGED, NOTIFICATION_UNPAUSED]:
+	if what in [NOTIFICATION_VISIBILITY_CHANGED, NOTIFICATION_UNPAUSED]:
 		_pushed.clear()
 		for device: int in MAX_CONTROLLERS:
-			if absf(Input.get_joy_axis(device, JOY_AXIS_LEFT_Y)) > LET_GO:
+			if _get_tilt(_get_stick(device)) > LET_GO:
 				_pushed[device] = true
 
 
@@ -33,20 +34,33 @@ func _input(event: InputEvent) -> void:
 		return
 	var motion := event as InputEventJoypadMotion
 	if motion != null:
-		if motion.axis == JOY_AXIS_LEFT_Y:
-			_follow_stick(motion.device, motion.axis_value)
+		_follow_stick(motion.device)
 		get_viewport().set_input_as_handled()
 	elif event.is_echo():
 		get_viewport().set_input_as_handled()
 
 
-func _follow_stick(device: int, value: float) -> void:
-	if absf(value) <= LET_GO:
+func _follow_stick(device: int) -> void:
+	var stick := _get_stick(device)
+	if _get_tilt(stick) <= LET_GO:
 		_pushed.erase(device)
-	elif absf(value) >= PUSH and not _pushed.has(device):
+	elif _get_tilt(stick) >= PUSH and not _pushed.has(device):
 		_pushed[device] = true
 		# Goes the same way as a key press, so the guard of the results can stop it.
 		var step := InputEventAction.new()
-		step.action = &"ui_down" if value > 0.0 else &"ui_up"
+		if absf(stick.x) > absf(stick.y):
+			step.action = &"ui_right" if stick.x > 0.0 else &"ui_left"
+		else:
+			step.action = &"ui_down" if stick.y > 0.0 else &"ui_up"
 		step.pressed = true
 		get_viewport().push_input(step)
+
+
+# Godot updates these values before it sends the event.
+func _get_stick(device: int) -> Vector2:
+	return Vector2(Input.get_joy_axis(device, JOY_AXIS_LEFT_X),
+			Input.get_joy_axis(device, JOY_AXIS_LEFT_Y))
+
+
+func _get_tilt(stick: Vector2) -> float:
+	return maxf(absf(stick.x), absf(stick.y))

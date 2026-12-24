@@ -50,12 +50,13 @@ M3 tasks merged to `staging`:
 - BR-042 + BR-043 · Second car, player colors and numbers ([#96](https://github.com/sthefanoc/bora-racing/pull/96)), cars painted in those colors ([#98](https://github.com/sthefanoc/bora-racing/pull/98))
 - BR-044 · Collisions between cars ([#95](https://github.com/sthefanoc/bora-racing/pull/95))
 - BR-045 · Start screen to choose between time trial and versus ([#97](https://github.com/sthefanoc/bora-racing/pull/97))
-- BR-049 · Controllers ([#100](https://github.com/sthefanoc/bora-racing/pull/100)), not yet tested with a real one. [#88](https://github.com/sthefanoc/bora-racing/issues/88) stays open until BR-050 lets player 2 use a single controller
+- BR-049 · Controllers ([#100](https://github.com/sthefanoc/bora-racing/pull/100)), not yet tested with a real one
+- BR-046 + BR-047 · Laps and standings of both players ([#101](https://github.com/sthefanoc/bora-racing/pull/101))
+- BR-050 · Players choose their keys, and who gets a single controller ([#102](https://github.com/sthefanoc/bora-racing/pull/102)). Not yet tried on a Mac
 
 ## Active tasks
 
-- BR-046 + BR-047 · Laps and standings of both players ([#85](https://github.com/sthefanoc/bora-racing/issues/85), [#86](https://github.com/sthefanoc/bora-racing/issues/86))
-- BR-050 · Change the driving keys, and choose who uses a single controller ([#89](https://github.com/sthefanoc/bora-racing/issues/89))
+- BR-048 · Versus results and rematches ([#87](https://github.com/sthefanoc/bora-racing/issues/87)). It has to show a player who ran out of time
 
 ## Blockers
 
@@ -78,9 +79,9 @@ The second playtest, on 2026-12-24, led to no changes. The owner found the count
 
 ## Next recommended tasks
 
-1. BR-048 · Versus results and rematches ([#87](https://github.com/sthefanoc/bora-racing/issues/87)), once BR-046 and BR-047 are merged. It has to show a player who ran out of time.
-2. In the next playtest, ask the owner whether 30 seconds is the right time to wait for the second player.
-3. Try the game with a real controller, following the [controller test](playtests/README.md#5-controller-test).
+1. In the next playtest, ask the owner whether 30 seconds is the right time to wait for the second player.
+2. Try the game with a real controller, following the [controller test](playtests/README.md#5-controller-test).
+3. On a Mac, try step 9 of the [playtest instructions](playtests/README.md#3-what-to-try): are the key names right, and are new keys kept after a relaunch?
 
 Still open from BR-023 ([#24](https://github.com/sthefanoc/bora-racing/issues/24)): someone new to Godot follows the [playtest instructions](playtests/README.md) from start to finish. The owner's playtest used a short version of them.
 
