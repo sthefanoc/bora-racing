@@ -1,7 +1,7 @@
 extends GutTest
 ## Drives cars in the race scene to check that it counts driven laps and nothing
-## else. Cars pass through one another, so several share the track and each test
-## takes only as long as its slowest car.
+## else. Several cars share the track, so each test takes only as long as its slowest
+## car. They bump into each other where they meet, which must not cost a lap.
 
 const RACE_SCENE := preload("res://race/race.tscn")
 const LapTest := preload("res://tests/test_laps.gd")
@@ -191,6 +191,8 @@ func test_both_start_markers_are_equally_fast() -> void:
 		autopilot.line = _line
 		autopilot.brakes_for_hairpin = true
 		car.driver = autopilot
+		# Both take the same line, and must not hold each other up.
+		car.remove_from_group(&"cars")
 	var first_laps: Dictionary[Car, float] = {}
 	_race.lap_completed.connect(func(car: Car, laps: int, time: float) -> void:
 		if laps == 1:
