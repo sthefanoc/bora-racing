@@ -49,10 +49,13 @@ M3 tasks merged to `staging`:
 - BR-040 + BR-041 · Input per player and keys for player 2 ([#94](https://github.com/sthefanoc/bora-racing/pull/94))
 - BR-042 + BR-043 · Second car, player colors and numbers ([#96](https://github.com/sthefanoc/bora-racing/pull/96)), cars painted in those colors ([#98](https://github.com/sthefanoc/bora-racing/pull/98))
 - BR-044 · Collisions between cars ([#95](https://github.com/sthefanoc/bora-racing/pull/95))
+- BR-045 · Start screen to choose between time trial and versus ([#97](https://github.com/sthefanoc/bora-racing/pull/97))
+- BR-049 · Controllers ([#100](https://github.com/sthefanoc/bora-racing/pull/100)), not yet tested with a real one. [#88](https://github.com/sthefanoc/bora-racing/issues/88) stays open until BR-050 lets player 2 use a single controller
 
 ## Active tasks
 
-- BR-045 · Start screen to choose between time trial and versus ([#84](https://github.com/sthefanoc/bora-racing/issues/84))
+- BR-046 + BR-047 · Laps and standings of both players ([#85](https://github.com/sthefanoc/bora-racing/issues/85), [#86](https://github.com/sthefanoc/bora-racing/issues/86))
+- BR-050 · Change the driving keys, and choose who uses a single controller ([#89](https://github.com/sthefanoc/bora-racing/issues/89))
 
 ## Blockers
 
@@ -75,8 +78,9 @@ The second playtest, on 2026-12-24, led to no changes. The owner found the count
 
 ## Next recommended tasks
 
-1. BR-046 + BR-047 · Laps and standings of both players ([#85](https://github.com/sthefanoc/bora-racing/issues/85), [#86](https://github.com/sthefanoc/bora-racing/issues/86)), once BR-045 is merged.
-2. BR-048 · Versus results and rematches ([#87](https://github.com/sthefanoc/bora-racing/issues/87)).
+1. BR-048 · Versus results and rematches ([#87](https://github.com/sthefanoc/bora-racing/issues/87)), once BR-046 and BR-047 are merged. It has to show a player who ran out of time.
+2. In the next playtest, ask the owner whether 30 seconds is the right time to wait for the second player.
+3. Try the game with a real controller, following the [controller test](playtests/README.md#5-controller-test).
 
 Still open from BR-023 ([#24](https://github.com/sthefanoc/bora-racing/issues/24)): someone new to Godot follows the [playtest instructions](playtests/README.md) from start to finish. The owner's playtest used a short version of them.
 
