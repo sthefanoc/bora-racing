@@ -1,6 +1,7 @@
 class_name PlayerMarker extends Node2D
-## Shows whose car this is: an outline in the player's color and, above the car, a
-## tag with the player's number. Without a [Player] there is neither.
+## Shows whose car this is: paints the car in the player's color with a thin dark
+## outline, and shows a tag with the player's number above it. Without a [Player] the
+## car keeps its own color and has neither.
 ##
 ## The scene sets top_level, so the tag does not turn with the car. It moves in the
 ## physics step like the car, and Godot interpolates both the same way.
@@ -9,6 +10,10 @@ class_name PlayerMarker extends Node2D
 const RADIUS := 8.0
 ## Space between the car's outline and the tag, in px.
 const GAP := 1.0
+## Keeps two cars apart where they overlap, and a car apart from the grass.
+const OUTLINE_COLOR := Color(0.05, 0.06, 0.08)
+## In px. Half of it lies under the car.
+const OUTLINE_WIDTH := 3.0
 
 ## Whose number and color to show. Null shows nothing. Set it before the car enters
 ## the scene tree, and read it with [method Player.of].
@@ -27,7 +32,11 @@ func _ready() -> void:
 	outline.visible = visible
 	set_physics_process(visible)
 	if visible:
-		outline.default_color = player.color
+		(car.get_node(^"Body") as Polygon2D).color = player.color
+		outline.default_color = OUTLINE_COLOR
+		outline.width = OUTLINE_WIDTH
+		# Colors the circle below, but not the number, which is a child.
+		self_modulate = player.color
 		_number.text = str(player.number)
 		_follow()
 
@@ -48,13 +57,12 @@ func _notification(what: int) -> void:
 
 
 func _draw() -> void:
-	draw_circle(Vector2.ZERO, RADIUS, player.color, true, -1.0, true)
+	draw_circle(Vector2.ZERO, RADIUS, Color.WHITE, true, -1.0, true)
 
 
 # Keeps the tag as close to the car as its direction allows, to hide little road.
 func _follow() -> void:
 	var angle := car.global_rotation
 	var half_height := (absf(sin(angle)) * _car_size.x + absf(cos(angle)) * _car_size.y) / 2.0
-	# Half of the line lies under the car.
-	var distance := half_height + outline.width / 2.0 + GAP + RADIUS
+	var distance := half_height + OUTLINE_WIDTH / 2.0 + GAP + RADIUS
 	global_position = car.global_position + Vector2.UP * distance

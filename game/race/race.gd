@@ -133,7 +133,9 @@ func _end_race_if_all_finished() -> void:
 	for result: CarResult in _results.values():
 		race_time = maxf(race_time, result.total_time)
 	# Here and not in end_race(), which can also stop a race early.
-	if TimeTrial.follows_rules(_results.values()):
+	# A car that was parked for want of a start marker has no result, but counts.
+	if _cars.get_child_count() == TimeTrial.CAR_COUNT \
+			and TimeTrial.follows_rules(_results.values()):
 		best_time_attempt = BestTimes.record(_track.id, race_time)
 	end_race()
 

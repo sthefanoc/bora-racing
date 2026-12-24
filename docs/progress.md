@@ -47,7 +47,7 @@ M2 tasks merged to `staging`:
 M3 tasks merged to `staging`:
 
 - BR-040 + BR-041 · Input per player and keys for player 2 ([#94](https://github.com/sthefanoc/bora-racing/pull/94))
-- BR-042 + BR-043 · Second car, player colors and numbers ([#96](https://github.com/sthefanoc/bora-racing/pull/96))
+- BR-042 + BR-043 · Second car, player colors and numbers ([#96](https://github.com/sthefanoc/bora-racing/pull/96)), cars painted in those colors ([#98](https://github.com/sthefanoc/bora-racing/pull/98))
 - BR-044 · Collisions between cars ([#95](https://github.com/sthefanoc/bora-racing/pull/95))
 
 ## Active tasks

@@ -18,7 +18,7 @@ Each course has a painted charging strip on the longer route around one bend. Cr
 | Turn | A / D | Left / Right |
 | Boost / fire | Q / E | Comma / Period |
 
-Escape pauses everyone. Offer resume, restart and the way back to the menu, where the game can be closed. Show a colored outline and a numbered marker above each car. Keep the whole course visible even when players are on opposite sides.
+Escape pauses everyone. Offer resume, restart and the way back to the menu, where the game can be closed. Paint each car in its player's color and show a numbered marker above it. Keep the whole course visible even when players are on opposite sides.
 
 ## Progression
 
