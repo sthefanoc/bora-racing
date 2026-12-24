@@ -1,14 +1,14 @@
 # Progress
 
-Snapshot from 2026-12-24. GitHub has live status: [milestones](https://github.com/sthefanoc/bora-racing/milestones), [issues](https://github.com/sthefanoc/bora-racing/issues), [pull requests](https://github.com/sthefanoc/bora-racing/pulls). Update this page at meaningful handoffs. Task BR-NNN is issue NNN + 1 for BR-001 to BR-024, so BR-010 is #11. The M2 tasks, BR-025 to BR-039, are issues #51 to #65, which is NNN + 26. The M3 tasks, BR-040 to BR-051, are #79 to #90, which is NNN + 39. BR-052 onward has no issues yet; they are created as each milestone approaches.
+Snapshot from 2026-12-24. GitHub has live status: [milestones](https://github.com/sthefanoc/bora-racing/milestones), [issues](https://github.com/sthefanoc/bora-racing/issues), [pull requests](https://github.com/sthefanoc/bora-racing/pulls). Update this page at meaningful handoffs. Task BR-NNN is issue NNN + 1 for BR-001 to BR-024, so BR-010 is #11. The M2 tasks, BR-025 to BR-039, are issues #51 to #65, which is NNN + 26. The M3 tasks, BR-040 to BR-051, are #79 to #90, which is NNN + 39. The follow-up on speed loss when cars collide is #92. BR-052 onward has no issues yet; they are created as each milestone approaches.
 
 ## Current milestone
 
-[M3 · Local multiplayer](https://github.com/sthefanoc/bora-racing/milestone/4): two people race and rematch on one screen. It follows the promotion of M2 to `production`.
+[M3 · Local multiplayer](https://github.com/sthefanoc/bora-racing/milestone/4): two people race and rematch on one screen. It is built on `staging`, one group of tasks at a time.
 
 ## Completed milestones
 
-[M2 · Race system](https://github.com/sthefanoc/bora-racing/milestone/3) is complete: BR-025 to BR-039. The game is a three-lap time trial with a countdown, laps that cannot be faked, a clock, pause and restart, results and a best time that survives closing the game. The owner played it on a Mac in the [second recorded playtest](playtests/2026-12-24-time-trial.md). It reaches `production` with one promotion pull request, which the owner approves.
+[M2 · Race system](https://github.com/sthefanoc/bora-racing/milestone/3) is complete: BR-025 to BR-039. The game is a three-lap time trial with a countdown, laps that cannot be faked, a clock, pause and restart, results and a best time that survives closing the game. The owner played it on a Mac in the [second recorded playtest](playtests/2026-12-24-time-trial.md). Its promotion to `production`, [#93](https://github.com/sthefanoc/bora-racing/pull/93), was merged on 2026-12-24 (`0bab2ca`).
 
 [M1 · Driving prototype](https://github.com/sthefanoc/bora-racing/milestone/2) is complete: BR-010 to BR-024. The car can be driven around the oval with W/A/S/D. It steers with limited grip, loses speed against walls and returns to the start with R. F3 shows live driving values. The owner approved the handling on 2026-12-23 in the [first recorded playtest](playtests/2026-12-23-driving.md), and an automated lap test protects it. Its promotion to `production`, [#69](https://github.com/sthefanoc/bora-racing/pull/69), was merged on 2026-12-23 (`4d55700`).
 
@@ -44,9 +44,14 @@ M2 tasks merged to `staging`:
 - BR-037 + BR-038 · Time trial rules and saved best times ([#77](https://github.com/sthefanoc/bora-racing/pull/77))
 - BR-039 · Tests of the whole race loop ([#78](https://github.com/sthefanoc/bora-racing/pull/78)) and the owner's playtest ([#91](https://github.com/sthefanoc/bora-racing/pull/91))
 
+M3 tasks merged to `staging`:
+
+- BR-040 + BR-041 · Input per player and keys for player 2 ([#94](https://github.com/sthefanoc/bora-racing/pull/94))
+
 ## Active tasks
 
-None. M3 has not started.
+- BR-042 + BR-043 · Second car, player colors and numbers ([#81](https://github.com/sthefanoc/bora-racing/issues/81), [#82](https://github.com/sthefanoc/bora-racing/issues/82)). Versus is a scene of its own, which the [playtest instructions](playtests/README.md#3-what-to-try) explain how to start
+- BR-044 · Collisions between cars ([#83](https://github.com/sthefanoc/bora-racing/issues/83))
 
 ## Blockers
 
@@ -69,8 +74,8 @@ The second playtest, on 2026-12-24, led to no changes. The owner found the count
 
 ## Next recommended tasks
 
-1. The promotion of M2 to `production`. If you read this on `production`, it is done.
-2. M3, starting with BR-040 ([#79](https://github.com/sthefanoc/bora-racing/issues/79)).
+1. BR-045 · Choose between time trial and versus ([#84](https://github.com/sthefanoc/bora-racing/issues/84)), once BR-042 is merged.
+2. BR-046 + BR-047 · Laps and standings of both players ([#85](https://github.com/sthefanoc/bora-racing/issues/85), [#86](https://github.com/sthefanoc/bora-racing/issues/86)).
 
 Still open from BR-023 ([#24](https://github.com/sthefanoc/bora-racing/issues/24)): someone new to Godot follows the [playtest instructions](playtests/README.md) from start to finish. The owner's playtest used a short version of them.
 
@@ -83,3 +88,4 @@ The [roadmap](roadmap.md#m3--local-multiplayer) lists every M3 task.
 - [0001 · Branch and merge workflow](decisions/0001-branch-and-merge-workflow.md)
 - [0002 · Vendored GUT behind a check script](decisions/0002-vendored-gut-and-check-script.md)
 - [0003 · Grip-limited steering and wall response](decisions/0003-grip-and-wall-response.md), approved by the owner on 2026-12-23
+- [0004 · Collisions between cars](decisions/0004-collisions-between-cars.md), waiting for the owner's drive

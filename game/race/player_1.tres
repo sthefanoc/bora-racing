@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="Player" format=3 uid="uid://dhgg14shtb704"]
+
+[ext_resource type="Script" uid="uid://d2vv7vc80px3w" path="res://race/player.gd" id="1_player"]
+
+[resource]
+script = ExtResource("1_player")
+number = 1
+color = Color(1, 0.55, 0.1, 1)

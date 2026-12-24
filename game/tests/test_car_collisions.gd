@@ -467,33 +467,83 @@ func test_reset_onto_another_car_moves_them_apart() -> void:
 
 
 func test_a_pushed_car_crosses_a_gate_like_a_driven_one() -> void:
+	for ticks: int in [30, 60, 120]:
+		Engine.physics_ticks_per_second = ticks
+		for swapped: bool in [false, true]:
+			await _push_across_gate(swapped)
+
+
+func _push_across_gate(swapped: bool) -> void:
+	# Pushed across by its tail, its side and its nose. The last car drives away
+	# from the gate at first, so it goes across backward and comes back.
+	for degrees: float in [0.0, 90.0, 180.0]:
+		for speed: float in [0.0, 60.0]:
+			var gate: Gate = add_child_autofree(Gate.new())
+			var crossed: Array[Car] = []
+			gate.crossed.connect(func(car: Car, _seconds_ago: float) -> void: crossed.append(car))
+			var pushed := _add_car(Setup.new(Vector2(-20, 0), degrees, speed))
+			var pusher := _add_car(Setup.new(Vector2(-80, 0), 0, 360))
+			for car: Car in ([pusher, pushed] if swapped else [pushed, pusher]):
+				add_child(car)
+			gate.watch(pushed)
+			gate.watch(pusher)
+			var label := "%d°, %d px/s, %d ticks" % [
+				roundi(degrees), roundi(speed), Engine.physics_ticks_per_second,
+			]
+			var forward := 0
+			var from := pushed.position
+			for tick: int in roundi(1.5 * Engine.physics_ticks_per_second):
+				await get_tree().physics_frame
+				if from.x < 0.0 and pushed.position.x >= 0.0:
+					forward += 1
+				from = pushed.position
+			assert_gt(forward, 0, "gets across, " + label)
+			assert_eq(crossed.count(pushed), forward, "crossings, " + label)
+			gate.free()
+			pushed.free()
+			pusher.free()
+
+
+func test_a_fast_pushed_car_crosses_a_gate_at_any_tick_rate() -> void:
+	for ticks: int in [30, 60, 120]:
+		Engine.physics_ticks_per_second = ticks
+		var gate: Gate = add_child_autofree(Gate.new())
+		var crossed: Array[Car] = []
+		gate.crossed.connect(func(car: Car, _seconds_ago: float) -> void: crossed.append(car))
+		var pushed := _add_car(Setup.new(Vector2(-20, 0), 0, 300))
+		# Touches it before the line. Only at this speed is a tick's move at 120 ticks
+		# long enough for the gate to doubt it.
+		var pusher := _add_car(Setup.new(Vector2(-48.5, 0), 0, 360))
+		add_child(pushed)
+		add_child(pusher)
+		gate.watch(pushed)
+		gate.watch(pusher)
+		await _run(0.3)
+		assert_gt(pushed.speed, 301.0, "was pushed, %d ticks" % ticks)
+		assert_eq(crossed, [pushed, pusher] as Array[Car], "%d ticks" % ticks)
+		gate.free()
+		pushed.free()
+		pusher.free()
+
+
+func test_the_player_tag_stays_on_a_pushed_car() -> void:
 	for swapped: bool in [false, true]:
-		# Pushed across by its tail, its side and its nose. The last car drives away
-		# from the gate at first, so it goes across backward and comes back.
-		for degrees: float in [0.0, 90.0, 180.0]:
-			for speed: float in [0.0, 60.0]:
-				var gate: Gate = add_child_autofree(Gate.new())
-				var crossed: Array[Car] = []
-				gate.crossed.connect(func(car: Car, _seconds_ago: float) -> void: crossed.append(car))
-				var pushed := _add_car(Setup.new(Vector2(-20, 0), degrees, speed))
-				var pusher := _add_car(Setup.new(Vector2(-80, 0), 0, 360))
-				for car: Car in ([pusher, pushed] if swapped else [pushed, pusher]):
-					add_child(car)
-				gate.watch(pushed)
-				gate.watch(pusher)
-				var label := "%d°, %d px/s" % [roundi(degrees), roundi(speed)]
-				var forward := 0
-				var from := pushed.position
-				for tick: int in 90:
-					await get_tree().physics_frame
-					if from.x < 0.0 and pushed.position.x >= 0.0:
-						forward += 1
-					from = pushed.position
-				assert_gt(forward, 0, "gets across, " + label)
-				assert_eq(crossed.count(pushed), forward, "crossings, " + label)
-				gate.free()
-				pushed.free()
-				pusher.free()
+		var pushed := _add_car(Setup.new(Vector2(-20, 0), 0, 0))
+		var pusher := _add_car(Setup.new(Vector2(-60, 0), 0, 360))
+		var tag: PlayerMarker = pushed.get_node(^"PlayerMarker")
+		tag.player = preload("res://race/player_1.tres")
+		# Before the Bumper, so only its priority can make it wait for the push.
+		pushed.move_child(tag, 0)
+		for car: Car in ([pusher, pushed] if swapped else [pushed, pusher]):
+			add_child(car)
+		var farthest := 0.0
+		for tick: int in 30:
+			await get_tree().physics_frame
+			farthest = maxf(farthest, absf(tag.global_position.x - pushed.global_position.x))
+		assert_gt(pushed.position.x, 0.0, "pushed")
+		assert_lt(farthest, 0.001, "tag beside the car, in px")
+		pushed.free()
+		pusher.free()
 
 
 func test_a_car_pushed_backward_across_a_gate_does_not_count() -> void:

@@ -1,7 +1,7 @@
 extends GutTest
 ## Drives cars in the race scene to check that it counts driven laps and nothing
-## else. Cars pass through one another, so several share the track and each test
-## takes only as long as its slowest car.
+## else. Several cars share the track, so each test takes only as long as its slowest
+## car. They bump into each other where they meet, which must not cost a lap.
 
 const RACE_SCENE := preload("res://race/race.tscn")
 const LapTest := preload("res://tests/test_laps.gd")
