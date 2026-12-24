@@ -56,7 +56,7 @@ M3 tasks merged to `staging`:
 
 ## Active tasks
 
-- BR-048 · Versus results and rematches ([#87](https://github.com/sthefanoc/bora-racing/issues/87)). It has to show a player who ran out of time
+- BR-048 · Versus results and rematches ([#87](https://github.com/sthefanoc/bora-racing/issues/87))
 
 ## Blockers
 
@@ -79,9 +79,9 @@ The second playtest, on 2026-12-24, led to no changes. The owner found the count
 
 ## Next recommended tasks
 
-1. In the next playtest, ask the owner whether 30 seconds is the right time to wait for the second player.
-2. Try the game with a real controller, following the [controller test](playtests/README.md#5-controller-test).
-3. On a Mac, try step 9 of the [playtest instructions](playtests/README.md#3-what-to-try): are the key names right, and are new keys kept after a relaunch?
+1. BR-051 · Playtest with two people ([#90](https://github.com/sthefanoc/bora-racing/issues/90)). The automated versus race it asks for comes with BR-048. Ask whether 30 seconds is the right time to wait for the second player.
+2. Try a real controller with the [controller test](playtests/README.md#5-controller-test), and step 9 of the [playtest instructions](playtests/README.md#3-what-to-try) on a Mac: are the key names right, and are new keys kept after a relaunch?
+3. Collisions that cost speed depending on where a car was hit ([#92](https://github.com/sthefanoc/bora-racing/issues/92)).
 
 Still open from BR-023 ([#24](https://github.com/sthefanoc/bora-racing/issues/24)): someone new to Godot follows the [playtest instructions](playtests/README.md) from start to finish. The owner's playtest used a short version of them.
 

@@ -387,6 +387,47 @@ func test_presses_right_after_the_finish_do_nothing() -> void:
 	await _expect_race()
 
 
+# Both players still drive when the results open, and then either may answer.
+func test_two_controllers_in_the_versus_results() -> void:
+	for answering: int in 2:
+		_plug_in(0)
+		_plug_in(1)
+		await _open(VERSUS_SCENE)
+		for device: int in 2:
+			_push(device, JOY_AXIS_TRIGGER_RIGHT, 1.0)
+			_push(device, JOY_AXIS_LEFT_Y, 0.9)
+			_button(device, JOY_BUTTON_A, true)
+		await _run_ticks(1)
+		for car: Car in _race.get_cars():
+			_report_laps(car)
+		await _run_ticks(1)
+		for tick: int in GUARD_TICKS:
+			await get_tree().process_frame
+			for device: int in 2:
+				_push(device, JOY_AXIS_LEFT_Y, 0.8 if tick % 2 == 0 else 1.0)
+			assert_eq(_focused(), "RaceAgain", "tick %d" % tick)
+			await _run_ticks(1)
+		for device: int in 2:
+			_button(device, JOY_BUTTON_A, false)
+			_push(device, JOY_AXIS_LEFT_Y, 0.0)
+		await _run_ticks(3)
+		assert_eq(get_tree().current_scene, _race, "A let go")
+
+		_push(answering, JOY_AXIS_LEFT_Y, 1.0)
+		assert_eq(_focused(), "Menu", "stick")
+		_tap_button(answering, JOY_BUTTON_DPAD_UP)
+		assert_eq(_focused(), "RaceAgain", "d-pad")
+		# The triggers are still down.
+		_tap_button(answering, JOY_BUTTON_A)
+		await _expect_race()
+		if _race == null:
+			return
+		assert_eq(_race.scene_file_path, StartScreen.VERSUS_PATH)
+		for device: int in 2:
+			_center(device)
+			_unplug(device)
+
+
 func test_controls_held_through_a_scene_change_do_nothing() -> void:
 	_plug_in(0)
 	await _open(RACE_SCENE)

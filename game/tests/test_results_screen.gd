@@ -4,6 +4,8 @@ extends GutTest
 ## the Menu button.
 
 const RACE_SCENE := preload("res://race/race.tscn")
+const VERSUS_SCENE := preload("res://race/versus.tscn")
+const MODES: Array[PackedScene] = [RACE_SCENE, VERSUS_SCENE]
 const CAR_SCENE := preload("res://car/car.tscn")
 const LapTest := preload("res://tests/test_laps.gd")
 const TICK := 1.0 / 60.0
@@ -14,6 +16,7 @@ const GUARD_TICKS := 32
 const ACCEPT_KEYS: Array[Key] = [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
 ## Player 2 drives with the arrow keys.
 const FOCUS_KEYS: Array[Key] = [KEY_UP, KEY_DOWN, KEY_TAB]
+const HEADINGS: Array[String] = ["", "", "Laps", "Total", "Best lap"]
 
 var _race: Race
 var _car: Car
@@ -34,11 +37,8 @@ func after_each() -> void:
 	for key: Key in _held.duplicate():
 		_release(key)
 	get_tree().paused = false
-	# Freed here and not by GUT, because a restart replaces the race.
-	var scene := get_tree().current_scene
-	if scene != null:
-		get_tree().root.remove_child(scene)
-		scene.free()
+	# Here and not left to GUT, because a restart replaces the race.
+	_remove_race()
 
 
 func test_opens_once_when_the_race_ends() -> void:
@@ -82,21 +82,155 @@ func test_laps_that_look_the_same_are_marked_alike() -> void:
 			["", "best lap", "best lap", ""])
 
 
-func test_several_cars_are_listed_winner_first() -> void:
+func test_time_trial_keeps_its_title_and_button() -> void:
 	await _add_race()
-	var results: Array[CarResult] = []
-	for i: int in 3:
-		var car: Car = autofree(CAR_SCENE.instantiate())
-		car.name = "Car%d" % (i + 1)
-		results.append(_make_result(car, [1, 1, 3][i] as int, [8.0 + i, 7.0, 9.0]))
-	_show(results)
+	await _finish()
+	assert_eq(_title().text, "Results")
+	assert_eq(_title().modulate, Color.WHITE)
+	assert_eq(_button("RaceAgain").text, "Race again")
+
+
+func test_versus_names_the_winner() -> void:
+	for winner: int in 2:
+		await _add_race(VERSUS_SCENE)
+		var cars := _race.get_cars()
+		# The best lap is neither the first nor the last.
+		for ticks: int in [60, 30, 45]:
+			await _run_ticks(ticks)
+			_report_lap(cars[winner])
+		await _run_ticks(60)
+		_report_laps(cars[1 - winner], 3)
+		await _run_ticks(1)
+		assert_eq(_title().text, "Player %d wins!" % (winner + 1))
+		assert_eq(_title().modulate, Player.of(cars[winner]).color)
+		assert_eq(_button("RaceAgain").text, "Rematch")
+		assert_eq(_focused(), "RaceAgain")
+		assert_true(_times().visible)
+		assert_eq(_rows(), [
+			HEADINGS,
+			["1.", "Player %d" % (winner + 1), "3/3", "0:02.250", "0:00.500"],
+			["2.", "Player %d" % (2 - winner), "3/3", "0:03.250", "0:00.000"],
+		])
+		_assert_row_color(1, Player.of(cars[winner]).color)
+		_assert_row_color(2, Player.of(cars[1 - winner]).color)
+		await _assert_fits()
+		_remove_race()
+
+
+func test_versus_draw() -> void:
+	await _add_race(VERSUS_SCENE)
+	await _run_ticks(60)
+	for car: Car in _race.get_cars():
+		_report_laps(car, 3)
+	await _run_ticks(1)
+	assert_eq(_title().text, "Draw!")
+	assert_eq(_title().modulate, Color.WHITE)
+	var rows := _rows()
+	var names := [rows[1][1], rows[2][1]]
+	names.sort()
+	assert_eq(names, ["Player 1", "Player 2"], "in any order")
+	for row: int in [1, 2]:
+		assert_eq(rows[row][0], "1.")
+		assert_eq(rows[row][3], "0:01.000")
+	await _assert_fits()
+
+
+# With the real time limit, once for each player and number of laps.
+func test_versus_shows_who_ran_out_of_time() -> void:
+	for laps: int in 3:
+		await _add_race(VERSUS_SCENE)
+		var cars := _race.get_cars()
+		var late := laps % 2
+		await _run_ticks(60)
+		_report_laps(cars[late], laps)
+		await _run_ticks(60)
+		# Between two ticks, so that rounding errors do not cost one.
+		_report_laps(cars[1 - late], 3, 0.01)
+		await _run_ticks(1799)
+		assert_false(_screen().visible, "one tick to go")
+		await _run_ticks(1)
+		assert_true(_screen().visible)
+		assert_eq(_title().text, "Player %d wins!" % (2 - late))
+		assert_eq(_rows(), [
+			HEADINGS,
+			["1.", "Player %d" % (2 - late), "3/3", "0:01.990", "0:00.000"],
+			["–", "Player %d" % (late + 1), "%d/3" % laps, "Not finished",
+					["–", "0:01.000", "0:00.000"][laps]],
+		])
+		_assert_row_color(2, Player.of(cars[late]).color)
+		await _assert_fits()
+		_remove_race()
+
+
+func test_versus_finish_in_the_tick_when_time_is_up_counts() -> void:
+	await _add_race(VERSUS_SCENE)
+	var car := _race.get_cars()[0]
+	car.driver = null
+	await _run_ticks(60)
+	_report_laps(_race.get_cars()[1], 3, 0.01)
+	await _run_ticks(1798)
+	_report_laps(car, 2)
+	for gate: Gate in _race.get_node(^"Track/Gates").get_children().slice(0, -1):
+		gate.crossed.emit(car, 0.0)
+	# At full speed, 6 px per tick, it crosses the line at 430 px in the second tick.
+	car.reset_to(Transform2D(0.0, Vector2(423.0, car.position.y)))
+	car.speed = car.stats.max_speed
+	car.throttle = 1.0
+	await _run_ticks(1)
+	assert_false(_screen().visible, "one tick to go")
+	await _run_ticks(1)
+	assert_true(_screen().visible)
+	assert_eq(_title().text, "Player 2 wins!")
+	var row := _rows()[2]
+	assert_eq(row.slice(0, 3), ["2.", "Player 1", "3/3"])
+	assert_eq(row[3], TimeFormat.format_time(_race.race_time))
+	assert_almost_eq(_race.race_time, 31.0, TICK)
+
+
+func test_versus_stopped_early_has_no_winner() -> void:
+	await _add_race(VERSUS_SCENE)
+	var cars := _race.get_cars()
+	await _run_ticks(60)
+	# Player 2 is ahead, so the order is not just the one of the cars.
+	_report_laps(cars[1], 2)
+	await _run_ticks(1)
+	_race.end_race()
+	assert_true(_screen().visible)
+	assert_eq(_title().text, "No winner")
+	assert_eq(_title().modulate, Color.WHITE)
 	assert_eq(_rows(), [
-		["", "1. Car1", "", "1. Car2", "", "3. Car3", ""],
-		["Lap 1", "0:08.000", "", "0:09.000", "", "0:10.000", ""],
-		["Lap 2", "0:07.000", "best lap", "0:07.000", "best lap", "0:07.000", "best lap"],
-		["Lap 3", "0:09.000", "", "0:09.000", "", "0:09.000", ""],
-		["Total", "0:24.000", "", "0:25.000", "", "0:26.000", ""],
+		HEADINGS,
+		["–", "Player 2", "2/3", "Not finished", "0:00.000"],
+		["–", "Player 1", "0/3", "Not finished", "–"],
 	])
+	await _run_ticks(GUARD_TICKS)
+	_tap(KEY_ENTER)
+	await _expect_new_race(VERSUS_SCENE)
+
+
+# Cars without a player are listed under the names of their nodes.
+func test_four_cars_fit_as_well() -> void:
+	var race: Race = VERSUS_SCENE.instantiate()
+	for i: int in 2:
+		var car: Car = CAR_SCENE.instantiate()
+		car.name = "Car%d" % (i + 3)
+		race.get_node(^"Cars").add_child(car)
+		var marker := Marker2D.new()
+		marker.position = Vector2(300, 630 + 35 * i)
+		race.get_node(^"Track/Starts").add_child(marker)
+	await _use_as_scene(race)
+	var cars := _race.get_cars()
+	await _run_ticks(60)
+	_report_laps(cars[2], 3)
+	_report_laps(cars[1], 3)
+	_report_lap(cars[3])
+	await _run_ticks(1)
+	_race.end_race()
+	assert_eq(_title().text, "Draw!")
+	var rows := _rows()
+	assert_eq(rows.map(func(row: Array) -> String: return row[0]), ["", "1.", "1.", "–", "–"])
+	assert_eq(rows.slice(3).map(func(row: Array) -> String: return row[1]), ["Car4", "Player 1"])
+	await _assert_fits()
 
 
 func test_a_race_without_finishers_still_offers_the_buttons() -> void:
@@ -111,20 +245,48 @@ func test_a_race_without_finishers_still_offers_the_buttons() -> void:
 
 
 func test_keys_held_across_the_finish_press_nothing() -> void:
-	for key: Key in ACCEPT_KEYS + FOCUS_KEYS + [KEY_W] as Array[Key]:
-		await _add_race()
+	for mode: PackedScene in MODES:
+		for key: Key in ACCEPT_KEYS + FOCUS_KEYS + [KEY_W] as Array[Key]:
+			await _add_race(mode)
+			_press(key)
+			await _finish()
+			for tick: int in GUARD_TICKS + 30:
+				_send_key(key, true, true)
+				await _run_ticks(1)
+			_release(key)
+			_assert_still_open(OS.get_keycode_string(key))
+			_remove_race()
+
+
+# Both players may still accelerate when one of them asks for the rematch.
+func test_one_press_starts_a_rematch_while_both_players_hold_their_keys() -> void:
+	await _add_race(VERSUS_SCENE)
+	for key: Key in [KEY_W, KEY_UP]:
 		_press(key)
-		await _finish()
-		for tick: int in GUARD_TICKS + 30:
-			_send_key(key, true, true)
-			await _run_ticks(1)
-		_release(key)
-		_assert_still_open(OS.get_keycode_string(key))
-		_remove_race()
+	await _finish()
+	_tap(KEY_ENTER)
+	_assert_still_open("guarded")
+	await _run_ticks(GUARD_TICKS)
+	_send_key(KEY_UP, true, true)
+	_tap(KEY_ENTER)
+	await _expect_new_race(VERSUS_SCENE)
+	# Using a race that is gone would crash Godot and hide the failure.
+	if not is_instance_valid(_race):
+		return
+	assert_eq(_race.get_cars().size(), 2)
+	for car: Car in _race.get_cars():
+		assert_eq(car.speed, 0.0)
+		assert_eq(_race.get_laps(car), 0)
 
 
 func test_presses_right_after_the_finish_do_nothing() -> void:
-	await _add_race()
+	for mode: PackedScene in MODES:
+		await _check_guard(mode)
+		_remove_race()
+
+
+func _check_guard(mode: PackedScene) -> void:
+	await _add_race(mode)
 	await _finish()
 	for tick: int in GUARD_TICKS - 4:
 		for key: Key in ACCEPT_KEYS + FOCUS_KEYS:
@@ -145,7 +307,7 @@ func test_presses_right_after_the_finish_do_nothing() -> void:
 	_assert_still_open("late release")
 	# The same click works now, so it was the guard that stopped the others.
 	_click(_button("RaceAgain").get_global_rect().get_center())
-	await _expect_new_race()
+	await _expect_new_race(mode)
 
 
 func test_enter_and_space_race_again() -> void:
@@ -311,19 +473,24 @@ func test_after_a_driven_race_the_car_stays_in_view() -> void:
 		assert_true(panel.encloses(label.get_global_rect()), "covers %s" % path)
 
 
-## Lets the only car finish. The screen has just opened when this returns.
+## Lets every car finish. The screen has just opened when this returns.
 func _finish() -> void:
 	# Laps count from the first tick of the race.
 	await _run_ticks(1)
-	for lap: int in Race.LAP_COUNT:
-		_report_lap()
+	for car: Car in _race.get_cars():
+		_report_laps(car, Race.LAP_COUNT)
 	await _run_ticks(1)
 	_assert_still_open("just finished")
 
 
-func _report_lap() -> void:
+func _report_lap(car: Car = _car, seconds_ago := 0.0) -> void:
 	for gate: Gate in _race.get_node(^"Track/Gates").get_children():
-		gate.crossed.emit(_car, 0.0)
+		gate.crossed.emit(car, seconds_ago)
+
+
+func _report_laps(car: Car, count: int, seconds_ago := 0.0) -> void:
+	for lap: int in count:
+		_report_lap(car, seconds_ago)
 
 
 func _show(results: Array[CarResult]) -> void:
@@ -344,13 +511,32 @@ func _assert_still_open(when: String) -> void:
 	assert_eq(_focused(), "RaceAgain", when)
 
 
-func _expect_new_race() -> void:
+func _assert_row_color(row: int, color: Color) -> void:
+	for cell: Label in _times().get_children().slice(row * 5, row * 5 + 5):
+		assert_eq(cell.modulate, color, cell.text)
+
+
+## Checks that the screen is inside the view and covers the clock behind it, and that it
+## leaves the straight free.
+func _assert_fits() -> void:
+	# The panel and the HUD follow in the next drawn frame.
+	await _run_ticks(2)
+	var panel := (_screen().get_node(^"Center/Panel") as Control).get_global_rect()
+	assert_true(_race.get_viewport_rect().encloses(panel), "on screen: %s" % panel)
+	assert_lt(panel.end.y, 560.0, "above the straight")
+	assert_true(panel.encloses((_race.get_node(^"HUD/RaceTime") as Label).get_global_rect()))
+	for path: NodePath in [^"HUD/Player1", ^"HUD/Player2", ^"HUD/Finish"]:
+		assert_false((_race.get_node(path) as Control).visible, str(path))
+
+
+func _expect_new_race(mode := RACE_SCENE) -> void:
 	var old_race := _race
 	for frame: int in 5:
 		await get_tree().physics_frame
 		var scene := get_tree().current_scene as Race
 		if scene != null and scene != old_race:
 			_use_race(scene)
+			assert_eq(_race.scene_file_path, mode.resource_path)
 			assert_eq(_race.state, Race.State.COUNTDOWN)
 			assert_between(_race.countdown_left, 3.0 - 2 * TICK, 3.0, "the whole countdown")
 			assert_eq(_race.get_laps(_car), 0)
@@ -362,18 +548,24 @@ func _expect_new_race() -> void:
 
 ## Adds the race the way the game does, as the current scene, which a restart
 ## needs. Its first tick comes right after this.
-func _add_race() -> void:
+func _add_race(mode := RACE_SCENE) -> void:
+	await _use_as_scene(mode.instantiate() as Race)
+
+
+func _use_as_scene(race: Race) -> void:
 	await get_tree().physics_frame
-	var race: Race = RACE_SCENE.instantiate()
 	race.countdown_seconds = 0.0
 	get_tree().root.add_child(race)
 	get_tree().current_scene = race
 	_use_race(race)
 
 
+# Not simply _race, because a restart nobody wanted has replaced it.
 func _remove_race() -> void:
-	get_tree().root.remove_child(_race)
-	_race.free()
+	var scene := get_tree().current_scene
+	if scene != null:
+		get_tree().root.remove_child(scene)
+		scene.free()
 
 
 func _use_race(race: Race) -> void:
@@ -383,6 +575,10 @@ func _use_race(race: Race) -> void:
 
 func _screen() -> CanvasLayer:
 	return _race.get_node(^"ResultsScreen")
+
+
+func _title() -> Label:
+	return _screen().get_node(^"Center/Panel/Rows/Title")
 
 
 func _times() -> GridContainer:

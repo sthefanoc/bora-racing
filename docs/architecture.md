@@ -121,7 +121,7 @@ If anything in the file is missing, impossible, refused or used twice, the whole
 
 ### Controllers
 
-The first controller to connect belongs to player 1 and the second to player 2. The keys of both players always work too. If there is only one, the players choose on the [controls screen](#controls-screen) who gets it in versus. That is remembered and starts as player 1. In the time trial it is always player 1's. Only synthetic input has been tested so far, no real controller.
+The first controller to connect belongs to player 1 and the second to player 2. The keys of both players always work too. If there is only one, the players choose on the [controls screen](#controls-screen) who gets it in versus. That is remembered and starts as player 1. In the time trial it is always player 1's. If they chose player 2, the first of two controllers is also player 2's, and the second player 1's. Only synthetic input has been tested so far, no real controller.
 
 | Control (Xbox names) | Action |
 | --- | --- |
@@ -252,7 +252,7 @@ The automated tests measure these in the game, with Godot 4.8. The movement, ste
 - **Gates:** on the test oval, cars at full speed, at half throttle and along either wall pass every gate exactly once per lap. Backward crossings and resets are never reported, and a skipped checkpoint gives no lap.
 - **Starting grid:** both places on the test oval take the same time for the first lap, within 0.03 seconds.
 - **Laps:** an autopilot drives the starter car for three laps in the race. Braking for the hairpin takes about 7.9 seconds per lap without touching a wall, and flat-out about 8.1. The [lap test](testing.md#lap-test) has the details.
-- **Whole loop:** two races from launch with only key presses: countdown, three laps, results, saved best time, Race again. In another race a car tries every cheat, and still gets three laps and the right total.
+- **Whole loop:** two time trials from launch with only key presses: countdown, three laps, results, saved best time, Race again. The same for two versus races, with both players on their own keys, Rematch and the way back to the menu. In another race a car tries every cheat, and still gets three laps and the right total.
 - **Standings:** six races of four cars that drive at random, in reverse and the wrong way included, on the test oval and on a road with 10 px between its two straights. The positions match a second calculation from the cars' places alone.
 - **Results:** an autopilot's total and lap times match its crossings, worked out from its positions and the number of ticks, within 0.0005 seconds. Two cars that finish 2 px apart in the same tick get the right winner in either node order.
 
@@ -324,7 +324,7 @@ A car finishes when it completes `Race.LAP_COUNT` (3) laps. It then ignores its 
 - The race ends in the tick in which the last car finishes, once all gates have reported and before the next frame is drawn. With one car that is its own finish. `race_time` is then set back from the end of the tick to the exact time of that last finish, so the clock shows it. If time runs out, it is set to `finish_deadline`. A car that finishes in that same tick still counts.
 - Race waits for all cars, because every car in the game has a player. When computer cars arrive in M4, `_end_race_if_over()` should wait only for the players. Decide then what the results show for a computer car that is still racing.
 - `results_ready(results: Array[CarResult])` hands over the results once, right after `state_changed`. The winner comes first. A car that has not finished, because time ran out or something called `end_race()` early, is not in the list.
-- To show such a car, compare the list with `race.get_cars()`. `get_laps(car)`, `get_lap_times(car)` and `Standings.get_position(car)` still say how far it came. The results screen does not do this yet: until BR-048 it shows only the winner's times then, without a name.
+- To show such a car, compare the list with `race.get_cars()`, as the [results screen](#results-screen) does. `get_laps(car)`, `get_lap_times(car)` and `Standings.get_position(car)` still say how far it came.
 
 | `CarResult` | Meaning |
 | --- | --- |
@@ -362,10 +362,17 @@ The colors differ from each other, the road, the grass and the track edges for p
 
 ### Results screen
 
-`ui/results_screen.tscn` opens on `results_ready` with the lap times, the total, Race again and Menu. The best lap is marked. Several cars stand side by side, winner first, with their position and player number; the versus results of BR-048 replace that.
+`ui/results_screen.tscn` opens on `results_ready`. What it shows depends on the number of cars in `race.get_cars()`, not on the mode:
 
-- For half a second after opening, `GUARD_SECONDS`, it ignores new presses of Enter, Space, Tab, Up, Down and the mouse. The guard counts race ticks, so it waits during a pause.
-- Race again has the focus, and gets it back when the pause panel closes.
+- **One car** gets the title "Results", its lap times with the best lap marked, the total, and the buttons Race again and Menu. If it did not finish, only the buttons.
+- **Several cars** get the winner as the title, in the player's color, or "Draw!". If nobody finished, because something called `end_race()` early, it says "No winner". The first button is called Rematch. The table has one row per car in its player's color: position, name, laps, total time and best lap. Cars without a player go by the name of their node.
+- A car that did not finish comes after those that did. It has "Not finished" instead of a total, and a dash instead of a position, although `Standings` still has one. Several such cars are listed in the order of the standings.
+- Four cars still fit above the straight of the test oval.
+
+For both:
+
+- For half a second after opening, `GUARD_SECONDS`, it ignores new presses of Enter, Space, Tab, Up, Down, the mouse, and the A button, D-pad and stick of a controller. The guard counts race ticks, so it waits during a pause.
+- The first button has the focus. One press starts a fresh race of the same mode, also while the players still hold their driving keys. The focus comes back to it when the pause panel closes.
 - Each time is rounded on its own, so it reads the same as on the HUD, and the total is the finish time. The laps shown can add up to a millisecond or two more or less.
 - It covers the HUD on the infield of the test oval and leaves the straight below free, where the car rolls to a stop. A track with another shape needs another place.
 - The line `BestTime`, between `Times` and `RaceAgain`, says whether this was the first time, a new best or not beaten, with the time to compare with. If saving failed it says so, and the results stay. There is no room for another line above the road.

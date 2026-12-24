@@ -35,7 +35,8 @@ car = NodePath("../Cars/Car")
 race = NodePath("..")
 standings = NodePath("../Standings")
 
-[node name="ResultsScreen" parent="." unique_id=1637769782 node_paths=PackedStringArray("race") instance=ExtResource("8_results")]
+[node name="ResultsScreen" parent="." unique_id=1637769782 node_paths=PackedStringArray("race", "standings") instance=ExtResource("8_results")]
 race = NodePath("..")
+standings = NodePath("../Standings")
 
 [node name="PausePanel" parent="." unique_id=1895545379 instance=ExtResource("7_pause")]
