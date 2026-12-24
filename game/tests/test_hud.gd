@@ -213,6 +213,27 @@ func test_winner_and_time_left_show_until_the_race_ends() -> void:
 		_race.free()
 
 
+# Only with a third car can two finish while the race goes on.
+func test_the_first_of_two_finishers_is_the_winner_and_a_draw_has_none() -> void:
+	for gap: float in [0.5, 0.0]:
+		var race: Race = VERSUS_SCENE.instantiate()
+		race.get_node(^"Cars").add_child(CAR_SCENE.instantiate())
+		var marker := Marker2D.new()
+		marker.position = Vector2(400, 595)
+		race.get_node(^"Track/Starts").add_child(marker)
+		await get_tree().physics_frame
+		_place_race(race, 0.0)
+		await _run_ticks(60)
+		var cars := race.get_cars()
+		for lap: int in 3:
+			_report_lap(cars[1], gap)
+			_report_lap(cars[0])
+		await _run_ticks(2)
+		assert_eq(_text(^"Finish/Winner"), "Player 2 wins!" if gap > 0.0 else "Draw!")
+		assert_eq(_text(^"Finish/Time"), TimeFormat.format_time(1.0 - gap))
+		race.free()
+
+
 # One car of two may be parked, and the HUD must not ask the race about it.
 func test_a_parked_car_is_not_shown() -> void:
 	var race: Race = VERSUS_SCENE.instantiate()
@@ -407,9 +428,9 @@ func _shown() -> Array[String]:
 
 
 # Reports a lap the way the gates do.
-func _report_lap(car: Car) -> void:
+func _report_lap(car: Car, seconds_ago := 0.0) -> void:
 	for gate: Gate in _race.get_node(^"Track/Gates").get_children():
-		gate.crossed.emit(car, 0.0)
+		gate.crossed.emit(car, seconds_ago)
 
 
 func _parse(time: String) -> float:
