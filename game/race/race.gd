@@ -144,9 +144,9 @@ func get_finished() -> Array[CarResult]:
 ## Ends the race: the clock stops, the cars roll to a stop and the results go out.
 ## Does nothing unless the race is running, so calling it twice is harmless.
 ##
-## The race calls this itself once every car has finished or time is up. Do not call it from a
-## [signal lap_completed] handler: a car that finishes later in the same tick would
-## be missing from the results.
+## The race calls this itself once every car has finished or time is up. Do not call
+## it from a [signal lap_completed] handler: a car that finishes later in the same tick
+## would be missing from the results.
 func end_race() -> void:
 	if state != State.RUNNING:
 		return
