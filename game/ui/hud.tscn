@@ -1,0 +1,56 @@
+[gd_scene format=3 uid="uid://b8mvwdlb43gm"]
+
+[ext_resource type="Script" uid="uid://yo34o4i2um71" path="res://ui/hud.gd" id="1_hud"]
+
+[sub_resource type="LabelSettings" id="LabelSettings_countdown"]
+font_size = 120
+outline_size = 16
+outline_color = Color(0.08, 0.12, 0.1, 1)
+
+[sub_resource type="LabelSettings" id="LabelSettings_time"]
+font_size = 48
+outline_size = 10
+outline_color = Color(0.08, 0.12, 0.1, 1)
+
+[sub_resource type="LabelSettings" id="LabelSettings_player"]
+font_size = 32
+outline_size = 8
+outline_color = Color(0.08, 0.12, 0.1, 1)
+
+[node name="HUD" type="CanvasLayer" unique_id=1100548574]
+script = ExtResource("1_hud")
+
+[node name="Countdown" type="Label" parent="." unique_id=1668088650]
+offset_left = 720.0
+offset_top = 262.0
+offset_right = 1000.0
+offset_bottom = 426.0
+label_settings = SubResource("LabelSettings_countdown")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RaceTime" type="Label" parent="." unique_id=1626715626]
+offset_left = 760.0
+offset_top = 196.0
+offset_right = 960.0
+offset_bottom = 262.0
+text = "0:00.000"
+label_settings = SubResource("LabelSettings_time")
+horizontal_alignment = 1
+
+[node name="Player1" type="VBoxContainer" parent="." unique_id=1167818314]
+offset_left = 610.0
+offset_top = 438.0
+offset_right = 810.0
+offset_bottom = 530.0
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Lap" type="Label" parent="Player1" unique_id=1397486299]
+layout_mode = 2
+text = "Lap 1/3"
+label_settings = SubResource("LabelSettings_player")
+
+[node name="LastLap" type="Label" parent="Player1" unique_id=1861139528]
+layout_mode = 2
+label_settings = SubResource("LabelSettings_player")

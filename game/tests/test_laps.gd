@@ -108,8 +108,10 @@ func test_braking_for_the_hairpin_beats_flat_out() -> void:
 
 
 ## Lets an autopilot drive the race's own car until it finishes or time is up.
+## The race starts with its real countdown, and the pilot only gets to drive once
+## that is over.
 func _drive_laps(brakes_for_hairpin: bool) -> Autopilot:
-	var race: Node = RACE_SCENE.instantiate()
+	var race: Race = RACE_SCENE.instantiate()
 	add_child(race)
 	var car: Car = race.get_node(^"Cars/Car")
 	# Outside the race, because the results are read after the race is gone.
@@ -122,10 +124,16 @@ func _drive_laps(brakes_for_hairpin: bool) -> Autopilot:
 		await get_tree().physics_frame
 		if pilot.lap_times.size() == LAPS:
 			break
+	var race_time := race.race_time
 	race.free()
 	gut.p("laps %s, wall hits %s, speed into the hairpin %s" % [
 		pilot.lap_times, pilot.lap_hits, pilot.hairpin_speeds,
 	])
+	if pilot.lap_times.size() == LAPS:
+		var total := pilot.lap_times[0] + pilot.lap_times[1] + pilot.lap_times[2]
+		# The pilot starts counting one tick after the race.
+		assert_almost_eq(race_time, total, 1.5 / Engine.physics_ticks_per_second,
+				"race clock against the laps")
 	return pilot
 
 

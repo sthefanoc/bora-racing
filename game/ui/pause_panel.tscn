@@ -1,0 +1,71 @@
+[gd_scene format=3 uid="uid://bb52uxr4evsc"]
+
+[ext_resource type="Script" uid="uid://b3fhushxnsi3o" path="res://ui/pause_panel.gd" id="1_pause"]
+[ext_resource type="Theme" uid="uid://dkoug7aqkbwv" path="res://ui/panel_theme.tres" id="2_theme"]
+
+[node name="PausePanel" type="CanvasLayer" unique_id=1309323107]
+process_mode = 3
+layer = 50
+visible = false
+script = ExtResource("1_pause")
+
+[node name="Dim" type="ColorRect" parent="." unique_id=1313583804]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.5)
+
+[node name="Center" type="CenterContainer" parent="." unique_id=100741621]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("2_theme")
+
+[node name="Panel" type="PanelContainer" parent="Center" unique_id=818141096]
+layout_mode = 2
+
+[node name="Buttons" type="VBoxContainer" parent="Center/Panel" unique_id=790784709]
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Center/Panel/Buttons" unique_id=803521025]
+layout_mode = 2
+theme_override_font_sizes/font_size = 40
+text = "Paused"
+horizontal_alignment = 1
+
+[node name="Resume" type="Button" parent="Center/Panel/Buttons" unique_id=943151403]
+layout_mode = 2
+focus_neighbor_left = NodePath(".")
+focus_neighbor_top = NodePath("../Quit")
+focus_neighbor_right = NodePath(".")
+focus_neighbor_bottom = NodePath("../Restart")
+focus_next = NodePath("../Restart")
+focus_previous = NodePath("../Quit")
+text = "Resume"
+
+[node name="Restart" type="Button" parent="Center/Panel/Buttons" unique_id=205417011]
+layout_mode = 2
+focus_neighbor_left = NodePath(".")
+focus_neighbor_top = NodePath("../Resume")
+focus_neighbor_right = NodePath(".")
+focus_neighbor_bottom = NodePath("../Quit")
+focus_next = NodePath("../Quit")
+focus_previous = NodePath("../Resume")
+text = "Restart"
+
+[node name="Quit" type="Button" parent="Center/Panel/Buttons" unique_id=1659741240]
+layout_mode = 2
+focus_neighbor_left = NodePath(".")
+focus_neighbor_top = NodePath("../Restart")
+focus_neighbor_right = NodePath(".")
+focus_neighbor_bottom = NodePath("../Resume")
+focus_next = NodePath("../Resume")
+focus_previous = NodePath("../Restart")
+text = "Quit"

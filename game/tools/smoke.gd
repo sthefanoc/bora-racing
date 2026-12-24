@@ -1,7 +1,8 @@
 extends SceneTree
 ## Runs the main scene for a fixed number of frames. Run by check.sh.
 
-const FRAMES := 120
+# Long enough to get through the three-second countdown and race for a second.
+const FRAMES := 240
 
 var _frames := 0
 
@@ -10,6 +11,11 @@ var _frames := 0
 # a normal launch, the scene is in place before autoloads run _ready(). With
 # change_scene_to_file() it would arrive later.
 func _initialize() -> void:
+	# The main scene reads and writes saves like the real game.
+	if SaveLocation.get_dir().begins_with(SaveLocation.PLAYER_DIR):
+		printerr("ERROR: this would use the player's saves")
+		quit(1)
+		return
 	var path: String = ProjectSettings.get_setting("application/run/main_scene")
 	var scene := load(path) as PackedScene
 	var main: Node = scene.instantiate() if scene != null else null

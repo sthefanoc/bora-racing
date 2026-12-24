@@ -5,6 +5,9 @@
 [ext_resource type="PackedScene" uid="uid://c87dw2s3qxx6i" path="res://car/car.tscn" id="3_car"]
 [ext_resource type="Script" uid="uid://c8e6crucr3xp5" path="res://drivers/human_driver.gd" id="4_driver"]
 [ext_resource type="PackedScene" uid="uid://breoflfwmpsec" path="res://ui/debug_overlay.tscn" id="5_overlay"]
+[ext_resource type="PackedScene" uid="uid://b8mvwdlb43gm" path="res://ui/hud.tscn" id="6_hud"]
+[ext_resource type="PackedScene" uid="uid://bb52uxr4evsc" path="res://ui/pause_panel.tscn" id="7_pause"]
+[ext_resource type="PackedScene" uid="uid://ben2xly0dhgc3" path="res://ui/results_screen.tscn" id="8_results"]
 
 [node name="Race" type="Node2D" unique_id=1311418207]
 script = ExtResource("1_race")
@@ -21,3 +24,12 @@ script = ExtResource("4_driver")
 
 [node name="DebugOverlay" parent="." unique_id=1407285533 node_paths=PackedStringArray("car") instance=ExtResource("5_overlay")]
 car = NodePath("../Cars/Car")
+
+[node name="HUD" parent="." unique_id=843878269 node_paths=PackedStringArray("race", "car") instance=ExtResource("6_hud")]
+race = NodePath("..")
+car = NodePath("../Cars/Car")
+
+[node name="ResultsScreen" parent="." unique_id=1637769782 node_paths=PackedStringArray("race") instance=ExtResource("8_results")]
+race = NodePath("..")
+
+[node name="PausePanel" parent="." unique_id=1895545379 instance=ExtResource("7_pause")]

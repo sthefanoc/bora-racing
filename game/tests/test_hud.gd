@@ -1,0 +1,259 @@
+extends GutTest
+## Checks that the HUD shows what the race says, and where it does so.
+
+const RACE_SCENE := preload("res://race/race.tscn")
+const CAR_SCENE := preload("res://car/car.tscn")
+const LapTest := preload("res://tests/test_laps.gd")
+## Plenty for three laps of 8 to 9 seconds. A stuck car stops the drive here.
+const TIME_LIMIT := 45.0
+
+
+## Calls [member check] on every frame, after the HUD has updated.
+class Watcher extends Node:
+	var check: Callable
+
+	func _init() -> void:
+		process_priority = 1000
+
+	func _process(_delta: float) -> void:
+		check.call()
+
+
+var _race: Race
+var _car: Car
+var _mismatches: Array[String] = []
+
+
+func before_each() -> void:
+	_mismatches.clear()
+
+
+func after_each() -> void:
+	get_tree().paused = false
+
+
+func test_countdown_then_go_then_nothing() -> void:
+	await _add_race(3.0)
+	var shown: Array[String] = []
+	for half_second: int in 10:
+		await _run_ticks(15)
+		shown.append(_text(^"Countdown"))
+		await _run_ticks(15)
+	assert_eq(shown, ["3", "3", "2", "2", "1", "1", "Go!", "Go!", "", ""] as Array[String])
+
+
+func test_go_disappears_when_the_race_ends_early() -> void:
+	await _add_race(0.0)
+	await _run_ticks(10)
+	assert_eq(_text(^"Countdown"), "Go!")
+	_race.end_race()
+	await _run_ticks(2)
+	assert_eq(_text(^"Countdown"), "")
+
+
+func test_values_before_the_start() -> void:
+	await _add_race(1.0)
+	await _run_ticks(30)
+	_assert_fresh()
+
+
+func test_clock_stands_still_in_the_results_and_while_paused() -> void:
+	await _add_race(0.0)
+	await _run_ticks(90)
+	get_tree().paused = true
+	await _run_ticks(30)
+	assert_eq(_text(^"RaceTime"), "0:01.500", "paused")
+	get_tree().paused = false
+	await _run_ticks(30)
+	_race.end_race()
+	await _run_ticks(30)
+	assert_eq(_text(^"RaceTime"), "0:02.000", "results")
+
+
+# Compares every single frame with the race, from the countdown until the car has
+# rolled to a stop after the finish.
+func test_values_match_the_race_on_every_frame() -> void:
+	await _add_race(1.0)
+	_drive(_car)
+	var finishes: Array[float] = [0.0]
+	_race.lap_completed.connect(func(_who: Car, _laps: int, time: float) -> void:
+		finishes.append(time))
+	var laps_shown: Array[String] = []
+	_watch(func() -> void:
+		var clock := _parse(_text(^"RaceTime"))
+		if absf(clock - _race.race_time) > 0.00051:
+			_mismatches.append("clock %f at %f" % [clock, _race.race_time])
+
+		var lap := _text(^"Player1/Lap")
+		if laps_shown.is_empty() or laps_shown.back() != lap:
+			laps_shown.append(lap)
+		if lap != "Lap %d/3" % mini(finishes.size(), 3):
+			_mismatches.append("%s after %d laps" % [lap, finishes.size() - 1])
+
+		var last := _text(^"Player1/LastLap")
+		if finishes.size() == 1:
+			if last != "":
+				_mismatches.append("last lap %s in lap one" % last)
+			return
+		var time := finishes[-1] - finishes[-2]
+		if not last.begins_with("Last ") or absf(_parse(last.trim_prefix("Last ")) - time) > 0.00051:
+			_mismatches.append("last lap %s instead of %f" % [last, time]))
+
+	await _run_until(func() -> bool: return _race.state == Race.State.RESULTS)
+	await _run_ticks(120)
+	assert_eq(_car.speed, 0.0)
+	assert_eq(_mismatches.slice(0, 5), [] as Array[String])
+	assert_eq(finishes.size(), 4, "drove three laps")
+	assert_eq(_text(^"RaceTime"), TimeFormat.format_time(finishes[-1]), "the exact finish time")
+	assert_eq(laps_shown, ["Lap 1/3", "Lap 2/3", "Lap 3/3"] as Array[String])
+
+
+func test_other_cars_do_not_change_the_player_s_values() -> void:
+	await get_tree().physics_frame
+	var race: Race = RACE_SCENE.instantiate()
+	var other: Car = CAR_SCENE.instantiate()
+	other.transform = (race.get_node(^"Track/Starts/Start1") as Marker2D).transform
+	race.get_node(^"Cars").add_child(other)
+	_place_race(race, 0.0)
+	_drive(other)
+	await _run_until(func() -> bool: return race.get_laps(other) == 1)
+	await _run_ticks(2)
+	assert_eq(_text(^"Player1/Lap"), "Lap 1/3")
+	assert_eq(_text(^"Player1/LastLap"), "")
+
+
+func test_starts_fresh_after_reloading_the_scene() -> void:
+	var scene_before := get_tree().current_scene
+	var race: Race = RACE_SCENE.instantiate()
+	race.countdown_seconds = 0.0
+	get_tree().root.add_child(race)
+	get_tree().current_scene = race
+	_use(race)
+	_drive(_car)
+	await _run_until(func() -> bool: return race.get_laps(_car) == 1)
+	await _run_ticks(2)
+	assert_eq(_text(^"Player1/Lap"), "Lap 2/3")
+	assert_ne(_text(^"Player1/LastLap"), "")
+
+	get_tree().reload_current_scene()
+	await get_tree().scene_changed
+	_use(get_tree().current_scene as Race)
+	await _run_ticks(30)
+	_assert_fresh()
+	assert_eq(_text(^"Countdown"), "3")
+
+	# The first lap time counts from the new start.
+	_drive(_car)
+	await _run_until(func() -> bool: return _race.get_laps(_car) == 1)
+	await _run_ticks(2)
+	assert_almost_eq(_parse(_text(^"Player1/LastLap").trim_prefix("Last ")),
+			LapTest.BRAKING_LAPS[0], 0.2)
+	_race.free()
+	get_tree().current_scene = scene_before
+
+
+func test_covers_no_road_and_not_the_debug_overlay() -> void:
+	await _add_race(1.0)
+	# The longest texts. Set by hand, so the HUD must not overwrite them.
+	var hud := _race.get_node(^"HUD")
+	hud.set_process(false)
+	var texts: Dictionary[NodePath, String] = {
+		^"Countdown": "Go!",
+		^"RaceTime": "10:00.000",
+		^"Player1/Lap": "Lap 3/3",
+		^"Player1/LastLap": "Last 10:00.000",
+	}
+	for path: NodePath in texts:
+		(hud.get_node(path) as Label).text = texts[path]
+	var overlay: CanvasLayer = _race.get_node(^"DebugOverlay")
+	overlay.show()
+	await _run_ticks(3)
+
+	var panel := (overlay.get_node(^"Panel") as Control).get_global_rect()
+	# The walls fill everything but the road.
+	var walls := _race.get_node(^"Track/Walls").get_children()
+	for path: NodePath in texts:
+		# With room for the text outline and the white edge of the road.
+		var rect := (hud.get_node(path) as Label).get_global_rect().grow(4.0)
+		var corners := PackedVector2Array([
+			rect.position, Vector2(rect.end.x, rect.position.y),
+			rect.end, Vector2(rect.position.x, rect.end.y),
+		])
+		assert_true(walls.any(func(wall: CollisionPolygon2D) -> bool:
+			return Geometry2D.clip_polygons(corners, wall.polygon).is_empty()),
+				"%s at %s is off the road" % [path, rect])
+		assert_false(rect.intersects(panel), "%s is clear of the overlay" % path)
+
+
+func test_digits_do_not_jump_about() -> void:
+	await _add_race(1.0)
+	_race.get_node(^"HUD").set_process(false)
+	for path: NodePath in [^"RaceTime", ^"Player1/LastLap"]:
+		var label: Label = _race.get_node(^"HUD").get_node(path)
+		var widths: Dictionary[float, String] = {}
+		for i: int in 600:
+			# Goes through all digits in every place.
+			label.text = TimeFormat.format_time(i * 0.987)
+			widths[label.get_minimum_size().x] = label.text
+		assert_eq(widths.size(), 1, "widths of %s: %s" % [path, widths])
+
+
+# For tests that count ticks: the race's first one comes right after this.
+func _add_race(countdown_seconds: float) -> void:
+	await get_tree().physics_frame
+	_place_race(RACE_SCENE.instantiate(), countdown_seconds)
+
+
+func _place_race(race: Race, countdown_seconds: float) -> void:
+	race.countdown_seconds = countdown_seconds
+	add_child_autofree(race)
+	_use(race)
+
+
+func _use(race: Race) -> void:
+	_race = race
+	_car = race.get_node(^"Cars/Car")
+
+
+func _drive(car: Car) -> void:
+	var pilot := LapTest.Autopilot.new()
+	pilot.line = (_race.get_node(^"Track/RacingLine") as Path2D).curve
+	pilot.brakes_for_hairpin = true
+	car.add_child(pilot)
+	car.driver = pilot
+
+
+func _watch(check: Callable) -> void:
+	var watcher := Watcher.new()
+	watcher.check = check
+	add_child_autofree(watcher)
+
+
+# The signal comes before the nodes run their tick, so the labels then show the
+# tick before.
+func _run_ticks(count: int) -> void:
+	for i: int in count:
+		await get_tree().physics_frame
+
+
+func _run_until(is_done: Callable) -> void:
+	for tick: int in roundi(TIME_LIMIT * Engine.physics_ticks_per_second):
+		await get_tree().physics_frame
+		if is_done.call():
+			return
+	fail_test("the car did not get there in time")
+
+
+func _text(path: NodePath) -> String:
+	return (_race.get_node(^"HUD").get_node(path) as Label).text
+
+
+func _parse(time: String) -> float:
+	var parts := time.split(":")
+	return parts[0].to_int() * 60 + parts[1].to_float()
+
+
+func _assert_fresh() -> void:
+	assert_eq(_text(^"RaceTime"), "0:00.000")
+	assert_eq(_text(^"Player1/Lap"), "Lap 1/3")
+	assert_eq(_text(^"Player1/LastLap"), "")

@@ -5,10 +5,11 @@ Run the relevant rows after each feature. Repeat all implemented rows before a m
 | Check | Procedure | Expected result | Pass / fail |
 | --- | --- | --- | --- |
 | Handling | Coast, brake, reverse and hit a wall at an angle | Car slows predictably and can drive away | |
-| Lap integrity | Cross finish repeatedly, reverse through a gate, skip gate 2 | No false lap | |
-| Race | Follow all gates in order for three circuits | One result on third finish | |
+| Best time | Finish a time trial, close the game, open it and finish a slower one | "Your first best time!", then the best time from before | |
+| Lap integrity | Cross the finish repeatedly, drive a lap the wrong way, back up over the finish, press R just before it | No false lap. The next normal lap counts | |
+| Race | Hold W during the countdown, then drive three laps | The car waits for "Go!". Laps and clock are right, and the results open on the third finish | |
 | Shared keyboard | Hold W + A and Up + Right together, then try both fire keys | Both drivers respond. Try different bindings or a gamepad if the keyboard drops keys | |
-| Restart | Pause during lap two, resume, then restart | Time freezes on pause. Restart clears progress and effects | |
+| Restart | Pause during lap two, resume, then restart. After the results, race again | Time freezes on pause. Both start over with a countdown, no laps and a clock at zero | |
 | Combat | Cross strip twice in one lap, fire, hit during immunity | One charge, one spend, no repeated slowdown | |
 | Career | Lose once, reopen results, buy grip, relaunch | 60 earned once, zero left, grip owned | |
 | Versus | Finish a local match and reopen career | Career unchanged | |
@@ -18,9 +19,9 @@ Run the relevant rows after each feature. Repeat all implemented rows before a m
 
 ## Session log
 
-Follow the [playtest instructions](playtests/README.md). They explain how to get the staging build, what to try and what to write down, with a report to copy. The first report is the [drive of 2026-12-23](playtests/2026-12-23-driving.md).
+Follow the [playtest instructions](playtests/README.md). They explain how to get the staging build, what to try and what to write down, with a report to copy. The reports so far are the [drive of 2026-12-23](playtests/2026-12-23-driving.md) and the [time trial of 2026-12-24](playtests/2026-12-24-time-trial.md).
 
-For the first outside playtest, watch where the driver first loses control. Ask which corner they would like to try again. Compare lap times and wall hits across three attempts before adjusting handling.
+For the first outside playtest, watch where the driver first loses control. Ask which corner they would like to try again. The owner found curves "a bit hard" but fine with practice, so note whether a new player gets the hang of them. Compare lap times and wall hits across three attempts before adjusting handling.
 
 ## Automated check
 
@@ -34,7 +35,7 @@ GODOT=/Applications/Godot.app/Contents/MacOS/Godot game/tools/check.sh
 | --- | --- |
 | import | Assets import without errors |
 | load | Every script, scene and resource outside `addons` loads, even if nothing uses it yet, and no scene loses nodes |
-| smoke | The main scene runs for all of 120 frames without errors |
+| smoke | The main scene runs for all of 240 frames, which includes the countdown and a second of racing, without errors |
 | tests | Every GUT test runs and passes, and no test is left out because of its name or folder |
 
 It exits 0 if everything passed, 1 if a step failed and 2 if it could not start. A step that takes longer than 180 seconds is stopped and fails. Set `CHECK_TIMEOUT` to change the limit, and `CHECK_LOG_DIR` to keep the full logs.
@@ -58,6 +59,23 @@ GUT skips tests that break its naming rules, so the check fails and names the fi
 
 Helper scripts and shared base classes can live in `game/tests`. Do not start their file names with `test_`. A base class may contain `test_` functions if a test file extends it.
 
+### Saves in tests
+
+Tests never touch the player's saves. Whatever runs as `godot -s script.gd`, which includes GUT, the smoke step and any script of your own, gets an empty temporary folder from `SaveLocation.get_dir()`. Godot deletes it at the end. There is nothing to remember in a test, as long as game code finds its save folder through `SaveLocation`; a test fails if another script names the player's folder.
+
+- All tests in one run share that folder. For a folder of its own, a test sets the environment variable `BORA_SAVE_DIR` and puts it back afterwards.
+- Set the same variable to play without touching your own times: `BORA_SAVE_DIR=/tmp/bora-try godot --path game`.
+- The test with a save file that cannot be opened is `pending` when you run the check as root, who can open every file. It runs in CI and for a normal user.
+- Running tests from GUT's panel in the editor is not protected, because GUT then runs as an ordinary scene. The panel is off in this project.
+
+### Clicks in tests
+
+A simulated click can miss the game without any error, and a test that expects nothing to happen then passes for the wrong reason. `test_pause.gd` and `test_results_screen.gd` show how to avoid it:
+
+- Send it with `get_tree().root.push_input(event, true)`. Without `true` the place counts in window pixels, and the window has another size without a screen.
+- Hide GUT's own window in `before_all()`, because it lies on top of the game.
+- If the click should change nothing, check that a control received it.
+
 ### Lap test
 
 `game/tests/test_laps.gd` protects the handling the owner approved on 2026-12-23. An autopilot drives the race's own car for three laps, once braking for the hairpin and once flat-out. The test expects:
@@ -69,7 +87,7 @@ Helper scripts and shared base classes can live in `game/tests`. Do not start th
 
 If it fails, the handling, the track or the starting place changed. If that was not intended, fix the change. If it was, have the owner drive it, then replace the lap times at the top of the file with the ones the test prints. Do not widen the tolerance.
 
-The times were measured on Linux. Lap times barely change even at half or four times the tick rate, so a Mac should agree, but nobody has compared yet. If the test fails on one computer and passes in CI with the same code, report the printed times.
+The times were measured on Linux. Lap times barely change even at half or four times the tick rate, and the test also passed on a Mac with Apple Silicon, at `fc3244b`. If the test fails on one computer and passes in CI with the same code, report the printed times.
 
 It does not notice a change in coasting or reversing, which the autopilot never does, or these:
 

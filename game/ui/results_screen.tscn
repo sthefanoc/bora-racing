@@ -1,0 +1,61 @@
+[gd_scene format=3 uid="uid://ben2xly0dhgc3"]
+
+[ext_resource type="Script" uid="uid://sgsbh7mkrhqa" path="res://ui/results_screen.gd" id="1_results"]
+[ext_resource type="Theme" uid="uid://dkoug7aqkbwv" path="res://ui/panel_theme.tres" id="2_theme"]
+
+[node name="ResultsScreen" type="CanvasLayer" unique_id=1854895733]
+layer = 40
+visible = false
+script = ExtResource("1_results")
+
+[node name="Center" type="CenterContainer" parent="." unique_id=403102486]
+offset_left = 485.0
+offset_top = 75.0
+offset_right = 1085.0
+offset_bottom = 560.0
+mouse_filter = 2
+theme = ExtResource("2_theme")
+
+[node name="Panel" type="PanelContainer" parent="Center" unique_id=91632721]
+layout_mode = 2
+
+[node name="Rows" type="VBoxContainer" parent="Center/Panel" unique_id=1625824496]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Center/Panel/Rows" unique_id=1324686976]
+layout_mode = 2
+theme_override_font_sizes/font_size = 40
+text = "Results"
+horizontal_alignment = 1
+
+[node name="Times" type="GridContainer" parent="Center/Panel/Rows" unique_id=26473458]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 2
+
+[node name="BestTime" type="Label" parent="Center/Panel/Rows" unique_id=1093385714]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+
+[node name="RaceAgain" type="Button" parent="Center/Panel/Rows" unique_id=679346703]
+layout_mode = 2
+focus_neighbor_left = NodePath(".")
+focus_neighbor_top = NodePath("../Quit")
+focus_neighbor_right = NodePath(".")
+focus_neighbor_bottom = NodePath("../Quit")
+focus_next = NodePath("../Quit")
+focus_previous = NodePath("../Quit")
+text = "Race again"
+
+[node name="Quit" type="Button" parent="Center/Panel/Rows" unique_id=1662252156]
+layout_mode = 2
+focus_neighbor_left = NodePath(".")
+focus_neighbor_top = NodePath("../RaceAgain")
+focus_neighbor_right = NodePath(".")
+focus_neighbor_bottom = NodePath("../RaceAgain")
+focus_next = NodePath("../RaceAgain")
+focus_previous = NodePath("../RaceAgain")
+text = "Quit"

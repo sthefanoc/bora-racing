@@ -4,7 +4,7 @@ Use Godot 4 and GDScript. The built-in 2D editor lets us place walls, start posi
 
 File locations, naming and code style are in the [conventions](conventions.md).
 
-The driving contracts below were built in M1. Race rules, the HUD, computer drivers, content and storage are plans for later milestones. If an issue changes a contract, update this file in the same PR.
+The driving contracts below were built in M1, and the [race states and clock](#states-and-clock) in M2, along with the [gates and laps](#gates-and-laps) and the [results](#finish-and-results). The [HUD](#hud) shows the race and the [results screen](#results-screen) its times. The [best times](#best-times) are the first thing that is saved. Computer drivers, content and the career save are plans for later milestones. If an issue changes a contract, update this file in the same PR.
 
 ## Project settings
 
@@ -17,7 +17,7 @@ The driving contracts below were built in M1. Race rules, the HUD, computer driv
 | --- | --- |
 | 1 walls | Track edges |
 | 2 cars | Cars |
-| 3 gates | Checkpoints and finish line |
+| 3 gates | Reserved. Gates compare positions instead of using physics areas |
 | 4 surfaces | Grip and other surface areas |
 | 5 projectiles | Pulse shots |
 
@@ -31,19 +31,29 @@ Build only the pieces needed by the current milestone.
 Race (Node2D)                    race/race.tscn, owns race state, clock and results
   Track (Node2D)                 one interchangeable scene per layout
     Walls (StaticBody2D)         collision shapes along both edges
-    Starts (Marker2D children)   Start1, Start2 …, one per driver
-    Gates (Area2D children)      ordered checkpoints and finish line, empty in M1
+    Starts (Marker2D children)   Start1, Start2 …, in the order of the cars under Cars
+    Gates (Gate children)        Checkpoint1, Checkpoint2 … and Finish, in race order
     RacingLine (Path2D)          drawn in race direction, for autopilot and AI
   Cars (Node2D)                  instances of car/car.tscn
     Car (CharacterBody2D)        movement and collision response
       Body (Polygon2D)           replace with original sprite later
       Collision (CollisionShape2D)  28 × 14 rectangle, nose toward +X
       HumanDriver (Node)         keyboard control, added in race.tscn and not in car.tscn
-  HUD (CanvasLayer)              countdown, laps, charge and results
+  HUD (CanvasLayer)              ui/hud.tscn, countdown, race time, laps; later charge
+  ResultsScreen (CanvasLayer)    ui/results_screen.tscn, hidden until the race ends
+  PausePanel (CanvasLayer)       ui/pause_panel.tscn, hidden until Escape
   DebugOverlay (CanvasLayer)     ui/debug_overlay.tscn, live values of its exported car, hidden until F3
 ```
 
-**Track contract** Every track has the child names above. A start marker's +X axis is the race direction. Wall collision matches the visible edge. `tracks/track.gd` generates the road and the walls from `RacingLine`, which is currently also the center of the road. The first track is `tracks/test_oval.tscn`, with a road about 140 px wide and one hairpin, close to 180°, of about 90–110 px centerline radius. A 90° corner that size would not do, because a car can cut across it flat-out. The whole course fits the 1280 × 720 view.
+**Track contract** Every track has the child names above. A start marker's +X axis is the race direction. Start markers sit just behind the finish line, with a few pixels between the cars. Put them side by side, equally far from the line, so that no place is faster. Wall collision matches the visible edge. `tracks/track.gd` generates the road and the walls from `RacingLine`, which is currently also the center of the road. The first track is `tracks/test_oval.tscn`, with a road about 140 px wide and one hairpin, close to 180°, of about 90–110 px centerline radius. A 90° corner that size would not do, because a car can cut across it flat-out. The whole course fits the 1280 × 720 view.
+
+Every layout has its own `id` on `Track`, such as `&"test_oval"`. Best times are saved under it, so do not change it. The track test checks that it exists and is unique.
+
+**Gates** A gate (`tracks/gate.gd`) is a line from wall to wall on the racing line, with +X in race direction. The finish line comes last under `Gates` and is just ahead of the start markers. Only the finish line is visible in the game. Gates do not follow `RacingLine`, so move them after changing it or `road_width`; the track test fails if they no longer fit.
+
+Neighboring gates, including the finish and checkpoint 1, are at most half a lap apart along `RacingLine`. With a longer gap, turning around would be the shorter way to the next gate, and a lap could count without a full trip. The track test checks this too. On the test oval the longest gap is a third of a lap.
+
+After the cars have moved, each gate compares where the center of every car given to `watch(car)` was and is. If that move crosses the line in race direction, it emits `crossed(car, seconds_ago)`. The second value is the time from the crossing to the end of the tick. Resets are not crossings: a car cannot move farther in a tick than its velocity takes it.
 
 ## Driving
 
@@ -116,7 +126,11 @@ The automated tests measure these in the game, with Godot 4.8. The movement, ste
 - **Track:** the test oval's 140 px road fits the view and its walls have no gaps. Car-sized bodies at 360 px/s neither pass through the walls nor snag on them.
 - **Steering:** the turn radius is 43 px at 150 px/s and 185 px at 360 px/s, within 5%.
 - **Walls:** with throttle held, the car settles at 310, 217, 110 and 72 px/s at 10°, 30°, 60° and 90° to the wall, within 5%, and `wall_hit` comes once per contact. A contact continues after five ticks off the wall and has ended after seven.
+- **Gates:** on the test oval, cars at full speed, at half throttle and along either wall pass every gate exactly once per lap. Backward crossings and resets are never reported, and a skipped checkpoint gives no lap.
+- **Starting grid:** both places on the test oval take the same time for the first lap, within 0.03 seconds.
 - **Laps:** an autopilot drives the starter car for three laps in the race. Braking for the hairpin takes about 7.9 seconds per lap without touching a wall, and flat-out about 8.1. The [lap test](testing.md#lap-test) has the details.
+- **Whole loop:** two races from launch with only key presses: countdown, three laps, results, saved best time, Race again. In another race a car tries every cheat, and still gets three laps and the right total.
+- **Results:** an autopilot's total and lap times match its crossings, worked out from its positions and the number of ticks, within 0.0005 seconds. Two cars that finish 2 px apart in the same tick get the right winner in either node order.
 
 In earlier autopilot runs with the game's own car and track, braking for the hairpin beat driving flat-out by about 0.15 to 0.33 seconds on laps of about 8 seconds, depending on the line. The lap tables are in [PR #47](https://github.com/sthefanoc/bora-racing/pull/47) and its review comment.
 
@@ -128,12 +142,125 @@ For the computer driver, aim at a point ahead along the racing line and slow dow
 
 ## Race rules
 
-Countdown → Running → Results. Freeze controls and timer outside Running. Start just behind the finish line expecting checkpoint 1. A gate signals its ID and car to Race. Accept only the expected ID and a positive dot product between velocity and the gate's forward arrow. Require checkpoints 1, 2 and 3 before finish, then increment completed laps and expect 1 again. Keep progress per car. The first car to complete three laps wins. Compare crossing times within the physics tick for close finishes and allow a draw for identical times. A draw pays second place and does not count as a win.
+### States and clock
+
+`Race` in `race/race.gd` owns the state and the clock. A race goes through its states once, in this order. To start over, load the scene again.
+
+| `Race.State` | Cars | `race_time` | Ends when |
+| --- | --- | --- | --- |
+| `COUNTDOWN` | Hold still | 0 | `countdown_seconds` (3) have passed |
+| `RUNNING` | Obey their drivers | Runs | Every car has [finished](#finish-and-results) |
+| `RESULTS` | Coast to a stop | Stands still | |
+
+- `state`, `countdown_left` and `race_time` are for reading only. `state_changed(state: Race.State)` reports each change. A new race is already in `COUNTDOWN`, which sends no signal.
+- Race calls `end_race()` itself. Other code can call it to stop a race early. It does nothing outside `RUNNING`. Do not call it from a `lap_completed` handler, which would drop a car that finishes later in the same tick.
+- Race switches `controls_enabled` on its cars when the state changes, and off for each car that finishes. While it is off, the car ignores its driver and all its commands are zero, so it coasts to a stop or stays parked.
+- The cars under `Cars` when the race enters the tree take part. The first starts on `Start1`, the second on `Start2` and so on. A car without a marker, or one added later, stays parked where it is, even inside a wall, and Race reports an error that names it. The game has one car; the test oval has two markers.
+- Both timers count physics time. They pause with the scene tree and do not depend on the frame rate. At 60 ticks per second the default countdown takes 180 ticks, and a held accelerator moves the car on the next tick, the first of `RUNNING`.
+- Race runs before its cars, so in a car's tick `race_time` is already the time at the end of that tick. Gates run after the cars and report a crossing in the tick in which it happens, at `race_time - seconds_ago`.
+- Set `countdown_seconds` to 0 before adding the race to the tree to start driving on its first tick. Tests do this to skip the wait.
+- Escape (`pause`) pauses the scene tree in any state. `RaceRestart.restart(tree)` unpauses it and reloads the scene; use it wherever a button starts the race over. Cars that code added to the race are not in the scene file, so that code has to add them again.
+- R (`dev_reset`) moves every car to its own marker, where it begins its current lap again. Completed laps, state, countdown and clock stay as they are.
+
+### HUD
+
+`ui/hud.tscn` shows the countdown (3, 2, 1, Go!), the race time, and the current lap and last lap time of its exported `car`. It only reads `race` and listens to `lap_completed`, so removing it changes nothing about the race. After `Race.LAP_COUNT` laps it stays on the last one, such as "Lap 3/3".
+
+`TimeFormat.format_time()` in `ui/time_format.gd` writes every time as m:ss.mmm. Use it wherever a time is shown.
+
+The labels sit on the infield of the test oval, off the road and clear of the debug overlay. The space to the right of `Player1` is for a second player. A track with another shape needs another layout.
+
+### Gates and laps
+
+A lap is checkpoints 1, 2 and 3 in race direction, then the finish. [Gates](#scene-structure) report crossings in race direction and Race passes them on to one `LapProgress` (`race/lap_progress.gd`) per car, only in `RUNNING`.
+
+- `LapProgress` accepts only the gate that comes next, starting with checkpoint 1. Any other gate is ignored, including the finish just ahead of the start. A driver who skipped a gate can go back to it or pass it the next time around.
+- `lap_completed(car: Car, laps: int, time: float)` reports each lap with the `race_time` at which the car crossed the finish line, exact to a fraction of a tick. `get_laps(car)` returns the count for a car that takes part.
+
+Cars that cross in the same tick are reported one after the other, not in the order they crossed. Compare their `time`.
+
+### Finish and results
+
+A car finishes when it completes `Race.LAP_COUNT` (3) laps. It then ignores its driver, rolls to a stop and collects no more laps, while the other cars race on.
+
+- The race ends in the tick in which the last car finishes, once all gates have reported and before the next frame is drawn. With one car that is its own finish. `race_time` is then set back from the end of the tick to the exact time of that last finish, so the clock shows it.
+- Race waits for all cars, because every car in the game has a player. When computer cars arrive in M4, `_end_race_if_all_finished()` should wait only for the players. Decide then what the results show for a computer car that is still racing.
+- `results_ready(results: Array[CarResult])` hands over the results once, right after `state_changed`. The winner comes first. A car that has not finished, possible only after an early `end_race()`, is not in the list.
+
+| `CarResult` | Meaning |
+| --- | --- |
+| `car` | The car. It is gone after a restart, so do not keep it |
+| `position` | 1 for the winner |
+| `is_draw` | True if another car has the same position |
+| `total_time` | Exact time of the finish, in seconds |
+| `lap_times` | Seconds per lap. They add up to `total_time`, but not always once each is rounded for display |
+
+The lowest total time wins. Times within `CarResult.DRAW_TOLERANCE`, 10 millionths of a second, are a draw. Cars that draw share the better position and the next car skips the shared ones, so a draw for first gives 1, 1, 3. The order of the nodes decides nothing, except which of two equal cars is listed first. In career a draw pays second place and does not count as a win.
+
+### Time trial
+
+The game starts in the time trial, and until M3 there is nothing else. `TimeTrial` in `race/time_trial.gd` holds its rules in one place: one car, `Race.LAP_COUNT` laps and `starter_stats.tres`. `follows_rules(results)` tells whether a finished race kept to them. `race.tscn` is set up that way, and a race with other cars or stats runs as usual but saves no time.
+
+When the last car finishes, Race passes the total to `BestTimes.record()` and puts the answer in `best_time_attempt`, before `results_ready`. It stays null under other rules and when something calls `end_race()` early.
+
+### Results screen
+
+`ui/results_screen.tscn` opens on `results_ready` with the lap times, the total, Race again and Quit. The best lap is marked. Several cars stand side by side, winner first, with their position and node name; the versus results in M3 replace that.
+
+- For half a second after opening, `GUARD_SECONDS`, it ignores new presses of Enter, Space and the mouse. A key held since before the finish only sends repeats, which buttons ignore. The guard counts race ticks, so it waits during a pause.
+- Race again has the focus, and gets it back when the pause panel closes.
+- Each time is rounded on its own, so it reads the same as on the HUD, and the total is the finish time. The laps shown can add up to a millisecond or two more or less.
+- It covers the HUD on the infield of the test oval and leaves the straight below free, where the car rolls to a stop. A track with another shape needs another place.
+- The line `BestTime`, between `Times` and `RaceAgain`, says whether this was the first time, a new best or not beaten, with the time to compare with. If saving failed it says so, and the results stay. There is no room for another line above the road.
+
+The results screen and the pause panel share their look through `ui/panel_theme.tres`.
+
+## Best times
+
+`BestTimes` in `race/best_times.gd` keeps the best total time per track ID in `best_times.json`:
+
+```json
+{
+	"best_times_msec": {
+		"test_oval": 24455
+	},
+	"version": 1
+}
+```
+
+Times are whole milliseconds, as shown on screen, so a run that reads the same as the best one is a tie and not a new best. A file with a time that is not a whole number from 1 to 24 hours counts as damaged.
+
+`BestTimes` has only static functions and reads the file each time. Nothing has to be kept between races, so it needs no autoload.
+
+## Saving files
+
+**Where** `SaveLocation.get_dir()` in `save/save_location.gd` is the only place that names the player's folder, `user://`. Tests and tools [get another one](testing.md#saves-in-tests).
+
+**How** `SaveFile` in `save/save_file.gd` handles one JSON file with a version. Give it a name, a version and a function that checks the data. The career save reuses it.
+
+`save_data()` returns false if it did not work. It goes through these steps, and a crash between any two leaves the last good save as the file or its backup:
+
+1. Write `name.new.json`, read it back and check it.
+2. Rename a damaged file or backup to `name.damaged-1.json`, or the next free number.
+3. Rename the current file to `name.backup.json`, replacing the older backup.
+4. Rename the new file to `name.json`.
+
+Nothing is renamed onto the current file. On macOS and Linux that would be safe, but on Windows Godot deletes the target first, and a crash right then would lose it.
+
+`load_data()` never changes a file. If the file is missing, damaged or from a newer version, it returns the backup, and an empty dictionary without one. A file from a newer version, or one that cannot be opened, may be fine. It is left alone and nothing is saved until it is gone.
+
+Before raising a version, teach `SaveFile` to convert older files. Until then they count as damaged.
 
 ## Content and storage
 
 Store shared car stats and shop definitions in Godot Resources with stable IDs. Keep current speed, effects and ammo on each car instance. Each city has a stable ID (for example, `sao_paulo`), a display name (São Paulo) and an ordered list of event IDs. Save IDs so changing a display name preserves progress. Event data references a track scene, rules, lap count and unlock ID.
 
-Keep career state in a Profile autoload once the garage exists. Save version, credits, owned IDs, selected loadout, unlocked events and best times in [user://](https://docs.godotengine.org/en/stable/tutorials/io/data_paths.html)profile.json. Validate types, nonnegative balances and known IDs on load. Write a temporary file, verify it, preserve the previous valid file as backup and replace the main file. On failure show a retry option. Preserve unreadable files for recovery.
+Keep career state in a Profile autoload once the garage exists. Save version, credits, owned IDs, selected loadout, and unlocked events in `profile.json`, through [`SaveFile`](#saving-files). Validate types, nonnegative balances and known IDs on load. On failure show a retry option. Best times stay in their own file, so a problem with one does not affect the other.
+
+Limits of what is saved today:
+
+- **Best times know only the track.** After a change to the car stats or to a layout that keeps its `id`, the old times stay, and may be impossible to beat. Decide then whether to give the layout a new `id` or to drop the old times.
+- **No lock.** Two copies of the game that run at once share the files, and one can undo what the other saved. For best times that is acceptable. The career save has to consider it.
+- **A crash is a killed program, not a power cut.** Nothing forces the data onto the disk, so a power cut can lose or damage more than the last save.
 
 Apply rewards once on entering Results in career. Save balance and unlocks together. Purchases check ownership and funds before changing both inventory and balance. Keep menu redraws free of transactions. Never store mutable player data in the project folder.

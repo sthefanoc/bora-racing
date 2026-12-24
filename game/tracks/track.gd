@@ -13,6 +13,10 @@ const EDGE_WIDTH := 4.0
 ## wall thick where the road runs close to the edge of the view.
 const GROUND := Rect2(-200, -200, 1680, 1120)
 
+## Names this layout in saves, in snake_case. Every layout has its own. Changing it
+## loses the best times on the track, and players never see it.
+@export var id: StringName
+
 @export_range(60, 300, 5, "suffix:px") var road_width := 140.0:
 	set(value):
 		road_width = value
