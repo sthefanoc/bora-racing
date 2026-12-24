@@ -99,8 +99,8 @@ func test_a_whole_race_saves_no_best_time() -> void:
 
 	# The screen shows the numbers that are on the cars.
 	var times: GridContainer = _race.get_node(^"ResultsScreen/Center/Panel/Rows/Times")
-	assert_eq((times.get_child(1) as Label).text, "1. Player 2")
-	assert_eq((times.get_child(3) as Label).text, "2. Player 1")
+	assert_eq((times.get_child(6) as Label).text, "Player 2")
+	assert_eq((times.get_child(11) as Label).text, "Player 1")
 
 
 func test_an_existing_best_time_stays() -> void:

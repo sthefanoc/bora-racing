@@ -1,9 +1,10 @@
 extends CanvasLayer
-## Shows the times when the race ends, with buttons to race again or go
-## back to the start screen.
+## Shows how the race went when it ends, with buttons to race again or go back to the
+## start screen.
 ##
-## Without a finished car, after a race that was stopped early, it shows only the
-## buttons.
+## A car on its own gets its lap times, or only the buttons if it did not finish.
+## Several cars get the name of the winner and a table with one row per car, also for
+## those that did not finish.
 
 ## For this long after opening, the screen ignores new presses, because a player who
 ## is still driving cannot mean them.
@@ -12,11 +13,15 @@ const GUARD_SECONDS := 0.5
 ## counts as ui_focus_next here.
 const MENU_ACTIONS: Array[StringName] = [&"ui_accept", &"ui_up", &"ui_down", &"ui_focus_next"]
 const BEST_COLOR := Color(1, 0.8, 0.2)
+## Stands for a position or a time that a car does not have.
+const NOTHING := "–"
 
 @export var race: Race
+@export var standings: Standings
 
 var _guard_left := 0.0
 
+@onready var _title: Label = $Center/Panel/Rows/Title
 @onready var _times: GridContainer = $Center/Panel/Rows/Times
 @onready var _best_time: Label = $Center/Panel/Rows/BestTime
 @onready var _race_again: Button = $Center/Panel/Rows/RaceAgain
@@ -51,48 +56,88 @@ func _on_results_ready(results: Array[CarResult]) -> void:
 	# After a restart in the tick of the finish, the old race still reports once.
 	if not is_inside_tree():
 		return
-	_fill_times(results)
+	if race.get_cars().size() > 1:
+		_show_winner(results)
+		_fill_ranking(results)
+		_race_again.text = "Rematch"
+	else:
+		_fill_lap_times(results)
 	_fill_best_time(race.best_time_attempt)
 	_guard_left = GUARD_SECONDS
 	show()
 	_race_again.grab_focus()
 
 
-# One row per lap and one for the total. Each car has two columns, for its times
-# and for the mark beside its best lap. Several cars come winner first.
+# One row per lap and one for the total. The last column marks the best lap.
 #
 # Every time is rounded on its own, so each is the same as on the HUD. The laps can
 # therefore add up to a millisecond or two more or less than the total.
-func _fill_times(results: Array[CarResult]) -> void:
+func _fill_lap_times(results: Array[CarResult]) -> void:
 	_times.visible = not results.is_empty()
 	if results.is_empty():
 		return
-	_times.columns = 1 + 2 * results.size()
-	if results.size() > 1:
-		_add_cell("")
-		for result: CarResult in results:
-			_add_cell("%d. %s" % [result.position, _get_name(result.car)])
-			_add_cell("")
+	var result := results[0]
+	_times.columns = 3
 	for lap: int in Race.LAP_COUNT:
 		_add_cell("Lap %d" % (lap + 1))
-		for result: CarResult in results:
-			var time := TimeFormat.format_time(result.lap_times[lap])
-			# Compares what is shown, so laps that look the same are marked alike.
-			var is_best := time == TimeFormat.format_time(result.lap_times.min() as float)
-			var time_cell := _add_cell(time)
-			var mark := _add_cell("best lap" if is_best else "", 20)
-			if is_best:
-				time_cell.modulate = BEST_COLOR
-				mark.modulate = BEST_COLOR
+		var time := TimeFormat.format_time(result.lap_times[lap])
+		# Compares what is shown, so laps that look the same are marked alike.
+		var is_best := time == TimeFormat.format_time(result.lap_times.min() as float)
+		var time_cell := _add_cell(time)
+		var mark := _add_cell("best lap" if is_best else "", 20)
+		if is_best:
+			time_cell.modulate = BEST_COLOR
+			mark.modulate = BEST_COLOR
 	_add_cell("Total", 36)
+	_add_cell(TimeFormat.format_time(result.total_time), 36)
+	_add_cell("")
+
+
+# Says the same as the HUD did while the others were still racing.
+func _show_winner(results: Array[CarResult]) -> void:
+	if results.is_empty():
+		_title.text = "No winner"
+	elif results[0].is_draw:
+		_title.text = "Draw!"
+	else:
+		_title.text = "%s wins!" % _get_name(results[0].car)
+		_title.modulate = _get_color(results[0].car)
+
+
+# One row per car, in its player's color: first those that finished, winner first, then
+# the others by how far they came.
+func _fill_ranking(results: Array[CarResult]) -> void:
+	_times.columns = 5
+	for heading: String in ["", "", "Laps", "Total", "Best lap"]:
+		_add_cell(heading, 20)
 	for result: CarResult in results:
-		_add_cell(TimeFormat.format_time(result.total_time), 36)
-		_add_cell("")
+		_add_car(result.car, "%d." % result.position, TimeFormat.format_time(result.total_time))
+	var unfinished := race.get_cars()
+	for result: CarResult in results:
+		unfinished.erase(result.car)
+	unfinished.sort_custom(func(a: Car, b: Car) -> bool:
+		return standings.get_position(a) < standings.get_position(b))
+	for car: Car in unfinished:
+		_add_car(car, NOTHING, "Not finished")
+
+
+func _add_car(car: Car, position: String, total: String) -> void:
+	var lap_times := race.get_lap_times(car)
+	var best_lap := NOTHING if lap_times.is_empty() \
+			else TimeFormat.format_time(lap_times.min() as float)
+	var laps := "%d/%d" % [race.get_laps(car), Race.LAP_COUNT]
+	for text: String in [position, _get_name(car), laps, total, best_lap]:
+		_add_cell(text).modulate = _get_color(car)
 
 
 func _get_name(car: Car) -> String:
 	var player := Player.of(car)
 	return "Player %d" % player.number if player != null else str(car.name)
+
+
+func _get_color(car: Car) -> Color:
+	var player := Player.of(car)
+	return player.color if player != null else Color.WHITE
 
 
 func _fill_best_time(attempt: BestTimes.Attempt) -> void:

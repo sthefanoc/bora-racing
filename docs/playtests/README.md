@@ -66,7 +66,7 @@ If you only have a few minutes, do steps 1, 2 and 6.
    Then check where it is kept: in Finder, choose **Go > Go to Folder** and paste `~/Library/Application Support/Godot/app_userdata/Bora Racing/`. The folder should exist and contain `best_times.json`. Do not change it.
 7. **Driving values** Turn them on with F3, drive a lap and turn them off.
 
-8. **Two players** Go back to the menu: press Esc and choose **Menu**. Then choose **Versus**. Player 1 is orange and drives with W/A/S/D, player 2 is blue and uses the arrow keys. The cars bump into each other. The screen shows the laps and the position of each of you, and R moves both cars. Can you both find your car at any moment? Is the position right when you overtake each other? Finish a race and let one player stop on the way: after the other one wins, the race ends within 30 seconds. Is that too long or too short? Then go back to the menu and finish a time trial: the results should still know your best time from before.
+8. **Two players** Go back to the menu: press Esc and choose **Menu**. Then choose **Versus**. Player 1 is orange and drives with W/A/S/D, player 2 is blue and uses the arrow keys. The cars bump into each other. The screen shows the laps and the position of each of you, and R moves both cars. Can you both find your car at any moment? Is the position right when you overtake each other? Finish a race and let one player stop on the way: after the other one wins, the race ends within 30 seconds. Is that too long or too short? The results should name the winner, and show the other player as not finished with the laps they did. Can you tell at a glance who won? Press Return once for a rematch, while the other player still holds a driving key, and race again. Then go back to the menu and finish a time trial: the results should still know your best time from before.
 
 If you are watching someone else, do not help. Note where they first lose control and what they say.
 
@@ -107,7 +107,7 @@ Copy this report into a new file here named after the date and subject, such as 
 - Best time before quitting, and after opening the game again:
 - `best_times.json` is in the folder from step 6: yes / no
 - F3 (needed Fn?):
-- Two players (keys that did not work together, losing sight of your car, positions, waiting after the first finish):
+- Two players (keys that did not work together, losing sight of your car, positions, waiting after the first finish, results and rematch):
 - Project check, last line:
 - First loss of control (where, and why):
 - Errors in the Debugger:
