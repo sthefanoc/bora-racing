@@ -62,6 +62,8 @@ If you only have a few minutes, do steps 1, 2 and 6.
 4. **Pause and restart** Press Esc in the middle of a lap. The car and the clock should stand still. Press Esc again and drive on. Then pause once more and choose **Restart**: you get a new countdown, no laps and a clock at zero.
 5. **Corners and walls** Do a few laps with W held through the hairpin and a few slowing down before it. Which feels better, and which is faster? Hit a wall lightly, at an angle and straight on. Can you get away without R?
 6. **Your best time** Finish a race. Write down the best time, which is your total if you just beat it. Choose **Quit** in the results. Look for [error messages](#4-write-it-down), then quit Godot too. Open everything again and finish a slower race. The results should show the best time from before.
+
+   Then check where it is kept: in Finder, choose **Go > Go to Folder** and paste `~/Library/Application Support/Godot/app_userdata/Bora Racing/`. The folder should exist and contain `best_times.json`. Do not change it.
 7. **Driving values** Turn them on with F3, drive a lap and turn them off.
 
 If you are watching someone else, do not help. Note where they first lose control and what they say.
@@ -100,6 +102,7 @@ Copy this report into a new file here named after the date and subject, such as 
 - Hairpin, W held or slowing down (which felt better, which was faster):
 - Getting away from walls:
 - Best time before quitting, and after opening the game again:
+- `best_times.json` is in the folder from step 6: yes / no
 - F3 (needed Fn?):
 - Project check, last line:
 - First loss of control (where, and why):

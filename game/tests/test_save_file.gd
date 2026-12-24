@@ -126,6 +126,24 @@ func test_the_backup_is_read_beside_a_newer_file() -> void:
 	assert_eq(_open().load_data().get("count"), 4.0)
 
 
+# It may be fine, so it must not be set aside as damaged.
+func test_a_file_that_cannot_be_opened_is_never_touched() -> void:
+	for name: String in ["things.json", "things.backup.json"]:
+		_use_new_dir()
+		var text := GOOD % 5
+		_write(name, text)
+		FileAccess.set_unix_permissions(_path(name), 0)
+		if FileAccess.open(_path(name), FileAccess.READ) != null:
+			pending("root can open every file, and Windows has no such permissions")
+			return
+		assert_eq(_open().load_data(), {}, name)
+		assert_false(_open().save_data({"count": 6}), name)
+		assert_eq(_files(), [name] as Array[String])
+		FileAccess.set_unix_permissions(_path(name),
+				FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER)
+		assert_eq(_text_in(name), text)
+
+
 func test_impossible_data_is_not_saved() -> void:
 	assert_true(_open().save_data({"count": 1}))
 	for data: Dictionary in [{}, {"count": -1}, {"count": "2"}] as Array[Dictionary]:

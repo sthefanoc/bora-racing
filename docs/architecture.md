@@ -257,4 +257,10 @@ Store shared car stats and shop definitions in Godot Resources with stable IDs. 
 
 Keep career state in a Profile autoload once the garage exists. Save version, credits, owned IDs, selected loadout, and unlocked events in `profile.json`, through [`SaveFile`](#saving-files). Validate types, nonnegative balances and known IDs on load. On failure show a retry option. Best times stay in their own file, so a problem with one does not affect the other.
 
+Limits of what is saved today:
+
+- **Best times know only the track.** After a change to the car stats or to a layout that keeps its `id`, the old times stay, and may be impossible to beat. Decide then whether to give the layout a new `id` or to drop the old times.
+- **No lock.** Two copies of the game that run at once share the files, and one can undo what the other saved. For best times that is acceptable. The career save has to consider it.
+- **A crash is a killed program, not a power cut.** Nothing forces the data onto the disk, so a power cut can lose or damage more than the last save.
+
 Apply rewards once on entering Results in career. Save balance and unlocks together. Purchases check ownership and funds before changing both inventory and balance. Keep menu redraws free of transactions. Never store mutable player data in the project folder.

@@ -65,6 +65,7 @@ Tests never touch the player's saves. Whatever runs as `godot -s script.gd`, whi
 
 - All tests in one run share that folder. For a folder of its own, a test sets the environment variable `BORA_SAVE_DIR` and puts it back afterwards.
 - Set the same variable to play without touching your own times: `BORA_SAVE_DIR=/tmp/bora-try godot --path game`.
+- The test with a save file that cannot be opened is `pending` when you run the check as root, who can open every file. It runs in CI and for a normal user.
 - Running tests from GUT's panel in the editor is not protected, because GUT then runs as an ordinary scene. The panel is off in this project.
 
 ### Clicks in tests

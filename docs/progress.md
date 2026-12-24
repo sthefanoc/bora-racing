@@ -39,11 +39,11 @@ M2 tasks merged to `staging`:
 - BR-026 · Starting grid ([#74](https://github.com/sthefanoc/bora-racing/pull/74))
 - BR-033 + BR-034 · Winners, draws and race results ([#75](https://github.com/sthefanoc/bora-racing/pull/75))
 - BR-036 · Results screen and restart options ([#76](https://github.com/sthefanoc/bora-racing/pull/76))
+- BR-037 + BR-038 · Time trial rules and saved best times ([#77](https://github.com/sthefanoc/bora-racing/pull/77))
 
 ## Active tasks
 
-- BR-037 + BR-038 · Time trial rules and saved best times ([#63](https://github.com/sthefanoc/bora-racing/issues/63), [#64](https://github.com/sthefanoc/bora-racing/issues/64)): in review in [#77](https://github.com/sthefanoc/bora-racing/pull/77)
-- BR-039 · Test race progression and invalid laps ([#65](https://github.com/sthefanoc/bora-racing/issues/65)): automated tests and new [playtest instructions](playtests/README.md), built on #77. The owner's playtest and its report follow in a separate pull request
+- BR-039 · Test race progression and invalid laps ([#65](https://github.com/sthefanoc/bora-racing/issues/65)): automated tests and new [playtest instructions](playtests/README.md), in [#78](https://github.com/sthefanoc/bora-racing/pull/78). The owner's playtest and its report follow in a separate pull request
 
 ## Blockers
 
@@ -64,7 +64,7 @@ The owner also chose to count that drive as the first playtest.
 
 ## Next recommended tasks
 
-1. Merge #77, then the tests of BR-039.
+1. Merge the tests of BR-039, #78.
 2. The owner's M2 playtest on a Mac, following the [instructions](playtests/README.md) from start to finish, with a report. It closes BR-039 and with it M2, and settles the last open criterion of BR-023 ([#24](https://github.com/sthefanoc/bora-racing/issues/24)).
 3. The promotion of M2 to `production`.
 
