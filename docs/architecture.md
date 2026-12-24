@@ -36,7 +36,7 @@ Race (Node2D)                    race/race.tscn, owns race state, clock and resu
     RacingLine (Path2D)          drawn in race direction, for autopilot and AI
   Cars (Node2D)                  instances of car/car.tscn. race/versus.tscn adds Car2
     Car (CharacterBody2D)        movement and collision response
-      Outline (Line2D)           in the player's color, hidden without a player
+      Outline (Line2D)           thin dark edge, hidden without a player
       Body (Polygon2D)           replace with original sprite later
       Collision (CollisionShape2D)  28 × 14 rectangle, nose toward +X
       PlayerMarker (Node2D)      tag with the player's number, hidden without a player, see Players
@@ -276,14 +276,14 @@ When the last car finishes, Race passes the total to `BestTimes.record()` and pu
 
 - To start a mode, load its scene, for example with `change_scene_to_file()`. `Race` needs no mode setting.
 - A restart loads the current scene again, so versus stays versus and gets two fresh cars.
-- Versus never saves a best time, because two cars do not follow the rules of the time trial.
+- Versus never saves a best time, because two cars do not follow the rules of the time trial. A car that is parked because the track has too few start markers counts too.
 - The two cars [bump into each other](#collisions-between-cars).
 
 ### Players
 
 A `Player` (`race/player.gd`) is a number and a color, one file per player: `race/player_1.tres` is orange, `race/player_2.tres` blue. These files are the only place for player colors. `Player.of(car)` returns the player of a car, or null in the time trial, where a single car needs no marker. Show the number wherever the color appears.
 
-`car/player_marker.gd` colors the outline and draws the tag above the car. The tag is `top_level`, so it does not turn with the car. It moves in the physics step, after the car, and Godot interpolates both the same way. Its distance depends on the direction of the car, so that it covers as little road as possible. On the test oval it stays inside the view.
+`car/player_marker.gd` paints `Body` in the player's color, gives it a thin dark outline that keeps overlapping cars apart, and draws the tag above the car. Without a player the car stays yellow. The tag is `top_level`, so it does not turn with the car. It moves in the physics step, after the car, and Godot interpolates both the same way. Its distance depends on the direction of the car, so that it covers as little road as possible. On the test oval it stays inside the view.
 
 The colors differ from each other, the road, the grass and the track edges for people with normal vision and with each kind of color blindness. `test_player_marker.gd` calculates that, so run it after changing a color.
 

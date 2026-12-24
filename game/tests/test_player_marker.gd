@@ -1,6 +1,6 @@
 extends GutTest
-## Checks that each player's outline and number are right, stay with the car, and can
-## be told apart by color-blind people too. What it looks like needs a person.
+## Checks that each player's color and number are right, stay with the car, and can be
+## told apart by color-blind people too. What it looks like needs a person.
 
 const VERSUS_SCENE := preload("res://race/versus.tscn")
 const CAR_SCENE := preload("res://car/car.tscn")
@@ -41,8 +41,28 @@ func test_each_car_shows_its_player() -> void:
 		assert_eq((_marker(car).get_node(^"Number") as Label).text, str(i + 1))
 		var outline: Line2D = car.get_node(^"Outline")
 		assert_true(outline.is_visible_in_tree())
-		assert_eq(outline.default_color, PLAYERS[i].color)
-		assert_eq(outline.points, (car.get_node(^"Body") as Polygon2D).polygon)
+		var body: Polygon2D = car.get_node(^"Body")
+		assert_eq(body.color, PLAYERS[i].color)
+		assert_eq(_marker(car).self_modulate, PLAYERS[i].color, "tag")
+		assert_eq(outline.points, body.polygon)
+		assert_lt(outline.get_index(), body.get_index(), "drawn behind the body")
+
+
+func test_the_tag_is_a_circle_with_a_readable_number() -> void:
+	var car := _add_car()
+	# Nodes draw at the end of the frame.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var drawn := RenderingServer.debug_canvas_item_get_rect(_marker(car).get_canvas_item())
+	# Smooth edges take a little more room.
+	assert_almost_eq(drawn.size, Vector2.ONE * 2.0 * PlayerMarker.RADIUS, Vector2.ONE * 2.0)
+	assert_almost_eq(drawn.get_center(), Vector2.ZERO, Vector2.ONE * 0.5)
+	var number: Label = _marker(car).get_node(^"Number")
+	assert_between(number.label_settings.font_size, 12, 16)
+	assert_almost_eq(number.position + number.size / 2.0, Vector2.ZERO, Vector2.ONE * 0.5)
+	for player: Player in PLAYERS:
+		assert_gt(_difference(number.label_settings.font_color, player.color, "normal"),
+				CLEARLY_DIFFERENT, "player %d" % player.number)
 
 
 func test_a_car_without_a_player_shows_nothing() -> void:
@@ -50,6 +70,7 @@ func test_a_car_without_a_player_shows_nothing() -> void:
 	add_child_autofree(car)
 	assert_false(_marker(car).visible)
 	assert_false((car.get_node(^"Outline") as Line2D).visible)
+	assert_eq((car.get_node(^"Body") as Polygon2D).color, Color(1, 0.82, 0.1), "still yellow")
 
 
 func test_the_tag_stays_upright_above_the_car_and_close_to_it() -> void:
@@ -59,11 +80,11 @@ func test_the_tag_stays_upright_above_the_car_and_close_to_it() -> void:
 		var marker := _marker(car)
 		assert_eq(marker.global_rotation, 0.0, "%d degrees" % degrees)
 		assert_almost_eq(marker.global_position.x, 300.0, 0.01, "%d degrees" % degrees)
-		# The highest corner of the 28 x 14 px car, plus the 3 px outline.
+		# The highest corner of the 28 x 14 px car, plus the outline.
 		var top := INF
 		for corner: Vector2 in [Vector2(14, 7), Vector2(14, -7), Vector2(-14, 7), Vector2(-14, -7)]:
 			top = minf(top, (car.global_transform * corner).y)
-		var gap := top - 3.0 - (marker.global_position.y + PlayerMarker.RADIUS)
+		var gap := top - PlayerMarker.OUTLINE_WIDTH / 2.0 - (marker.global_position.y + PlayerMarker.RADIUS)
 		assert_almost_eq(gap, PlayerMarker.GAP, 0.01, "%d degrees" % degrees)
 
 
