@@ -2,7 +2,7 @@
 
 Use this when something misbehaves, or when you want to see what the running game is doing. It targets Godot 4.8 on a Mac.
 
-**What was checked:** every command in the terminal table was run on Linux with Godot 4.8, with extra flags for a virtual display and an automatic exit. Menu, tab and button names were checked in the 4.8 editor on Linux. The macOS paths and shortcuts come from Godot's documentation and source code. Steps marked *editor, not verified* have not been clicked through. On a Mac, only opening and running the project, the project check, driving with W/A/S/D and F3 have been confirmed.
+**What was checked:** every command in the terminal table was run on Linux with Godot 4.8, with extra flags for a virtual display and an automatic exit. Menu, tab and button names were checked in the 4.8 editor on Linux. The macOS paths and shortcuts come from Godot's documentation and source code. Steps marked *editor, not verified* have not been clicked through. On a Mac, only opening and running the project, the project check, driving with W/A/S/D, F3, and the pause, restart and saved best time of the game have been confirmed.
 
 ## Find a runtime error
 
