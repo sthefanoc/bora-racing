@@ -1,6 +1,6 @@
 # Playtest the game
 
-A playtest is a short drive, about 15 minutes, with notes on what happened. You do not need to know Godot. The steps are for a Mac.
+A playtest is about 20 minutes of playing, with notes on what happened. You do not need to know Godot. The steps are for a Mac.
 
 **What was checked:** the Git commands, and the button positions in the Godot 4.8 editor, on Linux. Nobody has followed this page from start to finish on a Mac yet.
 
@@ -32,40 +32,55 @@ git rev-parse --short HEAD
 2. Write down the Godot version, shown in the bar at the bottom of the window. It should start with `4.8`.
 3. Press the Play button, the triangle at the top right.
 
-You should see a small yellow car on a track. If the keys do nothing, click on the game first. To stop, press the square beside the Play button.
+You should see a small yellow car on a track and a countdown: 3, 2, 1, Go! If the keys do nothing, click on the game first. To stop, press the square beside the Play button.
 
 | Key | What it does |
 | --- | --- |
 | W | Accelerate |
 | S | Brake, then reverse |
 | A / D | Steer left / right |
-| R | Back to the start |
-| Esc | Pause or resume. In the pause panel, choose with the up and down arrows and press Return |
-| Return | After the race: race again. The arrows also reach Quit |
-| F3 | Show or hide driving values. If nothing appears, hold Fn and press F3 |
+| R | Back to the start. The lap begins again, but the clock runs on |
+| Esc | Pause or resume |
+| Up / Down arrows and Return | Choose and press a button when the race is paused or over. The mouse works too |
+| F3 | Show or hide driving values. On some Macs you have to hold Fn and press F3 |
 
 ## 3. What to try
 
-A race is three laps after a countdown. Then the results appear; race again as often as you need.
+A race is three laps. The car starts facing right. Follow the road from there: right, up, and back along the top. The **hairpin** is the tight U-turn at the left end, just before you are back at the start.
 
-The car starts facing right. Follow the road from there: right, up, and back along the top. The **hairpin** is the tight U-turn at the left end, just before you are back at the start.
+If you only have a few minutes, do steps 1, 2 and 6.
 
-1. **Warm up** Drive for two minutes without a goal.
-2. **Three laps, your way** Count how often you touch a wall.
-3. **The hairpin** Do three laps with W held all the way through it, then three laps slowing down before it. Which feels better, and which seems faster?
-4. **Walls** Hit a wall lightly, at an angle and straight on. Get away each time without pressing R.
-5. **Reverse and reset** Back up, turn while reversing, and press R while moving.
-6. **Driving values** Turn them on with F3, drive a lap and turn them off.
+1. **Countdown** Hold W before "Go!" appears. The car should wait, then drive off at once.
+2. **A whole race** Drive three laps. Watch the lap counter, the clock and the time of your last lap in the middle of the screen. After the third lap the car rolls to a stop and the results open. Write down your total time and the line about your best time, then press Return to race again.
+3. **Try to cheat** None of these should give you a lap:
+   - Drive back and forth over the checkered finish line.
+   - Turn around and drive a whole lap the wrong way.
+   - Finish a lap, back up over the finish line and cross it again.
+   - Press R at the end of the hairpin, just before the finish line.
 
-The results show your lap times. Copy them into the report if you want to compare. R does not stop the clock.
+   Now drive a normal lap. It should count. Then try to fool it in a way of your own.
+4. **Pause and restart** Press Esc in the middle of a lap. The car and the clock should stand still. Press Esc again and drive on. Then pause once more and choose **Restart**: you get a new countdown, no laps and a clock at zero.
+5. **Corners and walls** Do a few laps with W held through the hairpin and a few slowing down before it. Which feels better, and which is faster? Hit a wall lightly, at an angle and straight on. Can you get away without R?
+6. **Your best time** Finish a race. Write down the best time, which is your total if you just beat it. Choose **Quit** in the results. Look for [error messages](#4-write-it-down), then quit Godot too. Open everything again and finish a slower race. The results should show the best time from before.
+
+   Then check where it is kept: in Finder, choose **Go > Go to Folder** and paste `~/Library/Application Support/Godot/app_userdata/Bora Racing/`. The folder should exist and contain `best_times.json`. Do not change it.
+7. **Driving values** Turn them on with F3, drive a lap and turn them off.
 
 If you are watching someone else, do not help. Note where they first lose control and what they say.
+
+**Project check** The computer can test the game too. Normally this happens on Linux, so once per playtest is worth it on a Mac. Quit Godot, open Terminal, go to the project folder as in [part 1](#1-get-the-staging-build) and run:
+
+```sh
+GODOT=/Applications/Godot.app/Contents/MacOS/Godot game/tools/check.sh
+```
+
+It takes about a minute, opens no window and does not touch your best times. The last line should be `Check passed`. If it is not, copy everything it printed into the report, but leave out your user name if it appears.
 
 ## 4. Write it down
 
 Write while you play or right after. Describe what happened before what should change: "I hit the outside wall in the hairpin three times" helps more than "steering is bad".
 
-Before closing Godot, open the **Debugger** panel at the bottom and look at its **Errors** tab. Copy any red message.
+Before you quit Godot or press Play again, open the **Debugger** panel at the bottom and look at its **Errors** tab. Copy any red message.
 
 Copy this report into a new file here named after the date and subject, such as `2027-01-15-driving.md`, or send it to whoever asked for the playtest. The repository is public, so leave out names and other personal details.
 
@@ -79,11 +94,17 @@ Copy this report into a new file here named after the date and subject, such as 
 
 ## What happened
 
-- Wall touches in three laps:
-- Hairpin, W held or slowing down (which felt better, which seemed faster):
+- Countdown (car waited, then drove off at once):
+- Laps, clock and results (anything wrong or hard to read?):
+- Total times:
+- Cheats tried, and whether any gave a lap:
+- Pause and restart:
+- Hairpin, W held or slowing down (which felt better, which was faster):
 - Getting away from walls:
-- Reverse and R:
+- Best time before quitting, and after opening the game again:
+- `best_times.json` is in the folder from step 6: yes / no
 - F3 (needed Fn?):
+- Project check, last line:
 - First loss of control (where, and why):
 - Errors in the Debugger:
 
@@ -92,9 +113,10 @@ Copy this report into a new file here named after the date and subject, such as 
 - Speed: too slow / right / too fast
 - Steering: too heavy / right / too twitchy
 - Wall hits: too soft / fair / too harsh
-- Wanted another lap: yes / no
+- Wanted another race: yes / no
 - Best moment:
 - Most annoying moment:
+- Anything in these instructions that was unclear:
 
 ## Next
 

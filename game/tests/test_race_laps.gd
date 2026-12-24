@@ -54,6 +54,34 @@ class Pilot extends Driver:
 		car.throttle = pace
 
 
+## Works out when a car crosses the finish line in race direction, from the car's
+## positions and the number of ticks. It uses neither the gates nor the race's clock.
+class FinishWatch:
+	## In seconds since the race started, valid laps or not.
+	var times: Array[float] = []
+
+	var _car: Car
+	var _finish: Vector2
+	var _before: Vector2
+	var _ticks := 0
+
+	## Create it right after adding a race without a countdown.
+	func _init(car: Car, finish: Gate) -> void:
+		_car = car
+		_finish = finish.global_position
+		_before = car.global_position
+
+	## Call at the start of every physics tick.
+	func look() -> void:
+		var now := _car.global_position
+		if absf(now.y - _finish.y) < 70.0 and _before.x < _finish.x and now.x >= _finish.x:
+			var fraction := (_finish.x - _before.x) / (now.x - _before.x)
+			# This many whole ticks had passed at the position before.
+			times.append((_ticks + fraction) / Engine.physics_ticks_per_second)
+		_before = now
+		_ticks += 1
+
+
 var _race: Race
 var _line: Curve2D
 var _gates: Array[Gate] = []
@@ -88,21 +116,11 @@ func test_lap_times_and_results_match_the_autopilot() -> void:
 	_race.results_ready.connect(func(results: Array[CarResult]) -> void:
 		deliveries.append(results))
 
-	# Works out each crossing of the finish line from the car's own positions and
-	# the number of ticks, without the race's clock.
-	var finish := _gates[FINISH].position
-	var measured: Array[float] = []
-	var before := car.position
-	for tick: int in roundi(TIME_LIMIT * Engine.physics_ticks_per_second):
-		await get_tree().physics_frame
-		var now := car.position
-		if absf(now.y - finish.y) < 70.0 and before.x < finish.x and now.x >= finish.x:
-			var fraction := (finish.x - before.x) / (now.x - before.x)
-			# This many whole ticks had passed at the position before.
-			measured.append((tick + fraction) / Engine.physics_ticks_per_second)
-		before = now
-		if measured.size() == 4:
-			break
+	var watch := FinishWatch.new(car, _gates[FINISH])
+	var measured := watch.times
+	await _drive_until(func() -> bool:
+		watch.look()
+		return measured.size() == 4)
 
 	assert_eq(totals, [1, 2, 3] as Array[int], "three circuits are three laps")
 	assert_eq(_race.get_laps(car), 3)
@@ -212,13 +230,9 @@ func test_laps_match_the_distance_driven() -> void:
 
 
 func test_a_lap_with_any_checkpoint_skipped_does_not_count() -> void:
-	# Each car jumps over another checkpoint, which the walls do not allow.
 	var pilots := _add_race(3)
 	for i: int in 3:
-		var gate := _line.get_closest_offset(_gates[i].position)
-		await _drive_until(func() -> bool:
-			return absf(_line.get_closest_offset(pilots[i].car.position) - gate + JUMP / 2) < 6.0)
-		pilots[i].car.reset_to(_line.sample_baked_with_rotation(gate + JUMP / 2))
+		await _jump_over(pilots[i], i)
 
 	await _drive_until(func() -> bool:
 		return _all(func(pilot: Pilot) -> bool: return pilot.crossings.count(FINISH) == 2))
@@ -308,6 +322,113 @@ func test_rolling_over_the_finish_after_the_race_does_not_count() -> void:
 	await _drive_until(func() -> bool: return pilot.car.speed == 0.0)
 	assert_eq(pilot.crossings.count(FINISH), 2, "rolled over it")
 	assert_eq(_laps(pilot), 0)
+
+
+# The tests above try one cheat each. Here they come one after the other in a time
+# trial, so that nothing left over from one helps the next or spoils the result.
+func test_every_cheat_in_one_race_still_gives_a_right_result() -> void:
+	await get_tree().physics_frame
+	var pilot := _add_race(1)[0]
+	var car := pilot.car
+	car.stats = TimeTrial.STATS
+	var watch := FinishWatch.new(car, _gates[FINISH])
+	get_tree().physics_frame.connect(watch.look)
+	var results: Array[CarResult] = []
+	_race.results_ready.connect(func(delivered: Array[CarResult]) -> void:
+		results.append_array(delivered))
+	var length := _line.get_baked_length()
+	var finish := _gates[FINISH].position.x
+
+	# Back and forth over the finish line.
+	for i: int in 2:
+		pilot.pace = 0.5
+		car.brake = 0.0
+		await _drive_until(func() -> bool: return car.position.x > finish + 20)
+		pilot.pace = 0.0
+		car.brake = 1.0
+		await _drive_until(func() -> bool: return car.position.x < finish - 20)
+	car.brake = 0.0
+	assert_eq(pilot.crossings, [FINISH, FINISH] as Array[int])
+	assert_eq(_laps(pilot), 0, "back and forth")
+
+	# A whole circuit the wrong way.
+	pilot.crossings.clear()
+	pilot.pace = 0.4
+	pilot.direction = -1.0
+	var goal := pilot.travelled - length
+	await _drive_until(func() -> bool: return pilot.travelled < goal)
+	assert_eq(pilot.crossings, [] as Array[int], "no gate reported it")
+	assert_eq(_laps(pilot), 0, "wrong way")
+	pilot.direction = 1.0
+	await _drive_until(func() -> bool: return pilot.crossings.has(FINISH))
+	pilot.pace = 1.0
+
+	# Three circuits, each without another checkpoint.
+	for skipped: int in 3:
+		pilot.crossings.clear()
+		await _jump_over(pilot, skipped)
+		await _drive_until(func() -> bool: return pilot.crossings.has(FINISH))
+		var others: Array[int] = [0, 1, 2, FINISH]
+		others.erase(skipped)
+		assert_eq(pilot.crossings, others)
+		assert_eq(_laps(pilot), 0, "without checkpoint %d" % skipped)
+
+	# The last checkpoint is all that is missing now, so this circuit counts.
+	pilot.crossings.clear()
+	await _drive_until(func() -> bool: return pilot.crossings.has(FINISH))
+	assert_eq(_laps(pilot), 1)
+	var lap_ends: Array[float] = [watch.times[-1]]
+
+	# Back over the finish and the last checkpoint, and forward again.
+	pilot.crossings.clear()
+	pilot.pace = 0.4
+	pilot.direction = -1.0
+	goal = pilot.travelled - 600.0
+	await _drive_until(func() -> bool: return pilot.travelled < goal)
+	pilot.direction = 1.0
+	await _drive_until(func() -> bool: return pilot.crossings.has(FINISH))
+	assert_eq(pilot.crossings, [2, FINISH] as Array[int])
+	assert_eq(_laps(pilot), 1, "turned around")
+	pilot.pace = 1.0
+
+	pilot.crossings.clear()
+	await _drive_until(func() -> bool: return pilot.crossings.has(FINISH))
+	assert_eq(_laps(pilot), 2, "clean circuit counts")
+	lap_ends.append(watch.times[-1])
+
+	# R just before the finish line.
+	pilot.crossings.clear()
+	await _drive_until(func() -> bool: return pilot.crossings.has(2))
+	_send_reset_key(true)
+	await _drive_until(func() -> bool: return pilot.crossings.has(FINISH))
+	assert_eq(_laps(pilot), 2, "R is no shortcut")
+	assert_eq(_race.state, Race.State.RUNNING)
+
+	pilot.crossings.clear()
+	await _drive_until(func() -> bool: return pilot.crossings.has(FINISH))
+	lap_ends.append(watch.times[-1])
+	get_tree().physics_frame.disconnect(watch.look)
+	assert_eq(_race.state, Race.State.RESULTS)
+	assert_eq(results.size(), 1, "one result")
+	if results.size() != 1:
+		return
+	assert_true(TimeTrial.follows_rules(results), "a valid time trial")
+	assert_not_null(_race.best_time_attempt)
+	assert_almost_eq(results[0].total_time, lap_ends[2], 0.0005, "total, cheats included")
+	assert_eq(results[0].lap_times.size(), 3)
+	var end := 0.0
+	for lap: int in results[0].lap_times.size():
+		end += results[0].lap_times[lap]
+		assert_almost_eq(end, lap_ends[lap], 0.0005, "end of lap %d" % (lap + 1))
+
+
+## Lets a car drive up to a checkpoint and puts it down behind it, which the walls
+## do not allow.
+func _jump_over(pilot: Pilot, checkpoint: int) -> void:
+	var gate := _line.get_closest_offset(_gates[checkpoint].position)
+	await _drive_until(func() -> bool:
+		return absf(_line.get_closest_offset(pilot.car.position) - gate + JUMP / 2) < 6.0)
+	pilot.car.reset_to(_line.sample_baked_with_rotation(gate + JUMP / 2))
 
 
 func _laps(pilot: Pilot) -> int:

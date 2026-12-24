@@ -51,6 +51,8 @@ Every layout has its own `id` on `Track`, such as `&"test_oval"`. Best times are
 
 **Gates** A gate (`tracks/gate.gd`) is a line from wall to wall on the racing line, with +X in race direction. The finish line comes last under `Gates` and is just ahead of the start markers. Only the finish line is visible in the game. Gates do not follow `RacingLine`, so move them after changing it or `road_width`; the track test fails if they no longer fit.
 
+Neighboring gates, including the finish and checkpoint 1, are at most half a lap apart along `RacingLine`. With a longer gap, turning around would be the shorter way to the next gate, and a lap could count without a full trip. The track test checks this too. On the test oval the longest gap is a third of a lap.
+
 After the cars have moved, each gate compares where the center of every car given to `watch(car)` was and is. If that move crosses the line in race direction, it emits `crossed(car, seconds_ago)`. The second value is the time from the crossing to the end of the tick. Resets are not crossings: a car cannot move farther in a tick than its velocity takes it.
 
 ## Driving
@@ -127,6 +129,7 @@ The automated tests measure these in the game, with Godot 4.8. The movement, ste
 - **Gates:** on the test oval, cars at full speed, at half throttle and along either wall pass every gate exactly once per lap. Backward crossings and resets are never reported, and a skipped checkpoint gives no lap.
 - **Starting grid:** both places on the test oval take the same time for the first lap, within 0.03 seconds.
 - **Laps:** an autopilot drives the starter car for three laps in the race. Braking for the hairpin takes about 7.9 seconds per lap without touching a wall, and flat-out about 8.1. The [lap test](testing.md#lap-test) has the details.
+- **Whole loop:** two races from launch with only key presses: countdown, three laps, results, saved best time, Race again. In another race a car tries every cheat, and still gets three laps and the right total.
 - **Results:** an autopilot's total and lap times match its crossings, worked out from its positions and the number of ticks, within 0.0005 seconds. Two cars that finish 2 px apart in the same tick get the right winner in either node order.
 
 In earlier autopilot runs with the game's own car and track, braking for the hairpin beat driving flat-out by about 0.15 to 0.33 seconds on laps of about 8 seconds, depending on the line. The lap tables are in [PR #47](https://github.com/sthefanoc/bora-racing/pull/47) and its review comment.
@@ -253,5 +256,11 @@ Before raising a version, teach `SaveFile` to convert older files. Until then th
 Store shared car stats and shop definitions in Godot Resources with stable IDs. Keep current speed, effects and ammo on each car instance. Each city has a stable ID (for example, `sao_paulo`), a display name (São Paulo) and an ordered list of event IDs. Save IDs so changing a display name preserves progress. Event data references a track scene, rules, lap count and unlock ID.
 
 Keep career state in a Profile autoload once the garage exists. Save version, credits, owned IDs, selected loadout, and unlocked events in `profile.json`, through [`SaveFile`](#saving-files). Validate types, nonnegative balances and known IDs on load. On failure show a retry option. Best times stay in their own file, so a problem with one does not affect the other.
+
+Limits of what is saved today:
+
+- **Best times know only the track.** After a change to the car stats or to a layout that keeps its `id`, the old times stay, and may be impossible to beat. Decide then whether to give the layout a new `id` or to drop the old times.
+- **No lock.** Two copies of the game that run at once share the files, and one can undo what the other saved. For best times that is acceptable. The career save has to consider it.
+- **A crash is a killed program, not a power cut.** Nothing forces the data onto the disk, so a power cut can lose or damage more than the last save.
 
 Apply rewards once on entering Results in career. Save balance and unlocks together. Purchases check ownership and funds before changing both inventory and balance. Keep menu redraws free of transactions. Never store mutable player data in the project folder.

@@ -10,6 +10,15 @@ var _car: Car
 var _held: Array[Key] = []
 
 
+# GUT's own window lies on top of everything and would catch the clicks.
+func before_all() -> void:
+	(gut.get_parent() as CanvasLayer).hide()
+
+
+func after_all() -> void:
+	(gut.get_parent() as CanvasLayer).show()
+
+
 # These are global, so they would leak into the next test.
 func after_each() -> void:
 	for key: Key in _held.duplicate():
@@ -201,15 +210,21 @@ func test_clicking_beside_the_panel_changes_nothing() -> void:
 	await _add_race()
 	_tap(KEY_ESCAPE)
 	await get_tree().process_frame
-	for pressed: bool in [true, false]:
-		var click := InputEventMouseButton.new()
-		click.button_index = MOUSE_BUTTON_LEFT
-		click.position = Vector2(100, 100)
-		click.global_position = click.position
-		click.pressed = pressed
-		get_tree().root.push_input(click)
+	var presses := _record_presses(_panel().get_node(^"Dim") as Control)
+	_click(Vector2(100, 100))
+	assert_eq(presses, [Vector2(100, 100)] as Array[Vector2], "the click arrived")
 	assert_true(get_tree().paused)
 	assert_eq(_focused(), "Resume")
+
+
+func test_clicking_resume() -> void:
+	await _add_race()
+	_tap(KEY_ESCAPE)
+	await get_tree().process_frame
+	var resume: Button = _panel().get_node(^"Center/Panel/Buttons/Resume")
+	_click(resume.get_global_rect().get_center())
+	assert_false(get_tree().paused)
+	assert_false(_panel().visible)
 
 
 func test_restart_from_the_countdown() -> void:
@@ -413,3 +428,29 @@ func _send_key(key: Key, pressed: bool, echo := false) -> void:
 	event.echo = echo
 	Input.parse_input_event(event)
 	Input.flush_buffered_events()
+
+
+func _click(place: Vector2) -> void:
+	_send_mouse_button(place, true)
+	_send_mouse_button(place, false)
+
+
+# In the game's own coordinates, because the window has another size without a screen.
+func _send_mouse_button(place: Vector2, pressed: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.position = place
+	event.global_position = place
+	event.pressed = pressed
+	get_tree().root.push_input(event, true)
+
+
+## Returns a list that gets the place of every mouse press [param control] receives.
+## It proves that a click which should change nothing did arrive.
+func _record_presses(control: Control) -> Array[Vector2]:
+	var places: Array[Vector2] = []
+	control.gui_input.connect(func(event: InputEvent) -> void:
+		var click := event as InputEventMouseButton
+		if click != null and click.pressed:
+			places.append(control.get_global_transform_with_canvas() * click.position))
+	return places
