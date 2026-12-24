@@ -139,6 +139,9 @@ func _run(seconds: float) -> void:
 
 ## Lets both cars drive for a while and writes down what they do.
 func _drive(setups: Array, swapped := false, seconds := 1.0) -> Drive:
+	# GUT sometimes waits for a drawn frame between tests. Then the first drive would
+	# start outside a tick and the next one inside, and see the same hit a tick apart.
+	await get_tree().physics_frame
 	var a := _add_car(setups[0] as Setup)
 	var b := _add_car(setups[1] as Setup)
 	for car: Car in ([b, a] if swapped else [a, b]):
@@ -652,6 +655,8 @@ func test_ramming_into_the_hairpin_gains_nothing() -> void:
 ## Returns how far two cars get in two laps, in px. The one that starts right behind
 ## the other, first in the result, brakes for the hairpin at [param brake_at].
 func _race_behind(brake_at: float, as_ghosts := false) -> Vector2:
+	# As in _drive(): one tick more or less is up to 6 px.
+	await get_tree().physics_frame
 	var track: Track = add_child_autofree(OVAL_SCENE.instantiate())
 	var line := (track.get_node(^"RacingLine") as Path2D).curve
 	var length := line.get_baked_length()
