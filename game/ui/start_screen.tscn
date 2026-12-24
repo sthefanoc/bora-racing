@@ -50,11 +50,11 @@ horizontal_alignment = 1
 [node name="TimeTrial" type="Button" parent="Center/Panel/Rows" unique_id=1918561386]
 layout_mode = 2
 focus_neighbor_left = NodePath(".")
-focus_neighbor_top = NodePath("../Quit")
+focus_neighbor_top = NodePath("../More/Quit")
 focus_neighbor_right = NodePath(".")
 focus_neighbor_bottom = NodePath("../Versus")
 focus_next = NodePath("../Versus")
-focus_previous = NodePath("../Quit")
+focus_previous = NodePath("../More/Quit")
 text = "Time trial"
 
 [node name="Versus" type="Button" parent="Center/Panel/Rows" unique_id=1648124891]
@@ -62,19 +62,35 @@ layout_mode = 2
 focus_neighbor_left = NodePath(".")
 focus_neighbor_top = NodePath("../TimeTrial")
 focus_neighbor_right = NodePath(".")
-focus_neighbor_bottom = NodePath("../Quit")
-focus_next = NodePath("../Quit")
+focus_neighbor_bottom = NodePath("../More/Controls")
+focus_next = NodePath("../More/Controls")
 focus_previous = NodePath("../TimeTrial")
 text = "Versus"
 
-[node name="Quit" type="Button" parent="Center/Panel/Rows" unique_id=1017181901]
+[node name="More" type="HBoxContainer" parent="Center/Panel/Rows" unique_id=1475520931]
 layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Controls" type="Button" parent="Center/Panel/Rows/More" unique_id=1520664307]
+layout_mode = 2
+size_flags_horizontal = 3
 focus_neighbor_left = NodePath(".")
-focus_neighbor_top = NodePath("../Versus")
+focus_neighbor_top = NodePath("../../Versus")
+focus_neighbor_right = NodePath("../Quit")
+focus_neighbor_bottom = NodePath("../Quit")
+focus_next = NodePath("../Quit")
+focus_previous = NodePath("../../Versus")
+text = "Controls"
+
+[node name="Quit" type="Button" parent="Center/Panel/Rows/More" unique_id=1017181901]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_neighbor_left = NodePath("../Controls")
+focus_neighbor_top = NodePath("../Controls")
 focus_neighbor_right = NodePath(".")
-focus_neighbor_bottom = NodePath("../TimeTrial")
-focus_next = NodePath("../TimeTrial")
-focus_previous = NodePath("../Versus")
+focus_neighbor_bottom = NodePath("../../TimeTrial")
+focus_next = NodePath("../../TimeTrial")
+focus_previous = NodePath("../Controls")
 text = "Quit"
 
 [node name="Keys" type="GridContainer" parent="Center/Panel/Rows" unique_id=1970589822]

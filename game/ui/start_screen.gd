@@ -10,11 +10,13 @@ const PLAYERS: Array[Player] = [
 	preload("res://race/player_1.tres"),
 	preload("res://race/player_2.tres"),
 ]
-const KEY_NAMES: Array[String] = ["W A S D", "Arrow keys"]
+const CONTROLS_PATH := "res://ui/controls_screen.tscn"
+const ARROW_KEYS: Array[Key] = [KEY_UP, KEY_LEFT, KEY_DOWN, KEY_RIGHT]
 
 @onready var _time_trial: Button = $Center/Panel/Rows/TimeTrial
 @onready var _versus: Button = $Center/Panel/Rows/Versus
-@onready var _quit: Button = $Center/Panel/Rows/Quit
+@onready var _controls: Button = $Center/Panel/Rows/More/Controls
+@onready var _quit: Button = $Center/Panel/Rows/More/Quit
 @onready var _player_names: Array[Label] = [
 	$Center/Panel/Rows/Keys/Player1,
 	$Center/Panel/Rows/Keys/Player2,
@@ -39,8 +41,9 @@ static func _change_scene(tree: SceneTree, path: String) -> void:
 
 
 func _ready() -> void:
-	_time_trial.pressed.connect(func() -> void: _change_scene(get_tree(), TIME_TRIAL_PATH))
-	_versus.pressed.connect(func() -> void: _change_scene(get_tree(), VERSUS_PATH))
+	_time_trial.pressed.connect(_open_mode.bind(TIME_TRIAL_PATH, 1))
+	_versus.pressed.connect(_open_mode.bind(VERSUS_PATH, 2))
+	_controls.pressed.connect(func() -> void: _change_scene(get_tree(), CONTROLS_PATH))
 	_quit.pressed.connect(get_tree().quit)
 	Controllers.current.deal()
 	Controllers.current.changed.connect(_show_controls)
@@ -51,7 +54,23 @@ func _ready() -> void:
 	_time_trial.grab_focus()
 
 
+func _open_mode(path: String, players: int) -> void:
+	Controllers.current.deal(players)
+	_change_scene(get_tree(), path)
+
+
 # Also shows whether the game has noticed a controller, and whose it is.
 func _show_controls(player: int) -> void:
 	var controller := " or controller" if Controllers.current.has_controller(player) else ""
-	_player_keys[player - 1].text = KEY_NAMES[player - 1] + controller
+	_player_keys[player - 1].text = _get_key_names(player) + controller
+
+
+# In the order that reads like the block of keys: W A S D.
+func _get_key_names(player: int) -> String:
+	var actions := ControlSettings.ACTIONS[player - 1]
+	var keys: Array[Key] = []
+	for i: int in [0, 2, 1, 3]:
+		keys.append(ControlSettings.get_key(actions[i] as StringName))
+	if keys == ARROW_KEYS:
+		return "Arrow keys"
+	return " ".join(keys.map(ControlSettings.get_key_name))
