@@ -2,6 +2,7 @@ extends GutTest
 ## Checks that the HUD shows what the race says, and where it does so.
 
 const RACE_SCENE := preload("res://race/race.tscn")
+const VERSUS_SCENE := preload("res://race/versus.tscn")
 const CAR_SCENE := preload("res://car/car.tscn")
 const LapTest := preload("res://tests/test_laps.gd")
 ## Plenty for three laps of 8 to 9 seconds. A stuck car stops the drive here.
@@ -21,6 +22,7 @@ class Watcher extends Node:
 
 var _race: Race
 var _car: Car
+var _watcher: Watcher
 var _mismatches: Array[String] = []
 
 
@@ -122,6 +124,127 @@ func test_other_cars_do_not_change_the_player_s_values() -> void:
 	assert_eq(_text(^"Player1/LastLap"), "")
 
 
+func test_time_trial_shows_neither_names_nor_positions() -> void:
+	await _add_race(0.0)
+	for lap: int in 2:
+		await _run_ticks(10)
+		assert_eq(_shown(), ["Countdown", "RaceTime", "Player1/Lap", "Player1/LastLap"]
+				as Array[String])
+		_report_lap(_car)
+	var player: Control = _race.get_node(^"HUD/Player1")
+	assert_eq(player.modulate, Color.WHITE)
+	_report_lap(_car)
+	await _run_ticks(2)
+	assert_eq(_race.state, Race.State.RESULTS)
+	assert_eq(_text(^"Player1/Lap"), "Lap 3/3", "stays")
+	assert_false("Finish/Winner" in _shown(), "the results screen is enough")
+
+
+func test_versus_shows_who_is_who_in_their_colors() -> void:
+	await _add_versus(1.0)
+	await _run_ticks(10)
+	for i: int in 2:
+		var player: Player = load("res://race/player_%d.tres" % (i + 1))
+		assert_eq(_player_texts(i), ["Player %d  1st" % (i + 1), "Lap 1/3", ""] as Array[String])
+		assert_eq((_race.get_node("HUD/Player%d" % (i + 1)) as Control).modulate, player.color)
+		assert_true("Player%d/Title" % (i + 1) in _shown())
+
+
+# Compares every frame of a driven race. The slower car is player 1 or player 2.
+func test_versus_values_match_the_race_on_every_frame() -> void:
+	for slower: int in 2:
+		await _add_versus(0.0)
+		var cars := _race.get_cars()
+		for i: int in 2:
+			_drive(cars[i], i != slower)
+		# Worked out from the signal alone, per car.
+		var times: Dictionary[Car, Array] = {cars[0]: [0.0], cars[1]: [0.0]}
+		_race.lap_completed.connect(func(car: Car, _laps: int, time: float) -> void:
+			times[car].append(time))
+		_watch(func() -> void:
+			if _race.state == Race.State.RESULTS:
+				return
+			for i: int in 2:
+				var ends := times[cars[i]]
+				var last := ""
+				if ends.size() > 1:
+					last = "Last %s" % TimeFormat.format_time((ends[-1] - ends[-2]) as float)
+				var place := (_race.get_node(^"Standings") as Standings).get_position(cars[i])
+				var expected: Array[String] = [
+					"Player %d  %s" % [i + 1, ["1st", "2nd"][place - 1]],
+					"Lap %d/3" % mini(ends.size(), 3), last,
+				]
+				if _player_texts(i) != expected:
+					_mismatches.append("%s instead of %s" % [_player_texts(i), expected]))
+		await _run_until(func() -> bool: return times[cars[1 - slower]].size() == 4)
+		await _run_ticks(1)
+		assert_eq(_player_texts(1 - slower)[0], "Player %d  1st" % (2 - slower))
+		assert_eq(_player_texts(slower)[0], "Player %d  2nd" % (slower + 1))
+		await _run_until(func() -> bool: return _race.state == Race.State.RESULTS)
+		assert_eq(_mismatches.slice(0, 5), [] as Array[String])
+		assert_eq(times[cars[slower]].size(), 4, "drove three laps")
+		_watcher.free()
+		_race.free()
+
+
+func test_winner_and_time_left_show_until_the_race_ends() -> void:
+	for winner: int in 2:
+		await _add_versus(0.0)
+		var cars := _race.get_cars()
+		await _run_ticks(60)
+		assert_false("Finish/Winner" in _shown(), "nobody has won")
+		for lap: int in 3:
+			_report_lap(cars[winner])
+		await _run_ticks(2)
+		assert_true("Finish/Winner" in _shown())
+		assert_eq(_text(^"Finish/Winner"), "Player %d wins!" % (winner + 1))
+		assert_eq((_race.get_node(^"HUD/Finish/Winner") as Label).modulate,
+				Player.of(cars[winner]).color)
+		assert_eq(_text(^"Finish/Time"), "0:01.000")
+		assert_eq(_text(^"Finish/TimeLeft"), "Race ends in 30")
+		await _run_ticks(90)
+		assert_eq(_text(^"Finish/TimeLeft"), "Race ends in 29")
+		await _run_ticks(1690)
+		assert_eq(_text(^"Finish/TimeLeft"), "Race ends in 1")
+		await _run_ticks(30)
+		assert_eq(_race.state, Race.State.RESULTS)
+		assert_eq(_shown(), ["Countdown", "RaceTime"] as Array[String], "makes way for the results")
+		assert_eq(_text(^"RaceTime"), "0:31.000")
+		_race.free()
+
+
+# Only with a third car can two finish while the race goes on.
+func test_the_first_of_two_finishers_is_the_winner_and_a_draw_has_none() -> void:
+	for gap: float in [0.5, 0.0]:
+		var race: Race = VERSUS_SCENE.instantiate()
+		race.get_node(^"Cars").add_child(CAR_SCENE.instantiate())
+		var marker := Marker2D.new()
+		marker.position = Vector2(400, 595)
+		race.get_node(^"Track/Starts").add_child(marker)
+		await get_tree().physics_frame
+		_place_race(race, 0.0)
+		await _run_ticks(60)
+		var cars := race.get_cars()
+		for lap: int in 3:
+			_report_lap(cars[1], gap)
+			_report_lap(cars[0])
+		await _run_ticks(2)
+		assert_eq(_text(^"Finish/Winner"), "Player 2 wins!" if gap > 0.0 else "Draw!")
+		assert_eq(_text(^"Finish/Time"), TimeFormat.format_time(1.0 - gap))
+		race.free()
+
+
+# One car of two may be parked, and the HUD must not ask the race about it.
+func test_a_parked_car_is_not_shown() -> void:
+	var race: Race = VERSUS_SCENE.instantiate()
+	race.get_node(^"Track/Starts/Start2").free()
+	await get_tree().physics_frame
+	_place_race(race, 0.0)
+	assert_push_error("Car2 stays parked")
+	await _run_ticks(3)
+	assert_eq(_shown(), ["Countdown", "RaceTime", "Player1/Lap", "Player1/LastLap"] as Array[String])
+
+
 func test_starts_fresh_after_reloading_the_scene() -> void:
 	var scene_before := get_tree().current_scene
 	var race: Race = RACE_SCENE.instantiate()
@@ -154,15 +277,46 @@ func test_starts_fresh_after_reloading_the_scene() -> void:
 
 func test_covers_no_road_and_not_the_debug_overlay() -> void:
 	await _add_race(1.0)
-	# The longest texts. Set by hand, so the HUD must not overwrite them.
-	var hud := _race.get_node(^"HUD")
-	hud.set_process(false)
-	var texts: Dictionary[NodePath, String] = {
+	await _check_places({
 		^"Countdown": "Go!",
 		^"RaceTime": "10:00.000",
 		^"Player1/Lap": "Lap 3/3",
 		^"Player1/LastLap": "Last 10:00.000",
+	})
+
+
+func test_versus_covers_no_road_either() -> void:
+	await _add_versus(1.0)
+	var texts: Dictionary[NodePath, String] = {
+		^"RaceTime": "10:00.000",
+		^"Finish/Winner": "Player 2 wins!",
+		^"Finish/Time": "10:00.000",
+		^"Finish/TimeLeft": "Race ends in 30",
 	}
+	for i: int in [1, 2]:
+		texts[NodePath("Player%d/Title" % i)] = "Player %d  2nd" % i
+		texts[NodePath("Player%d/Lap" % i)] = "Lap 3/3"
+		# There is no room for laps of ten minutes.
+		texts[NodePath("Player%d/LastLap" % i)] = "Last 0:00.000"
+	await _check_places(texts)
+	var labels: Array[Rect2] = []
+	for path: NodePath in texts:
+		# Every line has some px above and below its letters that may overlap.
+		var rect := (_race.get_node(^"HUD").get_node(path) as Label).get_global_rect() \
+				.grow_individual(0, -4, 0, -4)
+		for other: Rect2 in labels:
+			assert_false(rect.intersects(other), "%s overlaps another text" % path)
+		labels.append(rect)
+
+
+## Shows [param texts], the longest ones possible, and checks where they are.
+func _check_places(texts: Dictionary[NodePath, String]) -> void:
+	await _run_ticks(2)
+	# Set by hand, so the HUD must not overwrite them.
+	var hud := _race.get_node(^"HUD")
+	hud.set_process(false)
+	if ^"Finish/Winner" in texts:
+		(hud.get_node(^"Finish") as Control).show()
 	for path: NodePath in texts:
 		(hud.get_node(path) as Label).text = texts[path]
 	var overlay: CanvasLayer = _race.get_node(^"DebugOverlay")
@@ -183,6 +337,7 @@ func test_covers_no_road_and_not_the_debug_overlay() -> void:
 			return Geometry2D.clip_polygons(corners, wall.polygon).is_empty()),
 				"%s at %s is off the road" % [path, rect])
 		assert_false(rect.intersects(panel), "%s is clear of the overlay" % path)
+		assert_true((hud.get_node(path) as Label).is_visible_in_tree(), "%s is shown" % path)
 
 
 func test_digits_do_not_jump_about() -> void:
@@ -215,10 +370,15 @@ func _use(race: Race) -> void:
 	_car = race.get_node(^"Cars/Car")
 
 
-func _drive(car: Car) -> void:
+func _add_versus(countdown_seconds: float) -> void:
+	await get_tree().physics_frame
+	_place_race(VERSUS_SCENE.instantiate(), countdown_seconds)
+
+
+func _drive(car: Car, brakes_for_hairpin := true) -> void:
 	var pilot := LapTest.Autopilot.new()
 	pilot.line = (_race.get_node(^"Track/RacingLine") as Path2D).curve
-	pilot.brakes_for_hairpin = true
+	pilot.brakes_for_hairpin = brakes_for_hairpin
 	car.add_child(pilot)
 	car.driver = pilot
 
@@ -227,6 +387,7 @@ func _watch(check: Callable) -> void:
 	var watcher := Watcher.new()
 	watcher.check = check
 	add_child_autofree(watcher)
+	_watcher = watcher
 
 
 # The signal comes before the nodes run their tick, so the labels then show the
@@ -246,6 +407,30 @@ func _run_until(is_done: Callable) -> void:
 
 func _text(path: NodePath) -> String:
 	return (_race.get_node(^"HUD").get_node(path) as Label).text
+
+
+# Title, lap and last lap.
+func _player_texts(index: int) -> Array[String]:
+	var texts: Array[String] = []
+	for label: String in ["Title", "Lap", "LastLap"]:
+		texts.append(_text(NodePath("Player%d/%s" % [index + 1, label])))
+	return texts
+
+
+# The paths of all labels a player can see, also those without text.
+func _shown() -> Array[String]:
+	var hud := _race.get_node(^"HUD")
+	var paths: Array[String] = []
+	for label: Label in hud.find_children("*", "Label", true, false):
+		if label.is_visible_in_tree():
+			paths.append(str(hud.get_path_to(label)))
+	return paths
+
+
+# Reports a lap the way the gates do.
+func _report_lap(car: Car, seconds_ago := 0.0) -> void:
+	for gate: Gate in _race.get_node(^"Track/Gates").get_children():
+		gate.crossed.emit(car, seconds_ago)
 
 
 func _parse(time: String) -> float:

@@ -12,7 +12,8 @@ class_name Race extends Node2D
 ## clock stay as they are.
 ##
 ## A car finishes with its last lap. From then on it only rolls to a stop, and the
-## race ends once every car has finished.
+## race ends once every car has finished, or [constant FINISH_SECONDS] after the first
+## one did.
 
 ## Emitted after each change of [member state]. A new race is already in
 ## COUNTDOWN, so there is no signal for that: read [member state] instead.
@@ -38,6 +39,9 @@ enum State {
 
 ## Laps in a race.
 const LAP_COUNT := 3
+## How long the others can still finish after the first car did. Enough for someone
+## who drives at half speed, and nobody has to wait forever for one who has stopped.
+const FINISH_SECONDS := 30.0
 
 ## Length of the countdown. Set it before adding the race to the scene tree, for
 ## example to 0 to start driving on the first physics tick.
@@ -51,9 +55,12 @@ var countdown_left := 0.0
 ## Seconds raced so far. Read only.
 ##
 ## The race runs before its cars and gates, so during their physics tick this
-## already is the time at the end of that tick. Once every car has finished, it is
-## the exact time at which the last one did.
+## already is the time at the end of that tick. After the race it is the exact time
+## at which the last car finished, or [member finish_deadline] if one did not.
 var race_time := 0.0
+## The [member race_time] at which the race ends even if cars are still driving, set
+## when the first one finishes. INF until then. Read only.
+var finish_deadline := INF
 ## How a time trial compares with the best time on the track, already set when
 ## [signal results_ready] comes. Null in any other race and in one stopped early.
 ## Read only.
@@ -97,6 +104,15 @@ func _physics_process(delta: float) -> void:
 		_change_state(State.RUNNING)
 	if state == State.RUNNING:
 		race_time += delta
+		if race_time >= finish_deadline:
+			# After the gates, so a car that finishes in this very tick still counts.
+			_end_race_if_over.call_deferred()
+
+
+## Returns the cars that take part, in the order of the scene tree. A car that is
+## parked for want of a start marker does not.
+func get_cars() -> Array[Car]:
+	return _start_markers.keys()
 
 
 ## Returns how many laps [param car] has completed. It has to be one of the cars
@@ -105,28 +121,49 @@ func get_laps(car: Car) -> int:
 	return _progress[car].laps
 
 
+## Returns the gate [param car] has to pass next, as its place under Gates.
+func get_next_gate(car: Car) -> int:
+	return _progress[car].next_gate
+
+
+## Returns the seconds [param car] took for each lap it has completed.
+func get_lap_times(car: Car) -> Array[float]:
+	return _results[car].lap_times
+
+
+## Returns the results of the cars that have finished so far, winner first.
+func get_finished() -> Array[CarResult]:
+	var finished: Array[CarResult] = []
+	for car: Car in _results:
+		if _has_finished(car):
+			finished.append(_results[car])
+	CarResult.rank(finished)
+	return finished
+
+
 ## Ends the race: the clock stops, the cars roll to a stop and the results go out.
 ## Does nothing unless the race is running, so calling it twice is harmless.
 ##
-## The race calls this itself once every car has finished. Do not call it from a
-## [signal lap_completed] handler: a car that finishes later in the same tick would
-## be missing from the results.
+## The race calls this itself once every car has finished or time is up. Do not call
+## it from a [signal lap_completed] handler: a car that finishes later in the same tick
+## would be missing from the results.
 func end_race() -> void:
 	if state != State.RUNNING:
 		return
-	var results: Array[CarResult] = []
-	for car: Car in _results:
-		if _has_finished(car):
-			results.append(_results[car])
-	CarResult.rank(results)
+	var results := get_finished()
 	_change_state(State.RESULTS)
 	results_ready.emit(results)
 
 
 # Computer cars, once they exist, should not keep the players waiting. Then this
 # has to leave them out.
-func _end_race_if_all_finished() -> void:
-	if state != State.RUNNING or not _results.keys().all(_has_finished):
+func _end_race_if_over() -> void:
+	if state != State.RUNNING:
+		return
+	if not _results.keys().all(_has_finished):
+		if race_time >= finish_deadline:
+			race_time = finish_deadline
+			end_race()
 		return
 	# The clock already shows the end of this tick, a little after the finish.
 	race_time = 0.0
@@ -198,10 +235,12 @@ func _on_gate_crossed(car: Car, seconds_ago: float, gate: int) -> void:
 	var time := race_time - seconds_ago
 	_results[car].add_lap(time)
 	if _has_finished(car):
+		# Cars that finish in the same tick do not come in the order they crossed.
+		finish_deadline = minf(finish_deadline, time + FINISH_SECONDS)
 		_update_car_controls()
 		# Runs at the end of this tick, once every lap in it has been reported, and
 		# before the next frame is drawn.
-		_end_race_if_all_finished.call_deferred()
+		_end_race_if_over.call_deferred()
 	lap_completed.emit(car, _progress[car].laps, time)
 
 
