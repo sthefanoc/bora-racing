@@ -47,10 +47,10 @@ M2 tasks merged to `staging`:
 M3 tasks merged to `staging`:
 
 - BR-040 + BR-041 · Input per player and keys for player 2 ([#94](https://github.com/sthefanoc/bora-racing/pull/94))
+- BR-042 + BR-043 · Second car, player colors and numbers ([#96](https://github.com/sthefanoc/bora-racing/pull/96))
 
 ## Active tasks
 
-- BR-042 + BR-043 · Second car, player colors and numbers ([#81](https://github.com/sthefanoc/bora-racing/issues/81), [#82](https://github.com/sthefanoc/bora-racing/issues/82)). Versus is a scene of its own
 - BR-045 · Start screen to choose between time trial and versus ([#84](https://github.com/sthefanoc/bora-racing/issues/84))
 - BR-044 · Collisions between cars ([#83](https://github.com/sthefanoc/bora-racing/issues/83))
 
