@@ -19,6 +19,8 @@ The ticks rest on the [first playtest](playtests/2026-12-23-driving.md), the [se
 - [ ] Spawn a second car and test simultaneous controls before adding more art.
 - [ ] Have a friend race without coaching. Verify both players can identify the winner and restart.
 
+The first two are built, and automated tests play them [from launch to a second race](testing.md#automated-check). They stay open until a person has confirmed them in a [playtest](playtests/README.md). The second car is part of M3.
+
 ## 2 · First cup
 
 - [ ] Add one computer opponent. Watch ten races for stuck cars.

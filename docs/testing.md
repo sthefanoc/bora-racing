@@ -6,10 +6,10 @@ Run the relevant rows after each feature. Repeat all implemented rows before a m
 | --- | --- | --- | --- |
 | Handling | Coast, brake, reverse and hit a wall at an angle | Car slows predictably and can drive away | |
 | Best time | Finish a time trial, close the game, open it and finish a slower one | "Your first best time!", then the best time from before | |
-| Lap integrity | Cross finish repeatedly, reverse through a gate, skip gate 2 | No false lap | |
-| Race | Follow all gates in order for three circuits | One result on third finish | |
+| Lap integrity | Cross the finish repeatedly, drive a lap the wrong way, back up over the finish, press R just before it | No false lap. The next normal lap counts | |
+| Race | Hold W during the countdown, then drive three laps | The car waits for "Go!". Laps and clock are right, and the results open on the third finish | |
 | Shared keyboard | Hold W + A and Up + Right together, then try both fire keys | Both drivers respond. Try different bindings or a gamepad if the keyboard drops keys | |
-| Restart | Pause during lap two, resume, then restart | Time freezes on pause. Restart clears progress and effects | |
+| Restart | Pause during lap two, resume, then restart. After the results, race again | Time freezes on pause. Both start over with a countdown, no laps and a clock at zero | |
 | Combat | Cross strip twice in one lap, fire, hit during immunity | One charge, one spend, no repeated slowdown | |
 | Career | Lose once, reopen results, buy grip, relaunch | 60 earned once, zero left, grip owned | |
 | Versus | Finish a local match and reopen career | Career unchanged | |
@@ -66,6 +66,14 @@ Tests never touch the player's saves. Whatever runs as `godot -s script.gd`, whi
 - All tests in one run share that folder. For a folder of its own, a test sets the environment variable `BORA_SAVE_DIR` and puts it back afterwards.
 - Set the same variable to play without touching your own times: `BORA_SAVE_DIR=/tmp/bora-try godot --path game`.
 - Running tests from GUT's panel in the editor is not protected, because GUT then runs as an ordinary scene. The panel is off in this project.
+
+### Clicks in tests
+
+A simulated click can miss the game without any error, and a test that expects nothing to happen then passes for the wrong reason. `test_pause.gd` and `test_results_screen.gd` show how to avoid it:
+
+- Send it with `get_tree().root.push_input(event, true)`. Without `true` the place counts in window pixels, and the window has another size without a screen.
+- Hide GUT's own window in `before_all()`, because it lies on top of the game.
+- If the click should change nothing, check that a control received it.
 
 ### Lap test
 

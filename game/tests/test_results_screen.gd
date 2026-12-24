@@ -136,6 +136,9 @@ func test_presses_right_after_the_finish_do_nothing() -> void:
 	_release(KEY_ENTER)
 	_send_mouse_button(_button("RaceAgain").get_global_rect().get_center(), false)
 	_assert_still_open("late release")
+	# The same click works now, so it was the guard that stopped the others.
+	_click(_button("RaceAgain").get_global_rect().get_center())
+	await _expect_new_race()
 
 
 func test_enter_and_space_race_again() -> void:
@@ -160,8 +163,17 @@ func test_clicking_beside_the_buttons_changes_nothing() -> void:
 	await _add_race()
 	await _finish()
 	await _run_ticks(GUARD_TICKS)
+	# Behind the screen, so it gets only what nothing else takes.
+	var ground := Control.new()
+	ground.size = _race.get_viewport_rect().size
+	_race.add_child(ground)
+	var beside := _record_presses(ground)
 	_click(Vector2(100, 100))
-	_click(_times().get_global_rect().get_center())
+	assert_eq(beside, [Vector2(100, 100)] as Array[Vector2], "the click arrived")
+	var on_panel := _record_presses(_screen().get_node(^"Center/Panel") as Control)
+	var times := _times().get_global_rect().get_center()
+	_click(times)
+	assert_eq(on_panel, [times] as Array[Vector2], "the click arrived")
 	_assert_still_open("click")
 
 
@@ -220,6 +232,7 @@ func test_clicks_do_not_go_through_the_pause_panel() -> void:
 	var pause_panel: Control = _race.get_node(^"PausePanel/Center/Panel")
 	_tap(KEY_ESCAPE)
 	await _run_ticks(2)
+	var caught := _record_presses(_race.get_node(^"PausePanel/Dim") as Control)
 	for button: String in ["RaceAgain", "Quit"]:
 		var pressed: Array[bool] = []
 		if button == "Quit":
@@ -230,6 +243,7 @@ func test_clicks_do_not_go_through_the_pause_panel() -> void:
 		assert_false(pause_panel.get_global_rect().has_point(place), "beside the pause panel")
 		_click(place)
 		assert_eq(pressed, [] as Array[bool], button)
+		assert_eq(caught.pop_back(), place, "the pause panel caught the click")
 		assert_eq(_focused(), "Resume")
 	assert_true(get_tree().paused)
 	assert_eq(get_tree().current_scene, _race)
@@ -443,3 +457,14 @@ func _send_mouse_button(place: Vector2, pressed: bool) -> void:
 	event.global_position = place
 	event.pressed = pressed
 	get_tree().root.push_input(event, true)
+
+
+## Returns a list that gets the place of every mouse press [param control] receives.
+## It proves that a click which should change nothing did arrive.
+func _record_presses(control: Control) -> Array[Vector2]:
+	var places: Array[Vector2] = []
+	control.gui_input.connect(func(event: InputEvent) -> void:
+		var click := event as InputEventMouseButton
+		if click != null and click.pressed:
+			places.append(control.get_global_transform_with_canvas() * click.position))
+	return places

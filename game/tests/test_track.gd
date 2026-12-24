@@ -73,8 +73,8 @@ func _check_contract(track: Node, label: String) -> void:
 	_check_starts(track, line, label)
 
 
-## Gates are in race order from the start marker, reach both walls and end with
-## the finish line, which is just ahead of the start.
+## Gates are in race order from the start marker, at most half a lap apart, reach
+## both walls and end with the finish line, which is just ahead of the start.
 func _check_gates(track: Track, line: Path2D, start: Marker2D, label: String) -> void:
 	# New collision shapes can be queried after the next physics step.
 	await wait_physics_frames(2)
@@ -84,6 +84,9 @@ func _check_gates(track: Track, line: Path2D, start: Marker2D, label: String) ->
 	var gates := track.get_node(^"Gates").get_children()
 	assert_gt(gates.size(), 1, "%s has a checkpoint and a finish line" % label)
 	var last_distance := 0.0
+	# A lap begins at the finish line, so that is the gate before the first one.
+	var last_offset := curve.get_closest_offset(
+			line.to_local((gates[-1] as Node2D).global_position))
 	for i: int in gates.size():
 		var gate := gates[i] as Gate
 		var gate_label := "%s %s" % [label, gates[i].name]
@@ -105,6 +108,11 @@ func _check_gates(track: Track, line: Path2D, start: Marker2D, label: String) ->
 			var inside := gate.to_global(Vector2(0, side * (gate.width / 2 - 3)))
 			assert_true(_is_wall(track, beyond), "%s reaches the wall at %s" % [gate_label, end])
 			assert_false(_is_wall(track, inside), "%s ends at the wall at %s" % [gate_label, end])
+
+		# With a longer gap, turning around would be the shorter way to the next gate.
+		assert_lte(fposmod(offset - last_offset, length), length / 2,
+				"%s is at most half a lap after the gate before it" % gate_label)
+		last_offset = offset
 
 		# The finish line is crossed right after the start and again after a lap.
 		var distance := fposmod(offset - start_offset, length)
