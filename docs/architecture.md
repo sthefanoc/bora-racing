@@ -4,7 +4,7 @@ Use Godot 4 and GDScript. The built-in 2D editor lets us place walls, start posi
 
 File locations, naming and code style are in the [conventions](conventions.md).
 
-The driving contracts below were built in M1, and the [race states and clock](#states-and-clock) in M2, along with the [gates and laps](#gates-and-laps) and the [results](#finish-and-results). The [HUD](#hud) shows the race and the [results screen](#results-screen) its times. Computer drivers, content and storage are plans for later milestones. If an issue changes a contract, update this file in the same PR.
+The driving contracts below were built in M1, and the [race states and clock](#states-and-clock) in M2, along with the [gates and laps](#gates-and-laps) and the [results](#finish-and-results). The [HUD](#hud) shows the race and the [results screen](#results-screen) its times. The [best times](#best-times) are the first thing that is saved. Computer drivers, content and the career save are plans for later milestones. If an issue changes a contract, update this file in the same PR.
 
 ## Project settings
 
@@ -46,6 +46,8 @@ Race (Node2D)                    race/race.tscn, owns race state, clock and resu
 ```
 
 **Track contract** Every track has the child names above. A start marker's +X axis is the race direction. Start markers sit just behind the finish line, with a few pixels between the cars. Put them side by side, equally far from the line, so that no place is faster. Wall collision matches the visible edge. `tracks/track.gd` generates the road and the walls from `RacingLine`, which is currently also the center of the road. The first track is `tracks/test_oval.tscn`, with a road about 140 px wide and one hairpin, close to 180°, of about 90–110 px centerline radius. A 90° corner that size would not do, because a car can cut across it flat-out. The whole course fits the 1280 × 720 view.
+
+Every layout has its own `id` on `Track`, such as `&"test_oval"`. Best times are saved under it, so do not change it. The track test checks that it exists and is unique.
 
 **Gates** A gate (`tracks/gate.gd`) is a line from wall to wall on the racing line, with +X in race direction. The finish line comes last under `Gates` and is just ahead of the start markers. Only the finish line is visible in the game. Gates do not follow `RacingLine`, so move them after changing it or `road_width`; the track test fails if they no longer fit.
 
@@ -192,6 +194,12 @@ A car finishes when it completes `Race.LAP_COUNT` (3) laps. It then ignores its 
 
 The lowest total time wins. Times within `CarResult.DRAW_TOLERANCE`, 10 millionths of a second, are a draw. Cars that draw share the better position and the next car skips the shared ones, so a draw for first gives 1, 1, 3. The order of the nodes decides nothing, except which of two equal cars is listed first. In career a draw pays second place and does not count as a win.
 
+### Time trial
+
+The game starts in the time trial, and until M3 there is nothing else. `TimeTrial` in `race/time_trial.gd` holds its rules in one place: one car, `Race.LAP_COUNT` laps and `starter_stats.tres`. `follows_rules(results)` tells whether a finished race kept to them. `race.tscn` is set up that way, and a race with other cars or stats runs as usual but saves no time.
+
+When the last car finishes, Race passes the total to `BestTimes.record()` and puts the answer in `best_time_attempt`, before `results_ready`. It stays null under other rules and when something calls `end_race()` early.
+
 ### Results screen
 
 `ui/results_screen.tscn` opens on `results_ready` with the lap times, the total, Race again and Quit. The best lap is marked. Several cars stand side by side, winner first, with their position and node name; the versus results in M3 replace that.
@@ -200,14 +208,50 @@ The lowest total time wins. Times within `CarResult.DRAW_TOLERANCE`, 10 milliont
 - Race again has the focus, and gets it back when the pause panel closes.
 - Each time is rounded on its own, so it reads the same as on the HUD, and the total is the finish time. The laps shown can add up to a millisecond or two more or less.
 - It covers the HUD on the infield of the test oval and leaves the straight below free, where the car rolls to a stop. A track with another shape needs another place.
-- The best time ([#64](https://github.com/sthefanoc/bora-racing/issues/64)) goes between `Times` and `RaceAgain`. One more line fits above the road.
+- The line `BestTime`, between `Times` and `RaceAgain`, says whether this was the first time, a new best or not beaten, with the time to compare with. If saving failed it says so, and the results stay. There is no room for another line above the road.
 
 The results screen and the pause panel share their look through `ui/panel_theme.tres`.
+
+## Best times
+
+`BestTimes` in `race/best_times.gd` keeps the best total time per track ID in `best_times.json`:
+
+```json
+{
+	"best_times_msec": {
+		"test_oval": 24455
+	},
+	"version": 1
+}
+```
+
+Times are whole milliseconds, as shown on screen, so a run that reads the same as the best one is a tie and not a new best. A file with a time that is not a whole number from 1 to 24 hours counts as damaged.
+
+`BestTimes` has only static functions and reads the file each time. Nothing has to be kept between races, so it needs no autoload.
+
+## Saving files
+
+**Where** `SaveLocation.get_dir()` in `save/save_location.gd` is the only place that names the player's folder, `user://`. Tests and tools [get another one](testing.md#saves-in-tests).
+
+**How** `SaveFile` in `save/save_file.gd` handles one JSON file with a version. Give it a name, a version and a function that checks the data. The career save reuses it.
+
+`save_data()` returns false if it did not work. It goes through these steps, and a crash between any two leaves the last good save as the file or its backup:
+
+1. Write `name.new.json`, read it back and check it.
+2. Rename a damaged file or backup to `name.damaged-1.json`, or the next free number.
+3. Rename the current file to `name.backup.json`, replacing the older backup.
+4. Rename the new file to `name.json`.
+
+Nothing is renamed onto the current file. On macOS and Linux that would be safe, but on Windows Godot deletes the target first, and a crash right then would lose it.
+
+`load_data()` never changes a file. If the file is missing, damaged or from a newer version, it returns the backup, and an empty dictionary without one. A file from a newer version, or one that cannot be opened, may be fine. It is left alone and nothing is saved until it is gone.
+
+Before raising a version, teach `SaveFile` to convert older files. Until then they count as damaged.
 
 ## Content and storage
 
 Store shared car stats and shop definitions in Godot Resources with stable IDs. Keep current speed, effects and ammo on each car instance. Each city has a stable ID (for example, `sao_paulo`), a display name (São Paulo) and an ordered list of event IDs. Save IDs so changing a display name preserves progress. Event data references a track scene, rules, lap count and unlock ID.
 
-Keep career state in a Profile autoload once the garage exists. Save version, credits, owned IDs, selected loadout, unlocked events and best times in [user://](https://docs.godotengine.org/en/stable/tutorials/io/data_paths.html)profile.json. Validate types, nonnegative balances and known IDs on load. Write a temporary file, verify it, preserve the previous valid file as backup and replace the main file. On failure show a retry option. Preserve unreadable files for recovery.
+Keep career state in a Profile autoload once the garage exists. Save version, credits, owned IDs, selected loadout, and unlocked events in `profile.json`, through [`SaveFile`](#saving-files). Validate types, nonnegative balances and known IDs on load. On failure show a retry option. Best times stay in their own file, so a problem with one does not affect the other.
 
 Apply rewards once on entering Results in career. Save balance and unlocks together. Purchases check ownership and funds before changing both inventory and balance. Keep menu redraws free of transactions. Never store mutable player data in the project folder.

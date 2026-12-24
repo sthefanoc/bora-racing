@@ -54,12 +54,17 @@ var countdown_left := 0.0
 ## already is the time at the end of that tick. Once every car has finished, it is
 ## the exact time at which the last one did.
 var race_time := 0.0
+## How a time trial compares with the best time on the track, already set when
+## [signal results_ready] comes. Null in any other race and in one stopped early.
+## Read only.
+var best_time_attempt: BestTimes.Attempt
 
 # These hold the cars in this race and no others.
 var _progress: Dictionary[Car, LapProgress] = {}
 var _results: Dictionary[Car, CarResult] = {}
 var _start_markers: Dictionary[Car, Marker2D] = {}
 
+@onready var _track: Track = $Track
 @onready var _starts: Node2D = $Track/Starts
 @onready var _gates: Node2D = $Track/Gates
 @onready var _cars: Node2D = $Cars
@@ -127,6 +132,9 @@ func _end_race_if_all_finished() -> void:
 	race_time = 0.0
 	for result: CarResult in _results.values():
 		race_time = maxf(race_time, result.total_time)
+	# Here and not in end_race(), which can also stop a race early.
+	if TimeTrial.follows_rules(_results.values()):
+		best_time_attempt = BestTimes.record(_track.id, race_time)
 	end_race()
 
 

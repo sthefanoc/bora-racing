@@ -5,6 +5,7 @@ Run the relevant rows after each feature. Repeat all implemented rows before a m
 | Check | Procedure | Expected result | Pass / fail |
 | --- | --- | --- | --- |
 | Handling | Coast, brake, reverse and hit a wall at an angle | Car slows predictably and can drive away | |
+| Best time | Finish a time trial, close the game, open it and finish a slower one | "Your first best time!", then the best time from before | |
 | Lap integrity | Cross finish repeatedly, reverse through a gate, skip gate 2 | No false lap | |
 | Race | Follow all gates in order for three circuits | One result on third finish | |
 | Shared keyboard | Hold W + A and Up + Right together, then try both fire keys | Both drivers respond. Try different bindings or a gamepad if the keyboard drops keys | |
@@ -57,6 +58,14 @@ GUT skips tests that break its naming rules, so the check fails and names the fi
 - an inner class with `test_` functions that does not start with `Test`, does not extend `GutTest` or sits inside another inner class
 
 Helper scripts and shared base classes can live in `game/tests`. Do not start their file names with `test_`. A base class may contain `test_` functions if a test file extends it.
+
+### Saves in tests
+
+Tests never touch the player's saves. Whatever runs as `godot -s script.gd`, which includes GUT, the smoke step and any script of your own, gets an empty temporary folder from `SaveLocation.get_dir()`. Godot deletes it at the end. There is nothing to remember in a test, as long as game code finds its save folder through `SaveLocation`; a test fails if another script names the player's folder.
+
+- All tests in one run share that folder. For a folder of its own, a test sets the environment variable `BORA_SAVE_DIR` and puts it back afterwards.
+- Set the same variable to play without touching your own times: `BORA_SAVE_DIR=/tmp/bora-try godot --path game`.
+- Running tests from GUT's panel in the editor is not protected, because GUT then runs as an ordinary scene. The panel is off in this project.
 
 ### Lap test
 

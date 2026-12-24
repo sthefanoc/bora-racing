@@ -2,18 +2,19 @@ extends CanvasLayer
 ## Shows the times when the race ends, with buttons to race again or quit.
 ##
 ## Without a finished car, after a race that was stopped early, it shows only the
-## buttons. Further lines, such as the best time, fit between Times and RaceAgain.
+## buttons.
 
 ## For this long after opening, the buttons ignore new presses, because a player
 ## who is still driving cannot mean them.
 const GUARD_SECONDS := 0.5
-const BEST_LAP_COLOR := Color(1, 0.8, 0.2)
+const BEST_COLOR := Color(1, 0.8, 0.2)
 
 @export var race: Race
 
 var _guard_left := 0.0
 
 @onready var _times: GridContainer = $Center/Panel/Rows/Times
+@onready var _best_time: Label = $Center/Panel/Rows/BestTime
 @onready var _race_again: Button = $Center/Panel/Rows/RaceAgain
 @onready var _quit: Button = $Center/Panel/Rows/Quit
 
@@ -48,6 +49,7 @@ func _on_results_ready(results: Array[CarResult]) -> void:
 	if not is_inside_tree():
 		return
 	_fill_times(results)
+	_fill_best_time(race.best_time_attempt)
 	_guard_left = GUARD_SECONDS
 	show()
 	_race_again.grab_focus()
@@ -77,12 +79,30 @@ func _fill_times(results: Array[CarResult]) -> void:
 			var time_cell := _add_cell(time)
 			var mark := _add_cell("best lap" if is_best else "", 20)
 			if is_best:
-				time_cell.modulate = BEST_LAP_COLOR
-				mark.modulate = BEST_LAP_COLOR
+				time_cell.modulate = BEST_COLOR
+				mark.modulate = BEST_COLOR
 	_add_cell("Total", 36)
 	for result: CarResult in results:
 		_add_cell(TimeFormat.format_time(result.total_time), 36)
 		_add_cell("")
+
+
+func _fill_best_time(attempt: BestTimes.Attempt) -> void:
+	_best_time.visible = attempt != null
+	if attempt == null:
+		return
+	var previous := TimeFormat.format_time(attempt.previous_best)
+	match attempt.outcome:
+		BestTimes.Outcome.FIRST:
+			_best_time.text = "Your first best time!"
+		BestTimes.Outcome.NEW_BEST:
+			_best_time.text = "New best time! Before: %s" % previous
+		BestTimes.Outcome.NOT_BEATEN:
+			_best_time.text = "Best time: %s" % previous
+		BestTimes.Outcome.NOT_SAVED:
+			_best_time.text = "Could not save your best time"
+	if attempt.outcome in [BestTimes.Outcome.FIRST, BestTimes.Outcome.NEW_BEST]:
+		_best_time.modulate = BEST_COLOR
 
 
 func _add_cell(text: String, font_size := 28) -> Label:
