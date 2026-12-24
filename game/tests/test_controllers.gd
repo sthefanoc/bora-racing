@@ -152,14 +152,20 @@ func test_each_control_sets_its_command() -> void:
 
 
 func test_sticks_and_triggers_are_analog_beyond_the_dead_zone() -> void:
-	await _open(RACE_SCENE)
-	_plug_in(0)
+	await _open(VERSUS_SCENE)
 	# The dead zone is 0.2, and the rest is spread over the whole range.
 	for case: Array in [[0.19, 0.0], [0.4, 0.25], [0.6, 0.5], [0.8, 0.75], [1.0, 1.0]]:
-		for axis: JoyAxis in [JOY_AXIS_LEFT_X, JOY_AXIS_TRIGGER_RIGHT, JOY_AXIS_TRIGGER_LEFT]:
-			_push(0, axis, case[0] as float)
-		for command: float in _all_commands()[0]:
-			assert_almost_eq(command, case[1] as float, 0.0001, "pushed to %.2f" % case[0])
+		for device: int in 2:
+			_plug_in(device)
+			for side: float in [-1.0, 1.0]:
+				_push(device, JOY_AXIS_LEFT_X, side * case[0])
+				for axis: JoyAxis in [JOY_AXIS_TRIGGER_RIGHT, JOY_AXIS_TRIGGER_LEFT]:
+					_push(device, axis, case[0] as float)
+				var commands: Array = _all_commands()[device]
+				var expected := [side * case[1], case[1], case[1]]
+				for i: int in 3:
+					assert_almost_eq(commands[i] as float, expected[i] as float, 0.0001,
+							"player %d pushed to %.2f" % [device + 1, side * case[0]])
 
 
 func test_a_drifting_stick_does_not_affect_the_keys() -> void:
@@ -206,14 +212,16 @@ func test_full_tilt_drives_exactly_like_the_keys() -> void:
 # --- Menus
 
 
+# Between physics ticks, where real input arrives. During one, Godot itself does not
+# move the focus with a stick, which would hide a push that counts twice.
 func test_the_stick_moves_the_focus_one_step_per_push() -> void:
 	_plug_in(0)
 	await _open_start_screen()
 	for expected: String in ["Versus", "Quit", "TimeTrial"]:
 		# Trembling around the limit is still one push.
 		for value: float in [0.3, 0.5, 0.7, 0.55, 0.62, 1.0, 0.58, 0.61, 0.45, 0.65]:
+			await get_tree().process_frame
 			_push(0, JOY_AXIS_LEFT_Y, value)
-			await _run_ticks(1)
 		assert_eq(_focused(), expected)
 		_push(0, JOY_AXIS_LEFT_Y, 0.1)
 	_push(0, JOY_AXIS_LEFT_Y, -1.0)
@@ -280,6 +288,7 @@ func test_controls_held_across_the_finish_do_nothing() -> void:
 	await _finish()
 	for tick: int in GUARD_TICKS + 10:
 		# A steering thumb is never still.
+		await get_tree().process_frame
 		_push(0, JOY_AXIS_LEFT_Y, [0.8, 0.45, 0.7, 1.0][tick % 4] as float)
 		await _run_ticks(1)
 		assert_eq(_focused(), "RaceAgain", "tick %d" % tick)
