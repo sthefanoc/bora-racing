@@ -1,0 +1,156 @@
+[gd_scene format=3 uid="uid://c4m1kx7yq2b8n"]
+
+[ext_resource type="Script" uid="uid://bm118crbsumbj" path="res://ui/controls_screen.gd" id="1_controls"]
+[ext_resource type="Theme" uid="uid://dkoug7aqkbwv" path="res://ui/panel_theme.tres" id="2_theme"]
+[ext_resource type="Script" uid="uid://cgpabjircr8ji" path="res://ui/menu_panel.gd" id="3_menu"]
+
+[node name="ControlsScreen" type="Control" unique_id=1830021457]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_controls")
+
+[node name="Background" type="ColorRect" parent="." unique_id=1830021458]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.23, 0.42, 0.29, 1)
+
+[node name="Center" type="CenterContainer" parent="." unique_id=1830021459]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("2_theme")
+
+[node name="Panel" type="PanelContainer" parent="Center" unique_id=1830021460]
+layout_mode = 2
+script = ExtResource("3_menu")
+
+[node name="Rows" type="VBoxContainer" parent="Center/Panel" unique_id=1830021461]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Center/Panel/Rows" unique_id=1830021471]
+layout_mode = 2
+theme_override_font_sizes/font_size = 40
+text = "Controls"
+horizontal_alignment = 1
+
+[node name="Keys" type="GridContainer" parent="Center/Panel/Rows" unique_id=1830021472]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 10
+columns = 3
+
+[node name="Corner" type="Label" parent="Center/Panel/Rows/Keys" unique_id=1830021473]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+
+[node name="Player1" type="Label" parent="Center/Panel/Rows/Keys" unique_id=1830021474]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Player 1"
+horizontal_alignment = 1
+
+[node name="Player2" type="Label" parent="Center/Panel/Rows/Keys" unique_id=1830021475]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Player 2"
+horizontal_alignment = 1
+
+[node name="Accelerate" type="Label" parent="Center/Panel/Rows/Keys" unique_id=1830021476]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Accelerate"
+
+[node name="Player1Accelerate" type="Button" parent="Center/Panel/Rows/Keys" unique_id=1830021477]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+
+[node name="Player2Accelerate" type="Button" parent="Center/Panel/Rows/Keys" unique_id=1830021478]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+
+[node name="Brake" type="Label" parent="Center/Panel/Rows/Keys" unique_id=1830021479]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Brake, reverse"
+
+[node name="Player1Brake" type="Button" parent="Center/Panel/Rows/Keys" unique_id=1830021480]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+
+[node name="Player2Brake" type="Button" parent="Center/Panel/Rows/Keys" unique_id=1830021481]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+
+[node name="Left" type="Label" parent="Center/Panel/Rows/Keys" unique_id=1830021482]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Left"
+
+[node name="Player1Left" type="Button" parent="Center/Panel/Rows/Keys" unique_id=1830021483]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+
+[node name="Player2Left" type="Button" parent="Center/Panel/Rows/Keys" unique_id=1830021484]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+
+[node name="Right" type="Label" parent="Center/Panel/Rows/Keys" unique_id=1830021485]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Right"
+
+[node name="Player1Right" type="Button" parent="Center/Panel/Rows/Keys" unique_id=1830021486]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+
+[node name="Player2Right" type="Button" parent="Center/Panel/Rows/Keys" unique_id=1830021487]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+
+[node name="Controller" type="HBoxContainer" parent="Center/Panel/Rows" unique_id=1830021488]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Name" type="Label" parent="Center/Panel/Rows/Controller" unique_id=1830021489]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+size_flags_horizontal = 3
+text = "In versus, a single controller is for"
+
+[node name="Player" type="Button" parent="Center/Panel/Rows/Controller" unique_id=1830021490]
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
+
+[node name="Message" type="Label" parent="Center/Panel/Rows" unique_id=1830021491]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+
+[node name="Actions" type="HBoxContainer" parent="Center/Panel/Rows" unique_id=1830021492]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Reset" type="Button" parent="Center/Panel/Rows/Actions" unique_id=1830021493]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Reset to defaults"
+
+[node name="Back" type="Button" parent="Center/Panel/Rows/Actions" unique_id=1830021494]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Back"

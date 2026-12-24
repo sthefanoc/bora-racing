@@ -12,13 +12,15 @@ Each course has a painted charging strip on the longer route around one bend. Cr
 - Local versus uses two players, one fixed overhead view and identical equipment chosen before the race. No career rewards. Players share one keyboard or use up to two controllers.
 - Career uses one human and initially one computer car. Finish a race to earn credits, visit the garage and replay or advance. Everything runs locally.
 
+Players can change the driving keys. These are the defaults:
+
 | Action | Player 1 | Player 2 |
 | --- | --- | --- |
 | Accelerate / brake then reverse | W / S | Up / Down |
 | Turn | A / D | Left / Right |
 | Boost / fire | Q / E | Comma / Period |
 
-On a controller: right trigger, left trigger, and the left stick or D-pad to turn. The first controller is player 1. Boost and fire have no buttons yet.
+On a controller: right trigger, left trigger, and the left stick or D-pad to turn. The first controller is player 1's. With only one, the players choose who gets it in versus, and if that is player 2, the first of two is player 2's as well. Boost and fire have no buttons yet.
 
 Escape, or Start on a controller, pauses everyone. So does losing the controller someone is driving with. Offer resume, restart and the way back to the menu, where the game can be closed. Paint each car in its player's color and show a numbered marker above it. Keep the whole course visible even when players are on opposite sides.
 

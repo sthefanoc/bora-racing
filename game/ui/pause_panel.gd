@@ -58,8 +58,11 @@ func _on_controller_changed(player: int) -> void:
 
 func _update_note() -> void:
 	_note.visible = not _without_controller.is_empty()
-	_note.text = "\n".join(_without_controller.map(func(player: int) -> String:
-		return "Player %d's controller disconnected" % player))
+	var lines := _without_controller.map(func(player: int) -> String:
+		return "Player %d's controller disconnected" % player)
+	# It can come back as the other player's, see Controllers.deal().
+	lines.append("If it is back but does not drive, choose Menu")
+	_note.text = "\n".join(lines)
 
 
 # False once their car has finished, because then nothing is left to lose.

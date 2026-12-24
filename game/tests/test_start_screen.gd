@@ -60,12 +60,16 @@ func test_one_key_press_starts_the_time_trial() -> void:
 
 func test_arrows_and_tab_go_around_the_buttons() -> void:
 	for key: Key in [KEY_DOWN, KEY_TAB]:
-		for expected: String in ["Versus", "Quit", "TimeTrial"]:
+		for expected: String in ["Versus", "Controls", "Quit", "TimeTrial"]:
 			_tap(key)
 			assert_eq(_focused(), expected, OS.get_keycode_string(key))
-	for expected: String in ["Quit", "Versus", "TimeTrial"]:
+	for expected: String in ["Quit", "Controls", "Versus", "TimeTrial"]:
 		_tap(KEY_UP)
 		assert_eq(_focused(), expected)
+	_tap(KEY_UP)
+	for key: Key in [KEY_LEFT, KEY_LEFT, KEY_RIGHT, KEY_RIGHT]:
+		_tap(key)
+		assert_eq(_focused(), "Controls" if key == KEY_LEFT else "Quit")
 
 
 func test_other_keys_do_nothing_here() -> void:
@@ -285,7 +289,7 @@ func test_double_clicking_menu_presses_nothing_on_the_start_screen() -> void:
 			var area := (_race.get_node(path) as Button).get_global_rect()
 			_click(area.get_center())
 			await _expect_start_screen()
-			for button: String in ["TimeTrial", "Versus", "Quit"]:
+			for button: String in ["TimeTrial", "Versus", "Controls", "Quit"]:
 				assert_false(_start_button(button).get_global_rect().intersects(area),
 						"%s is where %s was" % [button, path])
 			_click(area.get_center())
@@ -386,7 +390,7 @@ func _is_open(layer: String) -> bool:
 
 
 func _start_button(button: String) -> Button:
-	return get_tree().current_scene.get_node(^"Center/Panel/Rows").get_node(button)
+	return get_tree().current_scene.get_node(^"Center/Panel/Rows").find_child(button)
 
 
 ## Returns the name of the button with the keyboard focus, or "".

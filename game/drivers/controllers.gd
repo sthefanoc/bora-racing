@@ -1,12 +1,15 @@
 class_name Controllers extends Node
 ## Gives each controller to a player: the first to connect is player 1's, the second
-## is player 2's. The keyboard keeps working for both.
+## is player 2's. If there is only one, the players choose who gets it in versus. The
+## keyboard keeps working for both.
 ##
 ## It sets the device number of the controller events in the player's Input Map
 ## actions, so [HumanDriver] needs to know nothing about controllers. It is an autoload,
 ## because the players keep their controllers when the scene changes. Reach it through
 ## [member current]: tools started with [code]-s[/code] cannot compile a script that
 ## uses the name of an autoload.
+##
+## It also loads the saved keys when the game starts.
 
 ## Emitted after [param player], counted from 1, got or lost a controller.
 signal changed(player: int)
@@ -19,12 +22,19 @@ const DRIVING_ACTIONS: Array[String] = ["accelerate", "brake", "left", "right"]
 ## The only instance.
 static var current: Controllers
 
+## Tells whether a device is a gamepad. Other devices that the system reports as
+## joysticks would take a player's place. Tests replace this, because Godot only knows
+## real gamepads.
+var is_gamepad: Callable = Input.is_joy_known
+
 # In the order in which they connected.
 var _connected: Array[int] = []
 # The device number of each player's controller, player 1 first.
 var _devices: Array[int] = [NONE, NONE]
 # Whether each player last used the controller rather than their keys.
 var _is_in_use: Array[bool] = [false, false]
+# How many players drive in the mode that is open.
+var _driving_players := PLAYER_COUNT
 
 
 func _init() -> void:
@@ -33,11 +43,12 @@ func _init() -> void:
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
-	_connected.assign(Input.get_connected_joypads())
-	Input.joy_connection_changed.connect(_on_joy_connection_changed)
+	ControlSettings.load_saved()
 	for player: int in range(1, PLAYER_COUNT + 1):
 		_bind_events(player, NONE)
-	deal()
+	Input.joy_connection_changed.connect(_on_joy_connection_changed)
+	for device: int in Input.get_connected_joypads():
+		_on_joy_connection_changed(device, true)
 
 
 func _input(event: InputEvent) -> void:
@@ -51,13 +62,22 @@ func _input(event: InputEvent) -> void:
 				_is_in_use[player - 1] = not event is InputEventKey
 
 
-## Closes gaps: with one controller connected, it becomes player 1's, whatever
-## happened before. Players who have one keep their order. Not for use during a race.
-func deal() -> void:
+## Shares out the controllers for a mode with [param driving_players] players. A single
+## one goes to whoever should have it. Otherwise this closes gaps, and players who have
+## one keep their order. Not for use during a race.
+func deal(driving_players := PLAYER_COUNT) -> void:
+	_driving_players = driving_players
 	var order := _devices.filter(func(device: int) -> bool: return device != NONE)
 	order.append_array(_connected.filter(func(device: int) -> bool: return device not in order))
+	if order.size() == 1 and _get_single_player() == 2:
+		order.push_front(NONE)
+	var in_use := order.filter(func(device: int) -> bool:
+		return device in _devices and _is_in_use[_devices.find(device)])
 	for player: int in range(1, PLAYER_COUNT + 1):
-		_give(player, order[player - 1] if player <= order.size() else NONE)
+		var device: int = order[player - 1] if player <= order.size() else NONE
+		if device not in [NONE, _devices[player - 1]]:
+			_is_in_use[player - 1] = device in in_use
+		_give(player, device)
 
 
 func has_controller(player: int) -> bool:
@@ -75,17 +95,23 @@ func is_in_use(player: int) -> bool:
 func _on_joy_connection_changed(device: int, connected: bool) -> void:
 	if connected:
 		# Those connected at launch can be reported again.
-		if device in _connected:
+		if device in _connected or not is_gamepad.call(device):
 			return
 		_connected.append(device)
-		var free := _devices.find(NONE)
-		if free != -1:
-			_give(free + 1, device)
+		if _connected.size() == 1:
+			_give(_get_single_player(), device)
+		elif NONE in _devices:
+			_give(_devices.find(NONE) + 1, device)
 	else:
 		_connected.erase(device)
 		var lost := _devices.find(device)
 		if lost != -1:
 			_give(lost + 1, NONE)
+
+
+# Alone on the track, player 1 always gets it.
+func _get_single_player() -> int:
+	return 1 if _driving_players == 1 else ControlSettings.single_controller_player
 
 
 func _give(player: int, device: int) -> void:
