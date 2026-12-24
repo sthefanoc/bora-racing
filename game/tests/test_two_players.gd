@@ -1,9 +1,7 @@
 extends GutTest
-## Two people drive two cars in the real race with one keyboard. The game itself has
-## one car until BR-042, so these tests add the second.
+## Two people drive the two cars of the versus race with one keyboard.
 
-const RACE_SCENE := preload("res://race/race.tscn")
-const CAR_SCENE := preload("res://car/car.tscn")
+const VERSUS_SCENE := preload("res://race/versus.tscn")
 ## In the order accelerate, brake, left, right.
 const KEYS: Dictionary[String, Array] = {
 	"p1": [KEY_W, KEY_S, KEY_A, KEY_D],
@@ -19,16 +17,10 @@ var _held: Array[Key] = []
 func before_each() -> void:
 	# The first tick of the race comes right after this.
 	await get_tree().physics_frame
-	_race = RACE_SCENE.instantiate()
+	_race = VERSUS_SCENE.instantiate()
 	_race.countdown_seconds = 0.0
 	_car_1 = _race.get_node(^"Cars/Car")
-	_car_2 = CAR_SCENE.instantiate()
-	var driver := HumanDriver.new()
-	driver.action_prefix = "p2"
-	_car_2.add_child(driver)
-	_car_2.driver = driver
-	# Before the race enters the tree, or the car would not take part.
-	_race.get_node(^"Cars").add_child(_car_2)
+	_car_2 = _race.get_node(^"Cars/Car2")
 	add_child_autofree(_race)
 
 

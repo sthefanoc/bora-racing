@@ -8,7 +8,7 @@ Paths are inside `game/`, which is `res://` in Godot. Create a folder when its f
 
 | Folder | Contents |
 | --- | --- |
-| `race/` | Main scene, race state, lap rule, clock and results |
+| `race/` | Race scenes, race state, lap rule, clock, results and players |
 | `car/` | Car scene, `CarStats` and its `.tres` files |
 | `drivers/` | `Driver` and everything that drives a car: human, AI, autopilot |
 | `tracks/` | One scene per track layout, and the scripts they share |

@@ -2,9 +2,14 @@
 
 [ext_resource type="Script" uid="uid://c0u2ekn3ryjph" path="res://car/car.gd" id="1_dxy33"]
 [ext_resource type="Resource" uid="uid://chkeqkx5044bq" path="res://car/starter_stats.tres" id="2_hkabp"]
+[ext_resource type="Script" uid="uid://n1ebctw56evu" path="res://car/player_marker.gd" id="3_marker"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_jpe8o"]
 size = Vector2(28, 14)
+
+[sub_resource type="LabelSettings" id="LabelSettings_number"]
+font_size = 14
+font_color = Color(0.05, 0.06, 0.08, 1)
 
 [node name="Car" type="CharacterBody2D" unique_id=100062104]
 collision_layer = 2
@@ -12,9 +17,32 @@ motion_mode = 1
 script = ExtResource("1_dxy33")
 stats = ExtResource("2_hkabp")
 
+[node name="Outline" type="Line2D" parent="." unique_id=1032769726]
+visible = false
+points = PackedVector2Array(-14, -7, 4, -7, 14, -2, 14, 2, 4, 7, -14, 7)
+closed = true
+width = 6.0
+
 [node name="Body" type="Polygon2D" parent="." unique_id=1735678390]
 color = Color(1, 0.82, 0.1, 1)
 polygon = PackedVector2Array(-14, -7, 4, -7, 14, -2, 14, 2, 4, 7, -14, 7)
 
 [node name="Collision" type="CollisionShape2D" parent="." unique_id=1919035862]
 shape = SubResource("RectangleShape2D_jpe8o")
+
+[node name="PlayerMarker" type="Node2D" parent="." unique_id=625096337 node_paths=PackedStringArray("car", "outline")]
+visible = false
+top_level = true
+z_index = 1
+script = ExtResource("3_marker")
+car = NodePath("..")
+outline = NodePath("../Outline")
+
+[node name="Number" type="Label" parent="PlayerMarker" unique_id=1653540724]
+offset_left = -8.0
+offset_top = -10.0
+offset_right = 8.0
+offset_bottom = 10.0
+label_settings = SubResource("LabelSettings_number")
+horizontal_alignment = 1
+vertical_alignment = 1
