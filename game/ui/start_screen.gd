@@ -28,9 +28,6 @@ static func open(tree: SceneTree) -> void:
 
 
 static func _change_scene(tree: SceneTree, path: String) -> void:
-	# The old scene is gone and the new one has not arrived yet.
-	if tree.current_scene == null:
-		return
 	# Belongs to the tree and not to the scene, so it would stay paused.
 	tree.paused = false
 	tree.change_scene_to_file(path)

@@ -49,7 +49,10 @@ func after_each() -> void:
 
 func test_one_key_press_starts_the_time_trial() -> void:
 	for key: Key in ACCEPT_KEYS:
-		_tap(key)
+		_press(key)
+		await _run_ticks(3)
+		assert_is(get_tree().current_scene, StartScreen, "waits until the key is up again")
+		_release(key)
 		await _expect_race(TIME_TRIAL)
 		StartScreen.open(get_tree())
 		await _expect_start_screen()
@@ -189,12 +192,14 @@ func test_menu_keys_held_from_the_start_screen_do_nothing_in_the_race() -> void:
 		for i: int in 30:
 			_send_key(key, true, true)
 			await _run_ticks(1)
+			if get_tree().paused or _is_open("PausePanel") or _is_open("DebugOverlay"):
+				fail_test("%s opened something" % text)
+				return
 		assert_gt(car.speed, 100.0, "%s does not reset or pause" % text)
 		_release(key)
 		await _run_ticks(2)
 		assert_false(get_tree().paused, text)
-		assert_false((_race.get_node(^"PausePanel") as CanvasLayer).visible, text)
-		assert_false((_race.get_node(^"DebugOverlay") as CanvasLayer).visible, text)
+		assert_false(_is_open("PausePanel") or _is_open("DebugOverlay"), text)
 		StartScreen.open(get_tree())
 		await _expect_start_screen()
 
@@ -239,6 +244,7 @@ func test_driving_keys_released_on_the_start_screen_are_not_stuck() -> void:
 
 
 func test_choosing_twice_at_once_opens_one_scene() -> void:
+	var orphans := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
 	_tap(KEY_ENTER)
 	_tap(KEY_ENTER)
 	_tap(KEY_ESCAPE)
@@ -248,6 +254,10 @@ func test_choosing_twice_at_once_opens_one_scene() -> void:
 	StartScreen.open(get_tree())
 	RaceRestart.restart(get_tree())
 	await _expect_start_screen()
+	assert_eq(get_tree().root.get_children().filter(func(node: Node) -> bool:
+		return node is StartScreen or node is Race).size(), 1)
+	assert_eq(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), orphans,
+			"no scene is left outside the tree")
 
 
 func test_clicking_the_modes() -> void:
@@ -275,12 +285,12 @@ func test_double_clicking_menu_presses_nothing_on_the_start_screen() -> void:
 			var area := (_race.get_node(path) as Button).get_global_rect()
 			_click(area.get_center())
 			await _expect_start_screen()
-			_click(area.get_center())
-			await _run_ticks(2)
-			assert_is(get_tree().current_scene, StartScreen, path)
 			for button: String in ["TimeTrial", "Versus", "Quit"]:
 				assert_false(_start_button(button).get_global_rect().intersects(area),
 						"%s is where %s was" % [button, path])
+			_click(area.get_center())
+			await _run_ticks(2)
+			assert_is(get_tree().current_scene, StartScreen, path)
 
 
 ## Chooses [param mode] on the start screen with the keyboard.
@@ -369,6 +379,10 @@ func _cars() -> Array[Car]:
 	var cars: Array[Car] = []
 	cars.assign(_race.get_node(^"Cars").get_children())
 	return cars
+
+
+func _is_open(layer: String) -> bool:
+	return (_race.get_node(layer) as CanvasLayer).visible
 
 
 func _start_button(button: String) -> Button:
