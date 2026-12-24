@@ -306,6 +306,58 @@ func test_right_side_is_the_right_side() -> void:
 	assert_eq(CarContact.find(a, b).get_hit_part(b), Part.RIGHT)
 
 
+func test_passing_a_corner_closely_is_no_contact() -> void:
+	var a := _add_car(Setup.new(Vector2.ZERO, 0, 0))
+	var b := _add_car(Setup.new(Vector2(24, 22), 0, 0))
+	add_child(a)
+	add_child(b)
+	# The first car is beside the second before it gets as far as its nose.
+	b.tick_start = Vector2(34, 12)
+	assert_null(CarContact.find(a, b))
+	# On this way it meets the nose first.
+	b.tick_start = Vector2(30, 6)
+	b.global_position = Vector2(22, 14.5)
+	assert_not_null(CarContact.find(a, b))
+
+
+func test_cars_that_drive_apart_keep_their_speed() -> void:
+	# They start 6 px inside each other, as after a turn or a reset.
+	var a := _add_car(Setup.new(Vector2.ZERO, 0, 100))
+	var b := _add_car(Setup.new(Vector2(22, 0), 0, 300))
+	add_child(a)
+	add_child(b)
+	# Soon, because the pedals would bring a wrong speed back.
+	await _run(0.05)
+	assert_almost_eq(a.speed, 100.0, 0.1)
+	assert_almost_eq(b.speed, 300.0, 0.1)
+
+
+func test_a_car_shoved_against_a_slanted_wall_slides_along_it() -> void:
+	_add_wall(Vector2(20, 0), Vector2(-1, -1).normalized())
+	var shoved := _add_car(Setup.new(Vector2.ZERO, 90, 0))
+	var pusher := _add_car(Setup.new(Vector2(-60, 0), 0, 360))
+	add_child(shoved)
+	add_child(pusher)
+	await _run(0.3)
+	assert_gt(shoved.position.x, 10.0)
+	assert_lt(shoved.position.y, -10.0)
+
+
+func test_reset_in_the_middle_of_a_tick_hits_nothing_on_the_way() -> void:
+	_add_wall(Vector2(20, 0), Vector2.LEFT)
+	var car := _add_car(Setup.new(Vector2.ZERO, 0, 360))
+	var standing := _add_car(Setup.new(Vector2(-60, 0), 0, 0))
+	# This signal comes after the car has moved and before the bumpers run.
+	car.wall_hit.connect(func(_strength: float) -> void:
+		car.throttle = 0.0
+		car.reset_to(Transform2D(0.0, Vector2(-100, 0))))
+	add_child(car)
+	add_child(standing)
+	await _run(0.2)
+	assert_eq(car.position, Vector2(-100, 0))
+	assert_eq(standing.position, Vector2(-60, 0))
+
+
 func test_nose_to_nose_cars_can_steer_away() -> void:
 	var a := _add_car(Setup.new(Vector2(-60, 0), 0, 360))
 	var b := _add_car(Setup.new(Vector2(60, 0), 180, 360))
@@ -461,19 +513,20 @@ func test_a_car_pushed_backward_across_a_gate_does_not_count() -> void:
 
 func test_cars_outside_the_group_or_parked_by_the_race_take_no_part() -> void:
 	for ghost: bool in [true, false]:
-		var a := _add_car(Setup.new(Vector2(-60, 0), 0, 360))
-		var b := _add_car(Setup.new(Vector2.ZERO, 0, 0))
-		if ghost:
-			b.remove_from_group(&"cars")
-		else:
-			b.process_mode = Node.PROCESS_MODE_DISABLED
-		add_child(b)
-		add_child(a)
-		await _run(0.5)
-		assert_eq(a.speed, 360.0)
-		assert_eq(b.position, Vector2.ZERO)
-		a.free()
-		b.free()
+		for swapped: bool in [false, true]:
+			var a := _add_car(Setup.new(Vector2(-60, 0), 0, 360))
+			var b := _add_car(Setup.new(Vector2.ZERO, 0, 0))
+			if ghost:
+				b.remove_from_group(&"cars")
+			else:
+				b.process_mode = Node.PROCESS_MODE_DISABLED
+			for car: Car in ([b, a] if swapped else [a, b]):
+				add_child(car)
+			await _run(0.5)
+			assert_almost_eq(a.speed, 360.0, 0.01)
+			assert_eq(b.position, Vector2.ZERO)
+			a.free()
+			b.free()
 
 
 func test_two_wild_drivers_on_the_oval() -> void:
