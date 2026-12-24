@@ -113,6 +113,16 @@ func test_the_game_starts_with_the_time_trial() -> void:
 	assert_eq(TimeTrial.LAP_COUNT, 3)
 
 
+func test_only_three_laps_follow_the_rules() -> void:
+	var car: Car = autofree(CAR_SCENE.instantiate())
+	for laps: int in 5:
+		var result := CarResult.new(car)
+		for lap: int in laps:
+			result.add_lap(lap + 1.0)
+		assert_eq(TimeTrial.follows_rules([result]), laps == 3, "%d laps" % laps)
+	assert_false(TimeTrial.follows_rules([]))
+
+
 func test_first_run_then_better_worse_and_equal() -> void:
 	# Ticks before the finish, and what the screen says.
 	for run: Array in [
