@@ -317,7 +317,6 @@ The colors differ from each other, the road, the grass and the track edges for p
 
 For both:
 
-
 - For half a second after opening, `GUARD_SECONDS`, it ignores new presses of Enter, Space, Tab, Up, Down and the mouse. The guard counts race ticks, so it waits during a pause.
 - The first button has the focus. One press starts a fresh race of the same mode, also while the players still hold their driving keys. The focus comes back to it when the pause panel closes.
 - Each time is rounded on its own, so it reads the same as on the HUD, and the total is the finish time. The laps shown can add up to a millisecond or two more or less.

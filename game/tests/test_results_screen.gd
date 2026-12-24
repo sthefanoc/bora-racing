@@ -37,11 +37,8 @@ func after_each() -> void:
 	for key: Key in _held.duplicate():
 		_release(key)
 	get_tree().paused = false
-	# Freed here and not by GUT, because a restart replaces the race.
-	var scene := get_tree().current_scene
-	if scene != null:
-		get_tree().root.remove_child(scene)
-		scene.free()
+	# Here and not left to GUT, because a restart replaces the race.
+	_remove_race()
 
 
 func test_opens_once_when_the_race_ends() -> void:
@@ -273,6 +270,9 @@ func test_one_press_starts_a_rematch_while_both_players_hold_their_keys() -> voi
 	_send_key(KEY_UP, true, true)
 	_tap(KEY_ENTER)
 	await _expect_new_race(VERSUS_SCENE)
+	# Using a race that is gone would crash Godot and hide the failure.
+	if not is_instance_valid(_race):
+		return
 	assert_eq(_race.get_cars().size(), 2)
 	for car: Car in _race.get_cars():
 		assert_eq(car.speed, 0.0)
@@ -560,9 +560,12 @@ func _use_as_scene(race: Race) -> void:
 	_use_race(race)
 
 
+# Not simply _race, because a restart nobody wanted has replaced it.
 func _remove_race() -> void:
-	get_tree().root.remove_child(_race)
-	_race.free()
+	var scene := get_tree().current_scene
+	if scene != null:
+		get_tree().root.remove_child(scene)
+		scene.free()
 
 
 func _use_race(race: Race) -> void:
