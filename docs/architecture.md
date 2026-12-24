@@ -41,11 +41,11 @@ Race (Node2D)                    race/race.tscn, owns race state, clock and resu
       Collision (CollisionShape2D)  28 × 14 rectangle, nose toward +X
       PlayerMarker (Node2D)      tag with the player's number, hidden without a player, see Players
       Bumper (Node)              car/car_bumper.gd, collisions with other cars
-      HumanDriver (Node)         keyboard control, added in the race scenes and not in car.tscn
+      HumanDriver (Node)         keyboard and controller, added in the race scenes and not in car.tscn
   Standings (Node)               race/standings.gd, who is ahead
   HUD (CanvasLayer)              ui/hud.tscn, countdown, race time, laps, positions; later charge
   ResultsScreen (CanvasLayer)    ui/results_screen.tscn, hidden until the race ends
-  PausePanel (CanvasLayer)       ui/pause_panel.tscn, hidden until Escape
+  PausePanel (CanvasLayer)       ui/pause_panel.tscn, hidden until Escape, Start or a lost controller
     Center/Panel                 ui/menu_panel.gd here, in ResultsScreen and in StartScreen, see Menus
   DebugOverlay (CanvasLayer)     ui/debug_overlay.tscn, live values of its exported car, hidden until F3
 ```
@@ -82,11 +82,33 @@ The human driver reads Input Map actions through an exported `action_prefix`:
 | 1 | `p1` | W | S | A | D |
 | 2 | `p2` | Up | Down | Left | Right |
 
-**Who drives what** Each step has one place. A key belongs to an action in the Input Map, the actions belong to a player through their prefix, and `car.driver` says which driver a car obeys. Swap two cars' `driver`, or the prefixes, and the players have swapped cars, even during a race. `Car` knows nothing about players, so there is no input manager. In [versus](#versus) each car has its own `HumanDriver`, one with `p1` and one with `p2`. The number and color [on the car](#players) are set separately and only for show.
+**Who drives what** Each step has one place. A key belongs to an action in the Input Map, the actions belong to a player through their prefix, and `car.driver` says which driver a car obeys. Swap two cars' `driver`, or the prefixes, and the players have swapped cars, even during a race. `Car` knows nothing about players, and `HumanDriver` nothing about keys and controllers. In [versus](#versus) each car has its own `HumanDriver`, one with `p1` and one with `p2`. The number and color [on the car](#players) are set separately and only for show.
 
-Bind physical keycodes so keys keep their position on other layouts. Controllers (BR-049) and rebinding (BR-050) change the events of these actions, not `HumanDriver`. Bind each controller to one player. When the window loses the focus, Godot releases all keys, so no car drives on by itself.
+Bind physical keycodes so keys keep their position on other layouts. [Controllers](#controllers) and rebinding (BR-050) change the events of these actions, not `HumanDriver`. When the window loses the focus, Godot releases all keys, so no car drives on by itself. Controllers keep working in the background, so a trigger that is still held keeps driving.
 
 Development actions are `dev_reset` (R) and `dev_overlay` (F3).
+
+### Controllers
+
+The first controller to connect belongs to player 1 and the second to player 2. The keys of both players always work too. So one controller is enough for the time trial, and for versus against someone on the arrow keys. Only synthetic input has been tested so far, no real controller.
+
+| Control (Xbox names) | Action |
+| --- | --- |
+| Right / left trigger | `_accelerate` / `_brake` |
+| Left stick or D-pad, left and right | `_left` / `_right` |
+| Menu button (Start) | `pause`, from any controller |
+| A / B | `ui_accept` / `ui_cancel`, from any controller. Godot binds neither by default, so `project.godot` replaces both actions |
+
+**Who gets which** `Controllers` in `drivers/controllers.gd` is an autoload, because players keep their controllers when the scene changes. It writes the device number into the controller events of the `p1_` and `p2_` actions. The numbers in `project.godot` are only placeholders.
+
+- A controller that connects goes to the first player without one, whatever its number. So one that comes back returns to its player. If both are gone, the first to come back is player 1's.
+- The start screen closes gaps: if only player 2's controller is left, it becomes player 1's. During a race nobody's controller changes hands. A third controller only works in menus.
+- Rebinding has to keep the controller events in these actions. If it adds new ones, it has to set their device number too.
+- Use `Controllers.current`, not the autoload's name `ControllerHub`. Scripts started with `-s`, such as the smoke run, cannot compile code that uses that name.
+
+**Dead zone** The driving actions ignore the first 20% of a stick or trigger and spread the rest over 0 to 1. This also keeps a trigger that rests slightly pressed from braking, because any brake above 0 beats the throttle. Fully pushed equals the key, and a key and a stick together do not add up. A half-pushed stick can hold a gentler turn than a key can, but never a tighter one.
+
+**Unplugging** Losing the controller lets go of everything it held. If its player was driving with it and has not finished, the pause panel opens and says whose controller is gone. It stays open when the controller is back. Someone who last drove with the keys is not interrupted when an idle controller switches itself off.
 
 ### Movement
 
@@ -325,9 +347,13 @@ The colors differ from each other, the road, the grass and the track edges for p
 - Quit is only on the start screen. Pause and results keep three and two buttons that way, the results have no room for another line, and nobody closes the game by accident during a race.
 - Escape does nothing on the start screen.
 - The Menu buttons and those of the start screen do not overlap, because the second click of a double click on Menu lands on the start screen. A test checks it, so mind it when moving a panel.
-- The names of the keys are plain text. BR-050 has to replace them with the real bindings.
+- The names of the keys are plain text in `KEY_NAMES`. BR-050 has to replace them with the real bindings. "or controller" appears after them while the player has one.
 
 ### Menus
+
+Every connected controller works in menus. The D-pad and the left stick move the focus, and A presses the button. Start opens and closes the pause panel and B closes it. B does nothing on the start screen and in the results, so that nobody leaves by accident.
+
+A push of the stick moves the focus by one button. The next push counts only after the stick has come back most of the way. A stick that was already pushed when the menu opened has to come back first too. The panel turns each push into a `ui_up` or `ui_down` action, which the guard of the results screen stops like a key.
 
 The start screen, the results screen and the pause panel share their look through `ui/panel_theme.tres`, and the script `ui/menu_panel.gd` on their `Center/Panel`. Use both for a new menu.
 

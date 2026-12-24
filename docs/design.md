@@ -9,7 +9,7 @@ Each course has a painted charging strip on the longer route around one bend. Cr
 ## Modes
 
 - Time trial uses one car, three laps and a local best time. Disable weapons and use stock stats so runs are comparable.
-- Local versus uses two players, one fixed overhead view and identical equipment chosen before the race. No career rewards. Start with one keyboard and support two controllers later.
+- Local versus uses two players, one fixed overhead view and identical equipment chosen before the race. No career rewards. Players share one keyboard or use up to two controllers.
 - Career uses one human and initially one computer car. Finish a race to earn credits, visit the garage and replay or advance. Everything runs locally.
 
 | Action | Player 1 | Player 2 |
@@ -18,7 +18,9 @@ Each course has a painted charging strip on the longer route around one bend. Cr
 | Turn | A / D | Left / Right |
 | Boost / fire | Q / E | Comma / Period |
 
-Escape pauses everyone. Offer resume, restart and the way back to the menu, where the game can be closed. Paint each car in its player's color and show a numbered marker above it. Keep the whole course visible even when players are on opposite sides.
+On a controller: right trigger, left trigger, and the left stick or D-pad to turn. The first controller is player 1. Boost and fire have no buttons yet.
+
+Escape, or Start on a controller, pauses everyone. So does losing the controller someone is driving with. Offer resume, restart and the way back to the menu, where the game can be closed. Paint each car in its player's color and show a numbered marker above it. Keep the whole course visible even when players are on opposite sides.
 
 ## Progression
 
