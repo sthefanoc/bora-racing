@@ -146,6 +146,66 @@ func test_race_waits_for_every_car() -> void:
 	assert_almost_eq(_race.race_time, 91 * TICK - 0.005, 0.0001)
 
 
+func test_the_race_ends_when_time_is_up_after_the_first_finish() -> void:
+	await _add_race(3)
+	assert_eq(_race.finish_deadline, INF)
+	await _run_ticks(29)
+	_report_laps(_cars[1], 3, 0.01)
+	assert_almost_eq(_race.finish_deadline, 30.5 - 0.01, 0.0001)
+	await _run_ticks(300)
+	# A later finish does not give the last car more time.
+	_report_laps(_cars[2], 3)
+	await _run_ticks(1499)
+	assert_eq(_race.state, Race.State.RUNNING, "one tick to go")
+	await _run_ticks(1)
+	var results := _get_results()
+	assert_eq(_race.state, Race.State.RESULTS)
+	assert_eq(results.map(func(r: CarResult) -> Car: return r.car), [_cars[1], _cars[2]])
+	assert_eq(_race.race_time, _race.finish_deadline, "clock shows the limit")
+	assert_false(_cars[0].controls_enabled)
+	# What the results screen can use for a car that did not finish.
+	assert_true(_cars[0] in _race.get_cars())
+	assert_eq(_race.get_lap_times(_cars[0]), [] as Array[float])
+
+
+func test_a_finish_in_the_tick_when_time_is_up_still_counts() -> void:
+	await _add_race(2)
+	_report_laps(_cars[1], 3, 0.01)
+	await _run_ticks(1798)
+	# It crosses in the second tick from now, the one in which time is up.
+	_put_before_finish(_cars[0], 1.0)
+	assert_eq(_race.state, Race.State.RUNNING)
+	await _run_ticks(2)
+	assert_eq(_race.state, Race.State.RESULTS)
+	var results := _get_results()
+	assert_eq(results.size(), 2)
+	if results.size() == 2:
+		assert_eq(_race.race_time, results[1].total_time, "clock shows the last finish")
+
+
+# The earlier of two finishes in one tick can be reported last.
+func test_time_counts_from_the_winner() -> void:
+	await _add_race(3)
+	_report_laps(_cars[0], 3, 0.002)
+	_report_laps(_cars[1], 3, 0.012)
+	assert_almost_eq(_race.finish_deadline, TICK - 0.012 + 30.0, 0.0001)
+	assert_eq(_race.get_finished().map(func(r: CarResult) -> Car: return r.car),
+			[_cars[1], _cars[0]])
+
+
+func test_a_pause_does_not_use_up_the_time_limit() -> void:
+	await _add_race(2)
+	_report_laps(_cars[1], 3)
+	get_tree().paused = true
+	await _run_ticks(2000)
+	get_tree().paused = false
+	assert_eq(_race.state, Race.State.RUNNING)
+	await _run_ticks(1790)
+	assert_eq(_race.state, Race.State.RUNNING)
+	await _run_ticks(15)
+	assert_eq(_race.state, Race.State.RESULTS)
+
+
 func test_a_finished_car_coasts_while_the_others_race() -> void:
 	await _add_race(2)
 	_put_before_finish(_cars[0], 2.0)

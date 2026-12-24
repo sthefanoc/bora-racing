@@ -21,5 +21,10 @@ player = ExtResource("4_player_2")
 script = ExtResource("5_driver")
 action_prefix = "p2"
 
+[node name="Player1" parent="HUD" parent_id_path=PackedInt32Array(843878269) index="2" unique_id=1167818314]
+offset_left = 575.0
+offset_right = 775.0
+
 [editable path="Cars/Car"]
 [editable path="Cars/Car2"]
+[editable path="HUD"]

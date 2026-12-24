@@ -40,11 +40,18 @@ horizontal_alignment = 1
 
 [node name="Player1" type="VBoxContainer" parent="." unique_id=1167818314]
 offset_left = 610.0
-offset_top = 438.0
+offset_top = 393.0
 offset_right = 810.0
-offset_bottom = 530.0
+offset_bottom = 528.0
 mouse_filter = 2
 theme_override_constants/separation = 0
+alignment = 2
+
+[node name="Title" type="Label" parent="Player1" unique_id=1702845316]
+visible = false
+layout_mode = 2
+text = "Player 1  1st"
+label_settings = SubResource("LabelSettings_player")
 
 [node name="Lap" type="Label" parent="Player1" unique_id=1397486299]
 layout_mode = 2
@@ -54,3 +61,54 @@ label_settings = SubResource("LabelSettings_player")
 [node name="LastLap" type="Label" parent="Player1" unique_id=1861139528]
 layout_mode = 2
 label_settings = SubResource("LabelSettings_player")
+
+[node name="Player2" type="VBoxContainer" parent="." unique_id=940517263]
+visible = false
+offset_left = 815.0
+offset_top = 393.0
+offset_right = 1015.0
+offset_bottom = 528.0
+mouse_filter = 2
+theme_override_constants/separation = 0
+alignment = 2
+
+[node name="Title" type="Label" parent="Player2" unique_id=1384602957]
+layout_mode = 2
+text = "Player 2  1st"
+label_settings = SubResource("LabelSettings_player")
+
+[node name="Lap" type="Label" parent="Player2" unique_id=571930482]
+layout_mode = 2
+text = "Lap 1/3"
+label_settings = SubResource("LabelSettings_player")
+
+[node name="LastLap" type="Label" parent="Player2" unique_id=2046193875]
+layout_mode = 2
+label_settings = SubResource("LabelSettings_player")
+
+[node name="Finish" type="VBoxContainer" parent="." unique_id=386205714]
+visible = false
+offset_left = 720.0
+offset_top = 258.0
+offset_right = 1000.0
+offset_bottom = 393.0
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Winner" type="Label" parent="Finish" unique_id=1259470638]
+layout_mode = 2
+text = "Player 1 wins!"
+label_settings = SubResource("LabelSettings_player")
+horizontal_alignment = 1
+
+[node name="Time" type="Label" parent="Finish" unique_id=795316042]
+layout_mode = 2
+text = "0:00.000"
+label_settings = SubResource("LabelSettings_player")
+horizontal_alignment = 1
+
+[node name="TimeLeft" type="Label" parent="Finish" unique_id=1648302597]
+layout_mode = 2
+text = "Race ends in 30"
+label_settings = SubResource("LabelSettings_player")
+horizontal_alignment = 1
