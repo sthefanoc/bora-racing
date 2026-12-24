@@ -47,11 +47,12 @@ M2 tasks merged to `staging`:
 M3 tasks merged to `staging`:
 
 - BR-040 + BR-041 · Input per player and keys for player 2 ([#94](https://github.com/sthefanoc/bora-racing/pull/94))
+- BR-042 + BR-043 · Second car, player colors and numbers ([#96](https://github.com/sthefanoc/bora-racing/pull/96)), cars painted in those colors ([#98](https://github.com/sthefanoc/bora-racing/pull/98))
+- BR-044 · Collisions between cars ([#95](https://github.com/sthefanoc/bora-racing/pull/95))
 
 ## Active tasks
 
-- BR-042 + BR-043 · Second car, player colors and numbers ([#81](https://github.com/sthefanoc/bora-racing/issues/81), [#82](https://github.com/sthefanoc/bora-racing/issues/82)). Versus is a scene of its own, which the [playtest instructions](playtests/README.md#3-what-to-try) explain how to start
-- BR-044 · Collisions between cars ([#83](https://github.com/sthefanoc/bora-racing/issues/83))
+- BR-045 · Start screen to choose between time trial and versus ([#84](https://github.com/sthefanoc/bora-racing/issues/84))
 
 ## Blockers
 
@@ -74,8 +75,8 @@ The second playtest, on 2026-12-24, led to no changes. The owner found the count
 
 ## Next recommended tasks
 
-1. BR-045 · Choose between time trial and versus ([#84](https://github.com/sthefanoc/bora-racing/issues/84)), once BR-042 is merged.
-2. BR-046 + BR-047 · Laps and standings of both players ([#85](https://github.com/sthefanoc/bora-racing/issues/85), [#86](https://github.com/sthefanoc/bora-racing/issues/86)).
+1. BR-046 + BR-047 · Laps and standings of both players ([#85](https://github.com/sthefanoc/bora-racing/issues/85), [#86](https://github.com/sthefanoc/bora-racing/issues/86)), once BR-045 is merged.
+2. BR-048 · Versus results and rematches ([#87](https://github.com/sthefanoc/bora-racing/issues/87)).
 
 Still open from BR-023 ([#24](https://github.com/sthefanoc/bora-racing/issues/24)): someone new to Godot follows the [playtest instructions](playtests/README.md) from start to finish. The owner's playtest used a short version of them.
 

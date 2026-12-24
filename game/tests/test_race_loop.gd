@@ -33,6 +33,11 @@ func after_each() -> void:
 func test_two_races_from_launch_with_only_the_keyboard() -> void:
 	get_tree().change_scene_to_file(
 			ProjectSettings.get_setting("application/run/main_scene") as String)
+	await _run_ticks(3)
+	assert_is(get_tree().current_scene, StartScreen)
+	# One press is all it takes to reach the time trial.
+	_hold([KEY_ENTER])
+	_hold([])
 	await _expect_new_race()
 	assert_eq(BestTimes.get_best(&"test_oval"), 0.0, "nothing saved yet")
 

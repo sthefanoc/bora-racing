@@ -1,0 +1,115 @@
+[gd_scene format=3 uid="uid://b2cmubigdei7f"]
+
+[ext_resource type="Script" uid="uid://cjsa6b8jn68u4" path="res://ui/start_screen.gd" id="1_start"]
+[ext_resource type="Theme" uid="uid://dkoug7aqkbwv" path="res://ui/panel_theme.tres" id="2_theme"]
+[ext_resource type="Script" uid="uid://cgpabjircr8ji" path="res://ui/menu_panel.gd" id="3_menu"]
+
+[node name="StartScreen" type="Control" unique_id=1274095037]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_start")
+
+[node name="Background" type="ColorRect" parent="." unique_id=1084138440]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.23, 0.42, 0.29, 1)
+
+[node name="Center" type="CenterContainer" parent="." unique_id=1960881466]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("2_theme")
+
+[node name="Panel" type="PanelContainer" parent="Center" unique_id=1044945227]
+layout_mode = 2
+script = ExtResource("3_menu")
+
+[node name="Rows" type="VBoxContainer" parent="Center/Panel" unique_id=425244002]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Center/Panel/Rows" unique_id=423308064]
+layout_mode = 2
+theme_override_font_sizes/font_size = 40
+text = "Bora Racing"
+horizontal_alignment = 1
+
+[node name="TimeTrial" type="Button" parent="Center/Panel/Rows" unique_id=1918561386]
+layout_mode = 2
+focus_neighbor_left = NodePath(".")
+focus_neighbor_top = NodePath("../Quit")
+focus_neighbor_right = NodePath(".")
+focus_neighbor_bottom = NodePath("../Versus")
+focus_next = NodePath("../Versus")
+focus_previous = NodePath("../Quit")
+text = "Time trial"
+
+[node name="Versus" type="Button" parent="Center/Panel/Rows" unique_id=1648124891]
+layout_mode = 2
+focus_neighbor_left = NodePath(".")
+focus_neighbor_top = NodePath("../TimeTrial")
+focus_neighbor_right = NodePath(".")
+focus_neighbor_bottom = NodePath("../Quit")
+focus_next = NodePath("../Quit")
+focus_previous = NodePath("../TimeTrial")
+text = "Versus"
+
+[node name="Quit" type="Button" parent="Center/Panel/Rows" unique_id=1017181901]
+layout_mode = 2
+focus_neighbor_left = NodePath(".")
+focus_neighbor_top = NodePath("../Versus")
+focus_neighbor_right = NodePath(".")
+focus_neighbor_bottom = NodePath("../TimeTrial")
+focus_next = NodePath("../TimeTrial")
+focus_previous = NodePath("../Versus")
+text = "Quit"
+
+[node name="Keys" type="GridContainer" parent="Center/Panel/Rows" unique_id=1970589822]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 2
+columns = 2
+
+[node name="Player1" type="Label" parent="Center/Panel/Rows/Keys" unique_id=589610990]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Player 1"
+
+[node name="Player1Keys" type="Label" parent="Center/Panel/Rows/Keys" unique_id=1038631103]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "W A S D"
+
+[node name="Player2" type="Label" parent="Center/Panel/Rows/Keys" unique_id=868721199]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Player 2"
+
+[node name="Player2Keys" type="Label" parent="Center/Panel/Rows/Keys" unique_id=185923564]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Arrow keys"
+
+[node name="Pause" type="Label" parent="Center/Panel/Rows/Keys" unique_id=250521323]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Pause"
+
+[node name="PauseKey" type="Label" parent="Center/Panel/Rows/Keys" unique_id=745471803]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Esc"

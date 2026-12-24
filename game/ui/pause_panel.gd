@@ -6,14 +6,13 @@ extends CanvasLayer
 
 @onready var _resume: Button = $Center/Panel/Buttons/Resume
 @onready var _restart: Button = $Center/Panel/Buttons/Restart
-@onready var _quit: Button = $Center/Panel/Buttons/Quit
+@onready var _menu: Button = $Center/Panel/Buttons/Menu
 
 
 func _ready() -> void:
 	_resume.pressed.connect(_set_paused.bind(false))
 	_restart.pressed.connect(func() -> void: RaceRestart.restart(get_tree()))
-	# There is no menu to go back to until M8.
-	_quit.pressed.connect(get_tree().quit)
+	_menu.pressed.connect(func() -> void: StartScreen.open(get_tree()))
 
 
 func _unhandled_input(event: InputEvent) -> void:

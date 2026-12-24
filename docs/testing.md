@@ -35,7 +35,7 @@ GODOT=/Applications/Godot.app/Contents/MacOS/Godot game/tools/check.sh
 | --- | --- |
 | import | Assets import without errors |
 | load | Every script, scene and resource outside `addons` loads, even if nothing uses it yet, and no scene loses nodes |
-| smoke | The main scene runs for all of 240 frames, which includes the countdown and a second of racing, without errors |
+| smoke | The main scene opens, and key presses lead through a time trial and a versus race. Each runs for 240 frames, which includes the countdown and a second of racing, without errors |
 | tests | Every GUT test runs and passes, and no test is left out because of its name or folder |
 
 It exits 0 if everything passed, 1 if a step failed and 2 if it could not start. A step that takes longer than 180 seconds is stopped and fails. Set `CHECK_TIMEOUT` to change the limit, and `CHECK_LOG_DIR` to keep the full logs.
@@ -115,7 +115,7 @@ The check does not notice:
 
 - a shader with an error that no scene uses
 - `push_warning` and other warnings, except for nodes lost from a scene
-- a signal connection to a missing method in a scene that neither the main scene nor a test opens
+- a signal connection to a missing method in a scene that neither the smoke step nor a test opens
 - an exported node path to a node that does not exist
 - a custom `run/main_loop_type`, because the smoke run replaces it
 - a misspelled test function, such as `tests_wall_hit`, beside correct ones

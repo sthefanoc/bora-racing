@@ -45,14 +45,14 @@ horizontal_alignment = 1
 [node name="RaceAgain" type="Button" parent="Center/Panel/Rows" unique_id=679346703]
 layout_mode = 2
 focus_neighbor_left = NodePath(".")
-focus_neighbor_top = NodePath("../Quit")
+focus_neighbor_top = NodePath("../Menu")
 focus_neighbor_right = NodePath(".")
-focus_neighbor_bottom = NodePath("../Quit")
-focus_next = NodePath("../Quit")
-focus_previous = NodePath("../Quit")
+focus_neighbor_bottom = NodePath("../Menu")
+focus_next = NodePath("../Menu")
+focus_previous = NodePath("../Menu")
 text = "Race again"
 
-[node name="Quit" type="Button" parent="Center/Panel/Rows" unique_id=1662252156]
+[node name="Menu" type="Button" parent="Center/Panel/Rows" unique_id=1662252156]
 layout_mode = 2
 focus_neighbor_left = NodePath(".")
 focus_neighbor_top = NodePath("../RaceAgain")
@@ -60,4 +60,4 @@ focus_neighbor_right = NodePath(".")
 focus_neighbor_bottom = NodePath("../RaceAgain")
 focus_next = NodePath("../RaceAgain")
 focus_previous = NodePath("../RaceAgain")
-text = "Quit"
+text = "Menu"
