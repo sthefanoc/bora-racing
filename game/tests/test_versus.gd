@@ -119,6 +119,21 @@ func test_a_race_that_only_one_player_finishes_saves_nothing() -> void:
 	assert_eq(_temp_dir.get_files().size(), 0, "no save file")
 
 
+func test_a_track_with_one_start_marker_saves_nothing_either() -> void:
+	var race: Race = VERSUS_SCENE.instantiate()
+	race.get_node(^"Track/Starts/Start2").free()
+	await _add_race(0.0, race)
+	assert_push_error("Car2 stays parked")
+	var results := _collect_results()
+	await _run_ticks(600)
+	for lap: int in Race.LAP_COUNT:
+		_report_lap(_cars()[0])
+	await _run_ticks(2)
+	assert_eq(results.size(), 1, "without the parked car")
+	_assert_nothing_saved("second car parked")
+	assert_eq(_temp_dir.get_files().size(), 0, "no save file")
+
+
 func _assert_fresh_race() -> void:
 	var cars := _cars()
 	assert_eq(cars.size(), 2)
@@ -145,9 +160,9 @@ func _assert_nothing_saved(label: String) -> void:
 
 
 # A restart loads the current scene again, which has to be below the root.
-func _add_race(countdown_seconds: float) -> void:
+func _add_race(countdown_seconds: float, race: Race = VERSUS_SCENE.instantiate()) -> void:
 	await get_tree().physics_frame
-	_race = VERSUS_SCENE.instantiate()
+	_race = race
 	_race.countdown_seconds = countdown_seconds
 	get_tree().root.add_child(_race)
 	get_tree().current_scene = _race
