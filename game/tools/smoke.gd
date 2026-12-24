@@ -1,8 +1,13 @@
 extends SceneTree
-## Runs the main scene for a fixed number of frames. Run by check.sh.
+## Opens the main scene, starts a race with one press of Enter and runs it for a
+## fixed number of frames. Run by check.sh.
 
-# Long enough to get through the three-second countdown and race for a second.
-const FRAMES := 240
+# The start screen is open for a few frames before the key goes down.
+const PRESS_FRAME := 10
+const RELEASE_FRAME := 12
+# Long enough after that to get through the three-second countdown and race for a
+# second.
+const FRAMES := RELEASE_FRAME + 240
 
 var _frames := 0
 
@@ -31,8 +36,30 @@ func _initialize() -> void:
 # when the next one starts.
 func _process(_delta: float) -> bool:
 	_frames += 1
-	if _frames == FRAMES + 1:
-		# check.sh requires this line, so stopping early never counts as success.
-		print("CHECK OK: ran %d frames" % FRAMES)
-		quit(0)
+	if _frames == PRESS_FRAME:
+		_send_enter(true)
+	elif _frames == RELEASE_FRAME:
+		_send_enter(false)
+	elif _frames == FRAMES + 1:
+		_finish()
 	return false
+
+
+func _send_enter(pressed: bool) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = KEY_ENTER
+	event.keycode = KEY_ENTER
+	event.pressed = pressed
+	Input.parse_input_event(event)
+
+
+func _finish() -> void:
+	# Without this, a run that never leaves the start screen would look fine.
+	var race := current_scene as Race
+	if race == null or race.state != Race.State.RUNNING or race.race_time < 0.9:
+		printerr("ERROR: no race was running after %d frames" % FRAMES)
+		quit(1)
+		return
+	# check.sh requires this line, so stopping early never counts as success.
+	print("CHECK OK: ran %d frames, with %.1f seconds of racing" % [FRAMES, race.race_time])
+	quit(0)

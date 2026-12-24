@@ -1,6 +1,7 @@
 extends GutTest
 ## Checks that Escape freezes and continues the race in every state, that the pause
 ## panel works with only the keyboard, and that Restart leaves nothing behind.
+## test_start_screen.gd covers the Menu button.
 
 const RACE_SCENE := preload("res://race/race.tscn")
 const TICK := 1.0 / 60.0
@@ -115,10 +116,10 @@ func test_arrows_and_tab_go_around_the_buttons() -> void:
 		_race.add_child(other)
 	_tap(KEY_ESCAPE)
 	for key: Key in [KEY_DOWN, KEY_TAB]:
-		for expected: String in ["Restart", "Quit", "Resume"]:
+		for expected: String in ["Restart", "Menu", "Resume"]:
 			_tap(key)
 			assert_eq(_focused(), expected)
-	for expected: String in ["Quit", "Restart", "Resume"]:
+	for expected: String in ["Menu", "Restart", "Resume"]:
 		_tap(KEY_UP)
 		assert_eq(_focused(), expected)
 	for key: Key in [KEY_LEFT, KEY_RIGHT]:
@@ -314,13 +315,6 @@ func test_escape_held_through_a_restart_does_not_pause_the_new_race() -> void:
 	_release(KEY_ESCAPE)
 	assert_false(get_tree().paused)
 	assert_false(_panel().visible)
-
-
-# Pressing it would end the test run.
-func test_quit_closes_the_game() -> void:
-	await _add_race()
-	var quit: Button = _panel().get_node(^"Center/Panel/Buttons/Quit")
-	assert_true(quit.pressed.is_connected(get_tree().quit))
 
 
 ## Restarts with the keyboard while the car is somewhere else. Keys in [member

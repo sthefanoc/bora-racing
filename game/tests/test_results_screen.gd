@@ -1,6 +1,7 @@
 extends GutTest
 ## Checks what the results screen shows, that nobody leaves it by accident, and that
-## it works with only the keyboard and with the mouse.
+## it works with only the keyboard and with the mouse. test_start_screen.gd covers
+## the Menu button.
 
 const RACE_SCENE := preload("res://race/race.tscn")
 const CAR_SCENE := preload("res://car/car.tscn")
@@ -188,7 +189,7 @@ func test_arrows_and_tab_move_between_the_buttons_and_driving_keys_do_not() -> v
 	await _finish()
 	await _run_ticks(GUARD_TICKS)
 	for key: Key in FOCUS_KEYS:
-		for expected: String in ["Quit", "RaceAgain"]:
+		for expected: String in ["Menu", "RaceAgain"]:
 			_tap(key)
 			assert_eq(_focused(), expected, OS.get_keycode_string(key))
 	for key: Key in [KEY_W, KEY_S, KEY_A, KEY_D, KEY_LEFT, KEY_RIGHT]:
@@ -239,11 +240,8 @@ func test_clicks_do_not_go_through_the_pause_panel() -> void:
 	_tap(KEY_ESCAPE)
 	await _run_ticks(2)
 	var caught := _record_presses(_race.get_node(^"PausePanel/Dim") as Control)
-	for button: String in ["RaceAgain", "Quit"]:
+	for button: String in ["RaceAgain", "Menu"]:
 		var pressed: Array[bool] = []
-		if button == "Quit":
-			# A press would end the test run.
-			_button(button).pressed.disconnect(get_tree().quit)
 		_button(button).pressed.connect(func() -> void: pressed.append(true))
 		var place := _button(button).get_global_rect().get_center()
 		assert_false(pause_panel.get_global_rect().has_point(place), "beside the pause panel")
@@ -280,12 +278,6 @@ func test_restarting_in_the_tick_of_the_finish_opens_nothing() -> void:
 	await _expect_new_race()
 	assert_eq(delivered, [true] as Array[bool])
 	assert_eq(opened, [] as Array[bool])
-
-
-# Pressing it would end the test run.
-func test_quit_closes_the_game() -> void:
-	await _add_race()
-	assert_true(_button("Quit").pressed.is_connected(get_tree().quit))
 
 
 # The whole loop with the real car, and the layout once it has stopped.

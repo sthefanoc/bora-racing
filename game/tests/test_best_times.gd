@@ -104,8 +104,7 @@ func test_a_time_nobody_can_drive_is_not_saved() -> void:
 	assert_eq(_text(), "")
 
 
-func test_the_game_starts_with_the_time_trial() -> void:
-	assert_eq(ProjectSettings.get_setting("application/run/main_scene"), RACE_SCENE.resource_path)
+func test_the_race_scene_is_a_time_trial() -> void:
 	await _add_race()
 	var cars := _race.get_node(^"Cars").get_children()
 	assert_eq(cars.size(), TimeTrial.CAR_COUNT)

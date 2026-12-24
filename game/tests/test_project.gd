@@ -1,17 +1,15 @@
 extends GutTest
-## Checks that the project starts in the race scene and that the shared display,
+## Checks that the project opens the start screen and that the shared display,
 ## physics and layer settings from project.godot are really in effect.
 
 
-func test_main_scene_is_race() -> void:
+func test_main_scene_is_the_start_screen() -> void:
 	var path: String = ProjectSettings.get_setting("application/run/main_scene")
 	var scene := load(path) as PackedScene
 	assert_not_null(scene, "main scene loads")
 	if scene == null:
 		return
-	var race: Node = add_child_autofree(scene.instantiate())
-	assert_eq(race.name, &"Race")
-	assert_is(race, Node2D)
+	assert_is(add_child_autofree(scene.instantiate()), StartScreen)
 
 
 func test_game_scales_from_1280_by_720() -> void:

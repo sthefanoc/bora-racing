@@ -1,5 +1,6 @@
 extends CanvasLayer
-## Shows the times when the race ends, with buttons to race again or quit.
+## Shows the times when the race ends, with buttons to race again or go
+## back to the start screen.
 ##
 ## Without a finished car, after a race that was stopped early, it shows only the
 ## buttons.
@@ -19,14 +20,13 @@ var _guard_left := 0.0
 @onready var _times: GridContainer = $Center/Panel/Rows/Times
 @onready var _best_time: Label = $Center/Panel/Rows/BestTime
 @onready var _race_again: Button = $Center/Panel/Rows/RaceAgain
-@onready var _quit: Button = $Center/Panel/Rows/Quit
+@onready var _menu: Button = $Center/Panel/Rows/Menu
 
 
 func _ready() -> void:
 	race.results_ready.connect(_on_results_ready)
 	_race_again.pressed.connect(func() -> void: RaceRestart.restart(get_tree()))
-	# There is no menu to go back to until M8.
-	_quit.pressed.connect(get_tree().quit)
+	_menu.pressed.connect(func() -> void: StartScreen.open(get_tree()))
 
 
 # Closing the pause panel leaves no button with the focus.

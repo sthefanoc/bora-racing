@@ -11,7 +11,7 @@ The driving contracts below were built in M1, and the [race states and clock](#s
 - Godot 4.8 stable, standard build, Compatibility renderer
 - 1280 × 720, stretch mode `canvas_items`, aspect `keep`, resizable window
 - 60 physics ticks per second with physics interpolation on
-- Main scene `res://race/race.tscn`, which stays the main scene. [Versus](#versus) is `res://race/versus.tscn`
+- Main scene `res://ui/start_screen.tscn`, the [start screen](#start-screen). It opens a mode: `res://race/race.tscn` is the [time trial](#time-trial) and `res://race/versus.tscn` is [versus](#versus)
 
 | 2D physics layer | Used by |
 | --- | --- |
@@ -44,7 +44,7 @@ Race (Node2D)                    race/race.tscn, owns race state, clock and resu
   HUD (CanvasLayer)              ui/hud.tscn, countdown, race time, laps; later charge
   ResultsScreen (CanvasLayer)    ui/results_screen.tscn, hidden until the race ends
   PausePanel (CanvasLayer)       ui/pause_panel.tscn, hidden until Escape
-    Center/Panel                 ui/menu_panel.gd here and in ResultsScreen, see Menus
+    Center/Panel                 ui/menu_panel.gd here, in ResultsScreen and in StartScreen, see Menus
   DebugOverlay (CanvasLayer)     ui/debug_overlay.tscn, live values of its exported car, hidden until F3
 ```
 
@@ -213,7 +213,7 @@ The lowest total time wins. Times within `CarResult.DRAW_TOLERANCE`, 10 milliont
 
 ### Time trial
 
-The game starts in the time trial. `TimeTrial` in `race/time_trial.gd` holds its rules in one place: one car, `Race.LAP_COUNT` laps and `starter_stats.tres`. `follows_rules(results)` tells whether a finished race kept to them. `race.tscn` is set up that way, and a race with other cars or stats runs as usual but saves no time.
+`race.tscn` is the time trial, the first choice on the start screen. `TimeTrial` in `race/time_trial.gd` holds its rules in one place: one car, `Race.LAP_COUNT` laps and `starter_stats.tres`. `follows_rules(results)` tells whether a finished race kept to them. A race with other cars or stats runs as usual but saves no time.
 
 When the last car finishes, Race passes the total to `BestTimes.record()` and puts the answer in `best_time_attempt`, before `results_ready`. It stays null under other rules and when something calls `end_race()` early.
 
@@ -221,7 +221,8 @@ When the last car finishes, Race passes the total to `BestTimes.record()` and pu
 
 `race/versus.tscn` is a race for two players with the starter car. It is an inherited scene of `race.tscn`: the file holds only what differs, which is `Car2` with its `HumanDriver` and the [player](#players) of each car. Everything else, such as the track, the laps and the pause, comes from `race.tscn`, and a change there reaches both.
 
-- To start a mode, load its scene, for example with `change_scene_to_file()`. `Race` needs no mode setting.
+- To start a mode, load its scene, as the [start screen](#start-screen) does. `Race` needs no mode setting.
+- Both cars use `starter_stats.tres` and race `Race.LAP_COUNT` laps, like in the time trial. A test checks it.
 - A restart loads the current scene again, so versus stays versus and gets two fresh cars.
 - Versus never saves a best time, because two cars do not follow the rules of the time trial.
 - The cars drive through each other until BR-044.
@@ -236,7 +237,7 @@ The colors differ from each other, the road, the grass and the track edges for p
 
 ### Results screen
 
-`ui/results_screen.tscn` opens on `results_ready` with the lap times, the total, Race again and Quit. The best lap is marked. Several cars stand side by side, winner first, with their position and player number; the versus results of BR-048 replace that.
+`ui/results_screen.tscn` opens on `results_ready` with the lap times, the total, Race again and Menu. The best lap is marked. Several cars stand side by side, winner first, with their position and player number; the versus results of BR-048 replace that.
 
 - For half a second after opening, `GUARD_SECONDS`, it ignores new presses of Enter, Space, Tab, Up, Down and the mouse. The guard counts race ticks, so it waits during a pause.
 - Race again has the focus, and gets it back when the pause panel closes.
@@ -244,11 +245,24 @@ The colors differ from each other, the road, the grass and the track edges for p
 - It covers the HUD on the infield of the test oval and leaves the straight below free, where the car rolls to a stop. A track with another shape needs another place.
 - The line `BestTime`, between `Times` and `RaceAgain`, says whether this was the first time, a new best or not beaten, with the time to compare with. If saving failed it says so, and the results stay. There is no room for another line above the road.
 
+### Start screen
+
+`ui/start_screen.tscn` offers Time trial, Versus and Quit and shows the keys of both players. Time trial has the focus, so one press of Enter starts a race. It is a placeholder until the menu of M8.
+
+- Choosing a mode opens its race scene. For another mode, add a button and the path of its scene.
+- Menu in the pause panel and in the results calls `StartScreen.open(tree)`, which unpauses the tree and replaces the race. Use it wherever something leads back. Nothing of the race is kept, and the mode is not remembered.
+- Quit is only on the start screen. Pause and results keep three and two buttons that way, the results have no room for another line, and nobody closes the game by accident during a race.
+- Escape does nothing on the start screen.
+- The Menu buttons and those of the start screen do not overlap, because the second click of a double click on Menu lands on the start screen. A test checks it, so mind it when moving a panel.
+- The names of the keys are plain text. BR-050 has to replace them with the real bindings.
+
 ### Menus
 
-The results screen and the pause panel share their look through `ui/panel_theme.tres`, and the script `ui/menu_panel.gd` on their `Center/Panel`. Use both for a new menu.
+The start screen, the results screen and the pause panel share their look through `ui/panel_theme.tres`, and the script `ui/menu_panel.gd` on their `Center/Panel`. Use both for a new menu.
 
 Player 2's arrow keys also move the focus. A key held since the race only sends repeats, and an open menu panel drops all repeats, so such a key neither moves the focus nor presses a button. Every new press works at once. Holding an arrow key in a menu therefore moves one button and not on through all of them. A new press right after Escape counts as meant for the menu, even if player 2 was still driving.
+
+A key can also stay down while the scene changes. Escape, F3, R and Enter act only when they go down, so they do nothing in the next scene. Driving keys are different on purpose: one that is still down when the countdown ends drives the car, whether it went down on the start screen, before a restart or during the countdown.
 
 ## Best times
 
