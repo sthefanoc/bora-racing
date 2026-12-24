@@ -86,6 +86,10 @@ func test_arrows_reach_every_button() -> void:
 			_tap(key)
 			assert_eq(_focused(), "Player2Accelerate" if key == KEY_RIGHT else "Player1Accelerate")
 	_tap(KEY_RIGHT)
+	_tap(KEY_UP)
+	assert_eq(_focused(), "Back")
+	_tap(KEY_DOWN)
+	_tap(KEY_RIGHT)
 	for expected: String in ["Player2Brake", "Player2Left", "Player2Right", "Player"]:
 		_tap(KEY_DOWN)
 		assert_eq(_focused(), expected)

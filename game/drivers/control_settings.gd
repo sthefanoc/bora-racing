@@ -157,7 +157,7 @@ static func _is_valid(data: Dictionary) -> bool:
 		var key: Variant = keys.get(String(action))
 		if not key is float or key != floorf(key as float) or key in used:
 			return false
-		if key < 0.0 or key > KEY_CODE_MASK or not is_allowed(roundi(key as float) as Key):
+		if not is_allowed(roundi(key as float) as Key):
 			return false
 		used.append(key)
 	return true
