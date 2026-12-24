@@ -94,10 +94,10 @@ func test_versus_names_the_winner() -> void:
 	for winner: int in 2:
 		await _add_race(VERSUS_SCENE)
 		var cars := _race.get_cars()
-		await _run_ticks(60)
-		_report_lap(cars[winner])
-		await _run_ticks(30)
-		_report_laps(cars[winner], 2)
+		# The best lap is neither the first nor the last.
+		for ticks: int in [60, 30, 45]:
+			await _run_ticks(ticks)
+			_report_lap(cars[winner])
 		await _run_ticks(60)
 		_report_laps(cars[1 - winner], 3)
 		await _run_ticks(1)
@@ -108,8 +108,8 @@ func test_versus_names_the_winner() -> void:
 		assert_true(_times().visible)
 		assert_eq(_rows(), [
 			HEADINGS,
-			["1.", "Player %d" % (winner + 1), "3/3", "0:01.500", "0:00.000"],
-			["2.", "Player %d" % (2 - winner), "3/3", "0:02.500", "0:00.000"],
+			["1.", "Player %d" % (winner + 1), "3/3", "0:02.250", "0:00.500"],
+			["2.", "Player %d" % (2 - winner), "3/3", "0:03.250", "0:00.000"],
 		])
 		_assert_row_color(1, Player.of(cars[winner]).color)
 		_assert_row_color(2, Player.of(cars[1 - winner]).color)
