@@ -72,14 +72,13 @@ func test_each_key_drives_only_its_action() -> void:
 
 func test_keys_are_bound_by_position() -> void:
 	for action: StringName in KEYS:
-		var events := InputMap.action_get_events(action)
-		assert_eq(events.size(), 1, "%s has one binding" % action)
-		for event: InputEvent in events:
-			var key_event := event as InputEventKey
-			assert_not_null(key_event, "%s is bound to a key" % action)
-			if key_event != null:
-				assert_eq(key_event.physical_keycode, KEYS[action], "%s position" % action)
-				assert_eq(key_event.keycode, KEY_NONE, "%s ignores the key label" % action)
+		# test_controllers.gd covers the controller events.
+		var keys := InputMap.action_get_events(action).filter(
+				func(event: InputEvent) -> bool: return event is InputEventKey)
+		assert_eq(keys.size(), 1, "%s has one key" % action)
+		for key: InputEventKey in keys:
+			assert_eq(key.physical_keycode, KEYS[action], "%s position" % action)
+			assert_eq(key.keycode, KEY_NONE, "%s ignores the key label" % action)
 
 
 func test_each_driving_key_sets_its_command() -> void:

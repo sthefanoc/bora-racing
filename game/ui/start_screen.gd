@@ -10,6 +10,7 @@ const PLAYERS: Array[Player] = [
 	preload("res://race/player_1.tres"),
 	preload("res://race/player_2.tres"),
 ]
+const KEY_NAMES: Array[String] = ["W A S D", "Arrow keys"]
 
 @onready var _time_trial: Button = $Center/Panel/Rows/TimeTrial
 @onready var _versus: Button = $Center/Panel/Rows/Versus
@@ -17,6 +18,10 @@ const PLAYERS: Array[Player] = [
 @onready var _player_names: Array[Label] = [
 	$Center/Panel/Rows/Keys/Player1,
 	$Center/Panel/Rows/Keys/Player2,
+]
+@onready var _player_keys: Array[Label] = [
+	$Center/Panel/Rows/Keys/Player1Keys,
+	$Center/Panel/Rows/Keys/Player2Keys,
 ]
 
 
@@ -37,7 +42,16 @@ func _ready() -> void:
 	_time_trial.pressed.connect(func() -> void: _change_scene(get_tree(), TIME_TRIAL_PATH))
 	_versus.pressed.connect(func() -> void: _change_scene(get_tree(), VERSUS_PATH))
 	_quit.pressed.connect(get_tree().quit)
+	Controllers.current.deal()
+	Controllers.current.changed.connect(_show_controls)
 	for i: int in PLAYERS.size():
+		_show_controls(PLAYERS[i].number)
 		_player_names[i].text = "Player %d" % PLAYERS[i].number
 		_player_names[i].modulate = PLAYERS[i].color
 	_time_trial.grab_focus()
+
+
+# Also shows whether the game has noticed a controller, and whose it is.
+func _show_controls(player: int) -> void:
+	var controller := " or controller" if Controllers.current.has_controller(player) else ""
+	_player_keys[player - 1].text = KEY_NAMES[player - 1] + controller
