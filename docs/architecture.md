@@ -21,7 +21,7 @@ The driving contracts below were built in M1, and the [race states and clock](#s
 | 4 surfaces | Grip and other surface areas |
 | 5 projectiles | Pulse shots |
 
-Cars are on layer 2 and collide only with layer 1, so they pass through one another until BR-044.
+Cars are on layer 2, and in the physics engine they collide only with layer 1. The game itself handles [collisions between cars](#collisions-between-cars).
 
 ## Scene structure
 
@@ -38,6 +38,7 @@ Race (Node2D)                    race/race.tscn, owns race state, clock and resu
     Car (CharacterBody2D)        movement and collision response
       Body (Polygon2D)           replace with original sprite later
       Collision (CollisionShape2D)  28 × 14 rectangle, nose toward +X
+      Bumper (Node)              car/car_bumper.gd, collisions with other cars
       HumanDriver (Node)         keyboard control, added in race.tscn and not in car.tscn
   HUD (CanvasLayer)              ui/hud.tscn, countdown, race time, laps; later charge
   ResultsScreen (CanvasLayer)    ui/results_screen.tscn, hidden until the race ends
@@ -54,7 +55,7 @@ Every layout has its own `id` on `Track`, such as `&"test_oval"`. Best times are
 
 Neighboring gates, including the finish and checkpoint 1, are at most half a lap apart along `RacingLine`. With a longer gap, turning around would be the shorter way to the next gate, and a lap could count without a full trip. The track test checks this too. On the test oval the longest gap is a third of a lap.
 
-After the cars have moved, each gate compares where the center of every car given to `watch(car)` was and is. If that move crosses the line in race direction, it emits `crossed(car, seconds_ago)`. The second value is the time from the crossing to the end of the tick. Resets are not crossings: a car cannot move farther in a tick than its velocity takes it.
+After the cars have moved, each gate compares where the center of every car given to `watch(car)` was and is. If that move crosses the line in race direction, it emits `crossed(car, seconds_ago)`. The second value is the time from the crossing to the end of the tick. Resets are not crossings: a car cannot move farther in a tick than its velocity takes it. After a push by another car, `velocity` is how the car really moved in that tick, so pushed cars cross gates like any other.
 
 ## Driving
 
@@ -130,6 +131,56 @@ On rare single ticks Godot reports a wall normal more than 40° off, which would
 
 The car emits `wall_hit(strength: float)` once per contact, on the first tick. `strength` is the speed into the wall in px/s, `abs(speed) * into`, before the cap. A contact ends after the car has driven for 0.1 seconds without pushing against a wall. Shorter gaps occur while scraping along a bend. A parked car stays in contact.
 
+### Collisions between cars
+
+Cars block each other, push each other a little and share some speed. Cars are the nodes in the group `cars`, which `car.tscn` sets. A car taken out of the group drives through the others, and so does one that Race has parked.
+
+The physics tick runs in this order, set by `process_physics_priority`:
+
+| Priority | Node | Does |
+| --- | --- | --- |
+| 0 | Race, then the cars | Every car drives as if it were alone and responds to walls |
+| 1 | `Bumper` in each car | Handles each pair of cars once, both cars together |
+| 2 | Gates | Compare positions, pushes included |
+
+So it does not matter which car moved first. The reasons for this, and what else was tried, are in [decision 0004](decisions/0004-collisions-between-cars.md).
+
+**Who hit whom** `CarContact.find(a, b)` in `car/car_contact.gd` is the one place that works this out. It returns null, or a contact with:
+
+| Member | Meaning |
+| --- | --- |
+| `normal`, `overlap` | Direction from `car_a` to `car_b` and how far to move them apart, in px |
+| `get_approach(car)` | How fast that car drives toward the other, in px/s, or negative when driving away. The higher one drove into the other |
+| `get_closing_speed()` | The two approaches added up |
+| `get_hit_part(car)` | `FRONT`, `REAR`, `LEFT` or `RIGHT`: the side of that car that faces the other |
+
+It looks along the whole way of the tick, because at full speed two cars approach by 12 px per tick. Judged only by where they end up, a head-on hit looks like a hit on the side.
+
+**Speed** While cars touch and drive into each other, they take over each other's speed along the normal:
+
+```text
+change = closing_speed / 2 * (1 - exp(-8 * delta))
+```
+
+`car.take_bump()` applies it along the nose, forward for the car that was hit and backward for the one that hit. A bump alone never takes a car below the [wall cap](#wall-response) for the same angle, so hitting a car costs no more than hitting a wall, and cars that stand nose to nose can still turn. It also never pushes a car past `max_speed` or `reverse_speed`. The speed that is lost depends on how long the cars touch, and only a little on the tick rate: a head-on hit leaves 138, 157 and 167 px/s after 0.1 seconds at 30, 60 and 120 ticks per second.
+
+**Position** Each car moves half of the overlap, sliding along walls. If a wall stops one, the other makes up for it. Two cars on the same spot after a reset are moved apart in one tick, without gaining speed. R cannot cause this in a race, because it puts every car on its own marker.
+
+These are the speeds in px/s with the starting values, where A drives into B and both hold the throttle that keeps their speed:
+
+| Hit | Before, A / B | After 0.1 s, A / B |
+| --- | --- | --- |
+| From behind | 360 / 250 | 343 / 271 |
+| From behind, B parked | 360 / 0 | 267 / 97 |
+| Into the side | 360 / 360 | 249 / 360, and B is shoved about 18 px aside |
+| Into the side, B parked | 360 / 0 | 249 / 0 |
+| Head-on | 360 / 360 | 157 / 157, then 72 / 72 |
+| Rubbing at 10° | 360 / 360 | 359 / 360 |
+
+A car is not a wall: only walls trigger `wall_hit`, the wall cap and the overlay's wall value. A car that is shoved into a wall does not report a hit for the shove, only for its own driving. Speed loss that depends on where a car was hit comes with [#92](https://github.com/sthefanoc/bora-racing/issues/92).
+
+With three or more cars in one pile the pairs are handled one after the other, so an overlap can last a few ticks and the order of the cars can matter a little. Look at this again when computer cars arrive in M4.
+
 ### What has been tested
 
 The automated tests measure these in the game, with Godot 4.8. The movement, steering and wall tests use a fixed copy of the handling values, `tests/fixed_stats.tres`, so tuning the starter car does not break them. One separate test holds the approved starter values.
@@ -138,6 +189,7 @@ The automated tests measure these in the game, with Godot 4.8. The movement, ste
 - **Track:** the test oval's 140 px road fits the view and its walls have no gaps. Car-sized bodies at 360 px/s neither pass through the walls nor snag on them.
 - **Steering:** the turn radius is 43 px at 150 px/s and 185 px at 360 px/s, within 5%.
 - **Walls:** with throttle held, the car settles at 310, 217, 110 and 72 px/s at 10°, 30°, 60° and 90° to the wall, within 5%, and `wall_hit` comes once per contact. A contact continues after five ticks off the wall and has ended after seven.
+- **Cars:** 14 kinds of hits at full and low speed, at 30, 60 and 120 ticks per second. The bodies never overlap by more than 0.1 px, and swapping the cars in the scene tree changes positions and speeds by less than 0.01 px and px/s. A car held against a wall gets out with the other one still pushing. Two reckless drivers share the oval for 90 seconds without getting stuck or missing a gate. Braking late and ramming the car ahead before the hairpin is never faster than a clean drive.
 - **Gates:** on the test oval, cars at full speed, at half throttle and along either wall pass every gate exactly once per lap. Backward crossings and resets are never reported, and a skipped checkpoint gives no lap.
 - **Starting grid:** both places on the test oval take the same time for the first lap, within 0.03 seconds.
 - **Laps:** an autopilot drives the starter car for three laps in the race. Braking for the hairpin takes about 7.9 seconds per lap without touching a wall, and flat-out about 8.1. The [lap test](testing.md#lap-test) has the details.

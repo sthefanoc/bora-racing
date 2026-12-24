@@ -191,6 +191,8 @@ func test_both_start_markers_are_equally_fast() -> void:
 		autopilot.line = _line
 		autopilot.brakes_for_hairpin = true
 		car.driver = autopilot
+		# Both take the same line, and must not hold each other up.
+		car.remove_from_group(&"cars")
 	var first_laps: Dictionary[Car, float] = {}
 	_race.lap_completed.connect(func(car: Car, laps: int, time: float) -> void:
 		if laps == 1:
