@@ -42,6 +42,7 @@ You should see a small menu with **Time trial**, **Versus** and **Quit**. Press 
 | R | Back to the start. The lap begins again, but the clock runs on |
 | Esc | Pause or resume |
 | Up / Down arrows and Return | Choose and press a button in the menu, or when the race is paused or over. The mouse works too |
+| Controller | Triggers, left stick or D-pad, A, B and the Menu button. See the [controller test](#5-controller-test) |
 | F3 | Show or hide driving values. On some Macs you have to hold Fn and press F3 |
 
 ## 3. What to try
@@ -91,7 +92,7 @@ Copy this report into a new file here named after the date and subject, such as 
 
 - Commit:
 - Godot version:
-- Computer and keyboard or controller:
+- Computer and keyboard or controller (model, Bluetooth or USB):
 - Driver: played before / first time
 
 ## What happened
@@ -108,6 +109,7 @@ Copy this report into a new file here named after the date and subject, such as 
 - `best_times.json` is in the folder from step 6: yes / no
 - F3 (needed Fn?):
 - Two players (keys that did not work together, losing sight of your car, positions, waiting after the first finish, results and rematch):
+- [Controller test](#5-controller-test), steps that failed:
 - Project check, last line:
 - First loss of control (where, and why):
 - Errors in the Debugger:
@@ -128,3 +130,32 @@ Copy this report into a new file here named after the date and subject, such as 
 ```
 
 If something broke, also open a [bug report](https://github.com/sthefanoc/bora-racing/issues/new?template=bug.md).
+
+## 5. Controller test
+
+**Nobody has done this with a real controller yet.** The game was tested only with synthetic input on Linux. It is made for an Xbox controller first. The test takes about ten minutes.
+
+### Connect it
+
+**Bluetooth** These steps are from [Apple's instructions](https://support.apple.com/en-us/111101), which also list the Xbox controllers that work with a Mac:
+
+1. Press the Xbox button to turn the controller on. Hold the small Connect button for a few seconds.
+2. On the Mac, open **System Settings > Bluetooth**, point at the controller in the list and click **Connect**.
+
+**USB** Use a cable that also carries data, not only power. Apple says only that *some* controllers connect this way, so it may not work with yours. If it does not, write that down and use Bluetooth.
+
+### Try it
+
+Turn the controller on, start the game and leave the keyboard alone until step 6.
+
+1. **Menu** The start screen should say "W A S D or controller" for player 1. Push the left stick down and hold it: the yellow frame moves by one button. Try the D-pad too. Press A on **Time trial**.
+2. **Driving** Right trigger accelerates, left trigger brakes and reverses, and the left stick or the D-pad steers.
+3. **Full strength** Press F3 on the keyboard. With the trigger fully pressed, `throttle` should read 1.00. With the stick fully to one side, `steer` should read +1.00 or -1.00. Let go of everything: `steer`, `throttle` and `brake` should all be 0. Write down anything else.
+4. **Pause** Press the Menu button, the right one of the two small buttons in the middle (three lines). It pauses, and pressing it again resumes. Pause again and press B: that resumes too.
+5. **Finish** Hold the stick to one side and down while you cross the finish line for the last time. **Race again** should stay selected until you let go and push again.
+6. **Against the keyboard** Start **Versus**. You are player 1, and someone else drives with the arrow keys. Player 1's keys should work too.
+7. **Disconnect** While driving, turn the controller off by holding the Xbox button for several seconds, or pull the cable. The game should pause and say "Player 1's controller disconnected". Turn it on again: the message disappears, and A resumes. Can you drive?
+8. **Other connection** Do steps 1 to 3 again with USB if you used Bluetooth, or the other way around. If the controller stops driving after you switch, go back to the menu, which assigns it again.
+9. **Two controllers**, if you have a second one: the first to connect is player 1, the other player 2.
+
+Write down the controller model, the macOS version, Bluetooth or USB, and which steps failed.

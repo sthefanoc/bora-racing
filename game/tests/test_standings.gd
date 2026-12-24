@@ -49,11 +49,21 @@ class Truth:
 	var _gates: Node
 	var _next := 0
 	var _before: Vector2
+	var _points: PackedVector2Array
+	# Measured once, because adding them up every time makes the test slow: the way
+	# from the first point to each point, and to each gate.
+	var _ways: Array[float] = [0.0]
+	var _gate_ways: Array[float] = []
 
-	func _init(car: Car, gates: Node) -> void:
+	func _init(car: Car, gates: Node, points: PackedVector2Array) -> void:
 		_car = car
 		_gates = gates
 		_before = car.global_position
+		_points = points
+		for i: int in points.size() - 1:
+			_ways.append(_ways[-1] + points[i].distance_to(points[i + 1]))
+		for gate: Gate in gates.get_children():
+			_gate_ways.append(_get_way(gate.global_position))
 
 	## Call after each tick, which ended at [param time].
 	func look(time: float) -> void:
@@ -81,37 +91,31 @@ class Truth:
 				finish_time = time - rest / Engine.physics_ticks_per_second
 
 	## Goes from gate to gate up to the last finish and adds up the ways.
-	func get_way_left(points: PackedVector2Array) -> float:
-		var length := _measure(points, points.size() - 1)
-		var place := _get_offset(points, _car.global_position)
-		var way := 0.0
+	func get_way_left() -> float:
+		var place := _get_way(_car.global_position)
+		var left := 0.0
 		var lap := laps
 		var next := _next
 		while lap < Race.LAP_COUNT:
-			var offset := _get_offset(points, (_gates.get_child(next) as Gate).global_position)
-			way += fposmod(offset - place, length)
-			place = offset
+			left += fposmod(_gate_ways[next] - place, _ways[-1])
+			place = _gate_ways[next]
 			next += 1
-			if next == _gates.get_child_count():
+			if next == _gate_ways.size():
 				next = 0
 				lap += 1
+		return left
+
+	# From the first point to the one on the line that is closest to the place.
+	func _get_way(place: Vector2) -> float:
+		var way := 0.0
+		var closest := INF
+		for i: int in _points.size() - 1:
+			var point := Geometry2D.get_closest_point_to_segment(place, _points[i], _points[i + 1])
+			var distance := point.distance_squared_to(place)
+			if distance < closest:
+				closest = distance
+				way = _ways[i] + _points[i].distance_to(point)
 		return way
-
-	func _get_offset(points: PackedVector2Array, place: Vector2) -> float:
-		var best := 0
-		var closest := Vector2.INF
-		for i: int in points.size() - 1:
-			var point := Geometry2D.get_closest_point_to_segment(place, points[i], points[i + 1])
-			if point.distance_squared_to(place) < closest.distance_squared_to(place):
-				closest = point
-				best = i
-		return _measure(points, best) + points[best].distance_to(closest)
-
-	func _measure(points: PackedVector2Array, count: int) -> float:
-		var length := 0.0
-		for i: int in count:
-			length += points[i].distance_to(points[i + 1])
-		return length
 
 
 var _race: Race
@@ -181,7 +185,8 @@ func test_side_by_side_does_not_flicker() -> void:
 	assert_eq(_positions(), [1, 2] as Array[int])
 	for step: int in 200:
 		var place := 400.0 + step * 6.0
-		var wobble := LEAD * 0.45 * (1.0 if step % 2 == 0 else -1.0)
+		# Each is up to 9 px ahead in turn. Not taken from LEAD, which this protects.
+		var wobble := 4.5 if step % 2 == 0 else -4.5
 		_drive_past(_cars[0], place + wobble)
 		_drive_past(_cars[1], place - wobble)
 		await _run_ticks(1)
@@ -198,6 +203,17 @@ func test_side_by_side_does_not_flicker() -> void:
 	_put_on_line(_cars[1], end - LEAD + 2.0)
 	await _run_ticks(1)
 	assert_eq(_positions(), [2, 1] as Array[int])
+
+
+func test_a_car_can_gain_two_positions_at_once() -> void:
+	await _add_race(3)
+	for i: int in 3:
+		_put(_cars[i], Vector2(800 - 100 * i, 630))
+	await _run_ticks(2)
+	assert_eq(_positions(), [1, 2, 3] as Array[int])
+	_put(_cars[2], Vector2(900, 630))
+	await _run_ticks(1)
+	assert_eq(_positions(), [2, 3, 1] as Array[int])
 
 
 # The gates and the line may disagree by a few px about whether a car has passed.
@@ -316,6 +332,10 @@ func test_agrees_with_the_results_in_a_close_finish() -> void:
 
 func _compare_random_driving(road_beside_itself: bool, run: int) -> void:
 	await _add_race(4, road_beside_itself)
+	# Saves a fifth of the time. test_hud.gd checks the HUD.
+	_race.get_node(^"HUD").set_process(false)
+	# Few and long pieces on the straights. The game measures along other points.
+	var points := _curve.tessellate(6, 1.0)
 	var truths: Array[Truth] = []
 	for car: Car in _cars:
 		var driver := WildDriver.new()
@@ -323,8 +343,7 @@ func _compare_random_driving(road_beside_itself: bool, run: int) -> void:
 		driver.random.seed = run * 100 + car.get_index()
 		car.add_child(driver)
 		car.driver = driver
-		truths.append(Truth.new(car, _race.get_node(^"Track/Gates")))
-	var points := _curve.get_baked_points()
+		truths.append(Truth.new(car, _race.get_node(^"Track/Gates"), points))
 	var results := _collect_results()
 	var compared := 0
 	var mistakes: Array[String] = []
@@ -345,7 +364,7 @@ func _compare_random_driving(road_beside_itself: bool, run: int) -> void:
 			continue
 		var ways: Array[float] = []
 		for truth: Truth in truths:
-			ways.append(truth.get_way_left(points))
+			ways.append(truth.get_way_left())
 		var places := _positions()
 		leaders[places.find(1)] = true
 		for a: int in _cars.size():

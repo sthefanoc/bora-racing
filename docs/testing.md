@@ -9,6 +9,7 @@ Run the relevant rows after each feature. Repeat all implemented rows before a m
 | Lap integrity | Cross the finish repeatedly, drive a lap the wrong way, back up over the finish, press R just before it | No false lap. The next normal lap counts | |
 | Race | Hold W during the countdown, then drive three laps | The car waits for "Go!". Laps and clock are right, and the results open on the third finish | |
 | Shared keyboard | Hold W + A and Up + Right together, then try both fire keys | Both drivers respond. Try different bindings or a gamepad if the keyboard drops keys | |
+| Controllers | Do the [controller test](playtests/README.md#5-controller-test) with real controllers | Every step works. Never done yet: so far only synthetic input has been tested | |
 | Restart | Pause during lap two, resume, then restart. After the results, race again | Time freezes on pause. Both start over with a countdown, no laps and a clock at zero | |
 | Combat | Cross strip twice in one lap, fire, hit during immunity | One charge, one spend, no repeated slowdown | |
 | Career | Lose once, reopen results, buy grip, relaunch | 60 earned once, zero left, grip owned | |

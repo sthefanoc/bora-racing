@@ -197,7 +197,7 @@ func test_a_pause_does_not_use_up_the_time_limit() -> void:
 	await _add_race(2)
 	_report_laps(_cars[1], 3)
 	get_tree().paused = true
-	await _run_ticks(2000)
+	await _run_ticks(300)
 	get_tree().paused = false
 	assert_eq(_race.state, Race.State.RUNNING)
 	await _run_ticks(1790)
