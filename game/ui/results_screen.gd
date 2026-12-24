@@ -4,9 +4,13 @@ extends CanvasLayer
 ## Without a finished car, after a race that was stopped early, it shows only the
 ## buttons.
 
-## For this long after opening, the buttons ignore new presses, because a player
-## who is still driving cannot mean them.
+## For this long after opening, the screen ignores new presses, because a player who
+## is still driving cannot mean them.
 const GUARD_SECONDS := 0.5
+## Everything that presses a button or moves the focus on this screen.
+const MENU_ACTIONS: Array[StringName] = [
+	&"ui_accept", &"ui_up", &"ui_down", &"ui_focus_next", &"ui_focus_prev",
+]
 const BEST_COLOR := Color(1, 0.8, 0.2)
 
 @export var race: Race
@@ -32,11 +36,11 @@ func _notification(what: int) -> void:
 		_race_again.grab_focus()
 
 
-# Runs before the buttons get the event. A key that was already down when the
-# screen opened only sends repeats, which buttons ignore anyway.
+# Runs before the buttons get the event. The pause key is not among these, so it
+# still works. The menu panel deals with keys that were already down.
 func _input(event: InputEvent) -> void:
-	if _guard_left > 0.0 and event.is_pressed() \
-			and (event.is_action(&"ui_accept") or event is InputEventMouseButton):
+	if _guard_left > 0.0 and event.is_pressed() and (event is InputEventMouseButton
+			or MENU_ACTIONS.any(func(action: StringName) -> bool: return event.is_action(action))):
 		get_viewport().set_input_as_handled()
 
 

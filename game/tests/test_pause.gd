@@ -126,6 +126,32 @@ func test_arrows_and_tab_go_around_the_buttons() -> void:
 		assert_eq(_focused(), "Resume")
 
 
+func test_keys_held_from_the_race_do_not_move_the_focus() -> void:
+	await _add_race()
+	for key: Key in [KEY_UP, KEY_DOWN, KEY_TAB]:
+		var text := OS.get_keycode_string(key)
+		_press(key)
+		_tap(KEY_ESCAPE)
+		for i: int in 5:
+			_send_key(key, true, true)
+			await _run_ticks(1)
+			assert_eq(_focused(), "Resume", "%s still held" % text)
+		_release(key)
+		assert_eq(_focused(), "Resume", "%s let go" % text)
+		_tap(key)
+		assert_ne(_focused(), "Resume", "%s pressed again" % text)
+		_tap(KEY_ESCAPE)
+
+
+func test_holding_an_arrow_key_moves_the_focus_once() -> void:
+	await _add_race()
+	_tap(KEY_ESCAPE)
+	_press(KEY_DOWN)
+	for i: int in 5:
+		_send_key(KEY_DOWN, true, true)
+		assert_eq(_focused(), "Restart")
+
+
 func test_game_keys_do_nothing_while_paused() -> void:
 	await _add_race()
 	_press(KEY_W)
