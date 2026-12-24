@@ -42,6 +42,12 @@ theme_override_font_sizes/font_size = 40
 text = "Paused"
 horizontal_alignment = 1
 
+[node name="Note" type="Label" parent="Center/Panel/Buttons" unique_id=1286403917]
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+
 [node name="Resume" type="Button" parent="Center/Panel/Buttons" unique_id=943151403]
 layout_mode = 2
 focus_neighbor_left = NodePath(".")
