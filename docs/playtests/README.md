@@ -66,7 +66,7 @@ If you only have a few minutes, do steps 1, 2 and 6.
    Then check where it is kept: in Finder, choose **Go > Go to Folder** and paste `~/Library/Application Support/Godot/app_userdata/Bora Racing/`. The folder should exist and contain `best_times.json`. Do not change it.
 7. **Driving values** Turn them on with F3, drive a lap and turn them off.
 
-8. **Two players** Go back to the menu: press Esc and choose **Menu**. Then choose **Versus**. Player 1 is orange and drives with W/A/S/D, player 2 is blue and uses the arrow keys. The cars still drive through each other, the laps on the screen are those of player 1, and R moves both cars. Can you both find your car at any moment? Then go back to the menu and finish a time trial: the results should still know your best time from before.
+8. **Two players** Go back to the menu: press Esc and choose **Menu**. Then choose **Versus**. Player 1 is orange and drives with W/A/S/D, player 2 is blue and uses the arrow keys. The cars bump into each other. The laps on the screen are those of player 1, and R moves both cars. Can you both find your car at any moment? Then go back to the menu and finish a time trial: the results should still know your best time from before.
 
 If you are watching someone else, do not help. Note where they first lose control and what they say.
 

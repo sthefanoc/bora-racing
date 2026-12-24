@@ -51,7 +51,7 @@ Already have a clone from before `main` was renamed? See [Update an older clone]
 2. Wait for the first import to finish.
 3. Press the Play button at the top right, or Cmd+B.
 
-You should see a small yellow car on an oval track. If it does not react to the keyboard, your version is from before keyboard control (BR-011) was added. Check that the **Debugger** panel at the bottom has no errors. If something is wrong, use the [debugging guide](debugging.md), which also lists the commands for running from a terminal.
+You should see a menu with **Time trial**, **Versus** and **Quit**. Press Return for the time trial, and a small yellow car appears on an oval track. If it does not react to the keyboard, your version is from before keyboard control (BR-011) was added. Check that the **Debugger** panel at the bottom has no errors. If something is wrong, use the [debugging guide](debugging.md), which also lists the commands for running from a terminal.
 
 ## 4. Run the project check
 

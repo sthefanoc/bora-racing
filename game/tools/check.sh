@@ -147,10 +147,11 @@ export BORA_SAVE_DIR="$temp_dir/saves"
 step import "" --import
 step load "CHECK OK: " -s res://tools/load_all.gd
 step smoke "CHECK OK: " --fixed-fps 60 -s res://tools/smoke.gd
-if grep -q 'GDScript::reload (res://tools/' "$log_dir/load.log"; then
+# The hook and the script it preloads. Any other broken script fails its own step.
+if grep -Eq 'GDScript::reload \(res://tools/(gut_post_run|project_files)\.gd' "$log_dir/load.log"; then
   # GUT would hang until the timeout if gut_post_run.gd did not compile.
   failed=1
-  echo "FAIL  tests: not run, because a script in game/tools does not compile"
+  echo "FAIL  tests: not run, because game/tools/gut_post_run.gd does not compile"
 else
   # "-gconfig=" ignores personal GUT settings, which could turn off error tracking.
   step tests "CHECK OK: " --fixed-fps 60 -s res://addons/gut/gut_cmdln.gd \

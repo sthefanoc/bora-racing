@@ -26,11 +26,20 @@ var throttle := 0.0
 var brake := 0.0
 ## Signed speed along the nose, in px/s. Negative when reversing.
 var speed := 0.0
+## Where the car was before it moved in this physics tick, in global coordinates.
+## Read only.
+var tick_start := Vector2.ZERO
 
 # What _get_into_wall() returned when the car last pushed against a wall.
 var _last_into := 0.0
 # Seconds of driving since then.
 var _time_off_wall := WALL_CLEAR_TIME
+
+@onready var _collision: CollisionShape2D = $Collision
+
+
+func _ready() -> void:
+	tick_start = global_position
 
 
 func _physics_process(delta: float) -> void:
@@ -45,6 +54,7 @@ func _physics_process(delta: float) -> void:
 	# and moves at the same speed, and always travels along its nose.
 	rotation += _turn_rate() * delta
 	velocity = Vector2.from_angle(global_rotation) * speed
+	tick_start = global_position
 	# This applies delta itself, so velocity stays in px/s.
 	move_and_slide()
 	_respond_to_walls(delta)
@@ -56,9 +66,31 @@ func reset_to(t: Transform2D) -> void:
 	global_transform = t
 	speed = 0.0
 	velocity = Vector2.ZERO
+	tick_start = t.origin
 	_time_off_wall = WALL_CLEAR_TIME
 	# Without this the car is drawn sliding from its old position.
 	reset_physics_interpolation()
+
+
+## Returns half the length and half the width of the car, in px.
+func get_half_size() -> Vector2:
+	return (_collision.shape as RectangleShape2D).size / 2.0
+
+
+## Changes the speed after a bump by another car. [param change] is how the bump
+## would change the velocity of a free object, in px/s. Only the part along the nose
+## counts, because a car cannot keep moving sideways.
+##
+## Losing speed stops where the wall response would, so that hitting a car never
+## costs more than hitting a wall at the same angle, and a blocked car still turns.
+func take_bump(change: Vector2) -> void:
+	var along := change.dot(Vector2.from_angle(global_rotation))
+	if along * speed >= 0.0:
+		speed = clampf(speed + along, -stats.reverse_speed, stats.max_speed)
+		return
+	var into := absf(along) / change.length()
+	var floor_speed := minf(absf(speed), _get_wall_cap(into))
+	speed = signf(speed) * maxf(absf(speed) - absf(along), floor_speed)
 
 
 ## Returns the speed after [param delta] seconds with the current pedals.
@@ -123,12 +155,18 @@ func _respond_to_walls(delta: float) -> void:
 		# the gentler of two ticks ignores it. The first tick of a hit has nothing
 		# to compare with, so the cap starts on the second.
 		var gentler := minf(into, _last_into)
-		var fastest := stats.max_speed * (1.0 - stats.wall_speed_loss * gentler)
+		var fastest := _get_wall_cap(gentler)
 		speed = clampf(speed, -fastest, fastest)
 	_last_into = into
 	# Last, so that a listener can safely call reset_to().
 	if is_new_hit:
 		wall_hit.emit(impact_speed)
+
+
+## Returns the highest speed against something solid, in px/s. [param into] is how
+## directly the car heads into it, from 0 to 1.
+func _get_wall_cap(into: float) -> float:
+	return stats.max_speed * (1.0 - stats.wall_speed_loss * into)
 
 
 ## Returns how directly the car is heading into the walls it touches, from 0

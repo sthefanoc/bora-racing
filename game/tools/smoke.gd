@@ -4,6 +4,11 @@ extends SceneTree
 
 # Long enough to get through the three-second countdown and race for a second.
 const RACE_FRAMES := 240
+# More than everything below takes. A script error ends a function that awaits
+# without a word, and the run would go on until check.sh stops it.
+const FRAME_LIMIT := 1000
+
+var _frames := 0
 
 
 # Godot does not open the main scene by itself when it is started with -s. As in
@@ -27,7 +32,19 @@ func _initialize() -> void:
 	_play()
 
 
+func _process(_delta: float) -> bool:
+	_frames += 1
+	if _frames == FRAME_LIMIT:
+		printerr("ERROR: not done after %d frames" % FRAME_LIMIT)
+		quit(1)
+	return false
+
+
 func _play() -> void:
+	if not current_scene is StartScreen:
+		printerr("ERROR: the main scene is not the start screen")
+		quit(1)
+		return
 	# The start screen has the focus on the time trial.
 	if not await _race([KEY_ENTER], 1):
 		return

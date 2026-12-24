@@ -48,11 +48,11 @@ M3 tasks merged to `staging`:
 
 - BR-040 + BR-041 · Input per player and keys for player 2 ([#94](https://github.com/sthefanoc/bora-racing/pull/94))
 - BR-042 + BR-043 · Second car, player colors and numbers ([#96](https://github.com/sthefanoc/bora-racing/pull/96))
+- BR-044 · Collisions between cars ([#95](https://github.com/sthefanoc/bora-racing/pull/95))
 
 ## Active tasks
 
 - BR-045 · Start screen to choose between time trial and versus ([#84](https://github.com/sthefanoc/bora-racing/issues/84))
-- BR-044 · Collisions between cars ([#83](https://github.com/sthefanoc/bora-racing/issues/83))
 
 ## Blockers
 
@@ -89,3 +89,4 @@ The [roadmap](roadmap.md#m3--local-multiplayer) lists every M3 task.
 - [0001 · Branch and merge workflow](decisions/0001-branch-and-merge-workflow.md)
 - [0002 · Vendored GUT behind a check script](decisions/0002-vendored-gut-and-check-script.md)
 - [0003 · Grip-limited steering and wall response](decisions/0003-grip-and-wall-response.md), approved by the owner on 2026-12-23
+- [0004 · Collisions between cars](decisions/0004-collisions-between-cars.md), waiting for the owner's drive
