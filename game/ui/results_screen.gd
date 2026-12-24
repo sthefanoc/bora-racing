@@ -71,7 +71,7 @@ func _fill_times(results: Array[CarResult]) -> void:
 	if results.size() > 1:
 		_add_cell("")
 		for result: CarResult in results:
-			_add_cell("%d. %s" % [result.position, result.car.name])
+			_add_cell("%d. %s" % [result.position, _get_name(result.car)])
 			_add_cell("")
 	for lap: int in Race.LAP_COUNT:
 		_add_cell("Lap %d" % (lap + 1))
@@ -88,6 +88,11 @@ func _fill_times(results: Array[CarResult]) -> void:
 	for result: CarResult in results:
 		_add_cell(TimeFormat.format_time(result.total_time), 36)
 		_add_cell("")
+
+
+func _get_name(car: Car) -> String:
+	var player := Player.of(car)
+	return "Player %d" % player.number if player != null else str(car.name)
 
 
 func _fill_best_time(attempt: BestTimes.Attempt) -> void:

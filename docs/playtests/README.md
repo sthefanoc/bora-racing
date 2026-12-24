@@ -66,6 +66,8 @@ If you only have a few minutes, do steps 1, 2 and 6.
    Then check where it is kept: in Finder, choose **Go > Go to Folder** and paste `~/Library/Application Support/Godot/app_userdata/Bora Racing/`. The folder should exist and contain `best_times.json`. Do not change it.
 7. **Driving values** Turn them on with F3, drive a lap and turn them off.
 
+8. **Two players** Versus has no menu yet. In the **FileSystem** panel at the bottom left of Godot, open the folder `race` and double-click `versus.tscn`. Then press **Run Current Scene**, the clapperboard with a triangle at the top right, instead of the Play button. Player 1 is orange and drives with W/A/S/D, player 2 is blue and uses the arrow keys. The cars still drive through each other, the laps on the screen are those of player 1, and R moves both cars. Can you both find your car at any moment?
+
 If you are watching someone else, do not help. Note where they first lose control and what they say.
 
 **Project check** The computer can test the game too. Normally this happens on Linux, so once per playtest is worth it on a Mac. Quit Godot, open Terminal, go to the project folder as in [part 1](#1-get-the-staging-build) and run:
@@ -104,6 +106,7 @@ Copy this report into a new file here named after the date and subject, such as 
 - Best time before quitting, and after opening the game again:
 - `best_times.json` is in the folder from step 6: yes / no
 - F3 (needed Fn?):
+- Two players (keys that did not work together, losing sight of your car):
 - Project check, last line:
 - First loss of control (where, and why):
 - Errors in the Debugger:

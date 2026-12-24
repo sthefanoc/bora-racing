@@ -11,7 +11,7 @@ The driving contracts below were built in M1, and the [race states and clock](#s
 - Godot 4.8 stable, standard build, Compatibility renderer
 - 1280 × 720, stretch mode `canvas_items`, aspect `keep`, resizable window
 - 60 physics ticks per second with physics interpolation on
-- Main scene `res://race/race.tscn`, which stays the main scene
+- Main scene `res://race/race.tscn`, which stays the main scene. [Versus](#versus) is `res://race/versus.tscn`
 
 | 2D physics layer | Used by |
 | --- | --- |
@@ -34,11 +34,13 @@ Race (Node2D)                    race/race.tscn, owns race state, clock and resu
     Starts (Marker2D children)   Start1, Start2 …, in the order of the cars under Cars
     Gates (Gate children)        Checkpoint1, Checkpoint2 … and Finish, in race order
     RacingLine (Path2D)          drawn in race direction, for autopilot and AI
-  Cars (Node2D)                  instances of car/car.tscn
+  Cars (Node2D)                  instances of car/car.tscn. race/versus.tscn adds Car2
     Car (CharacterBody2D)        movement and collision response
+      Outline (Line2D)           in the player's color, hidden without a player
       Body (Polygon2D)           replace with original sprite later
       Collision (CollisionShape2D)  28 × 14 rectangle, nose toward +X
-      HumanDriver (Node)         keyboard control, added in race.tscn and not in car.tscn
+      PlayerMarker (Node2D)      tag with the player's number, hidden without a player, see Players
+      HumanDriver (Node)         keyboard control, added in the race scenes and not in car.tscn
   HUD (CanvasLayer)              ui/hud.tscn, countdown, race time, laps; later charge
   ResultsScreen (CanvasLayer)    ui/results_screen.tscn, hidden until the race ends
   PausePanel (CanvasLayer)       ui/pause_panel.tscn, hidden until Escape
@@ -78,7 +80,7 @@ The human driver reads Input Map actions through an exported `action_prefix`:
 | 1 | `p1` | W | S | A | D |
 | 2 | `p2` | Up | Down | Left | Right |
 
-**Who drives what** Each step has one place. A key belongs to an action in the Input Map, the actions belong to a player through their prefix, and `car.driver` says which driver a car obeys. Swap two cars' `driver`, or the prefixes, and the players have swapped cars, even during a race. Nothing in `car/` knows about players, so there is no input manager. The game has one car, with `p1`; a second one needs its own `HumanDriver` with `p2`.
+**Who drives what** Each step has one place. A key belongs to an action in the Input Map, the actions belong to a player through their prefix, and `car.driver` says which driver a car obeys. Swap two cars' `driver`, or the prefixes, and the players have swapped cars, even during a race. `Car` knows nothing about players, so there is no input manager. In [versus](#versus) each car has its own `HumanDriver`, one with `p1` and one with `p2`. The number and color [on the car](#players) are set separately and only for show.
 
 Bind physical keycodes so keys keep their position on other layouts. Controllers (BR-049) and rebinding (BR-050) change the events of these actions, not `HumanDriver`. Bind each controller to one player. When the window loses the focus, Godot releases all keys, so no car drives on by itself.
 
@@ -167,7 +169,7 @@ For the computer driver, aim at a point ahead along the racing line and slow dow
 - `state`, `countdown_left` and `race_time` are for reading only. `state_changed(state: Race.State)` reports each change. A new race is already in `COUNTDOWN`, which sends no signal.
 - Race calls `end_race()` itself. Other code can call it to stop a race early. It does nothing outside `RUNNING`. Do not call it from a `lap_completed` handler, which would drop a car that finishes later in the same tick.
 - Race switches `controls_enabled` on its cars when the state changes, and off for each car that finishes. While it is off, the car ignores its driver and all its commands are zero, so it coasts to a stop or stays parked.
-- The cars under `Cars` when the race enters the tree take part. The first starts on `Start1`, the second on `Start2` and so on. A car without a marker, or one added later, stays parked where it is, even inside a wall, and Race reports an error that names it. The game has one car; the test oval has two markers.
+- The cars under `Cars` when the race enters the tree take part. The first starts on `Start1`, the second on `Start2` and so on. A car without a marker, or one added later, stays parked where it is, even inside a wall, and Race reports an error that names it. The time trial has one car and versus two; the test oval has two markers.
 - Both timers count physics time. They pause with the scene tree and do not depend on the frame rate. At 60 ticks per second the default countdown takes 180 ticks, and a held accelerator moves the car on the next tick, the first of `RUNNING`.
 - Race runs before its cars, so in a car's tick `race_time` is already the time at the end of that tick. Gates run after the cars and report a crossing in the tick in which it happens, at `race_time - seconds_ago`.
 - Set `countdown_seconds` to 0 before adding the race to the tree to start driving on its first tick. Tests do this to skip the wait.
@@ -180,7 +182,7 @@ For the computer driver, aim at a point ahead along the racing line and slow dow
 
 `TimeFormat.format_time()` in `ui/time_format.gd` writes every time as m:ss.mmm. Use it wherever a time is shown.
 
-The labels sit on the infield of the test oval, off the road and clear of the debug overlay. The space to the right of `Player1` is for a second player. A track with another shape needs another layout.
+The labels sit on the infield of the test oval, off the road and clear of the debug overlay. The space to the right of `Player1` is for a second player. Until BR-046 the laps in versus are those of player 1. A track with another shape needs another layout.
 
 ### Gates and laps
 
@@ -211,13 +213,30 @@ The lowest total time wins. Times within `CarResult.DRAW_TOLERANCE`, 10 milliont
 
 ### Time trial
 
-The game starts in the time trial, and until M3 there is nothing else. `TimeTrial` in `race/time_trial.gd` holds its rules in one place: one car, `Race.LAP_COUNT` laps and `starter_stats.tres`. `follows_rules(results)` tells whether a finished race kept to them. `race.tscn` is set up that way, and a race with other cars or stats runs as usual but saves no time.
+The game starts in the time trial. `TimeTrial` in `race/time_trial.gd` holds its rules in one place: one car, `Race.LAP_COUNT` laps and `starter_stats.tres`. `follows_rules(results)` tells whether a finished race kept to them. `race.tscn` is set up that way, and a race with other cars or stats runs as usual but saves no time.
 
 When the last car finishes, Race passes the total to `BestTimes.record()` and puts the answer in `best_time_attempt`, before `results_ready`. It stays null under other rules and when something calls `end_race()` early.
 
+### Versus
+
+`race/versus.tscn` is a race for two players with the starter car. It is an inherited scene of `race.tscn`: the file holds only what differs, which is `Car2` with its `HumanDriver` and the [player](#players) of each car. Everything else, such as the track, the laps and the pause, comes from `race.tscn`, and a change there reaches both.
+
+- To start a mode, load its scene, for example with `change_scene_to_file()`. `Race` needs no mode setting.
+- A restart loads the current scene again, so versus stays versus and gets two fresh cars.
+- Versus never saves a best time, because two cars do not follow the rules of the time trial.
+- The cars drive through each other until BR-044.
+
+### Players
+
+A `Player` (`race/player.gd`) is a number and a color, one file per player: `race/player_1.tres` is orange, `race/player_2.tres` blue. These files are the only place for player colors. `Player.of(car)` returns the player of a car, or null in the time trial, where a single car needs no marker. Show the number wherever the color appears.
+
+`car/player_marker.gd` colors the outline and draws the tag above the car. The tag is `top_level`, so it does not turn with the car. It moves in the physics step, after the car, and Godot interpolates both the same way. Its distance depends on the direction of the car, so that it covers as little road as possible. On the test oval it stays inside the view.
+
+The colors differ from each other, the road, the grass and the track edges for people with normal vision and with each kind of color blindness. `test_player_marker.gd` calculates that, so run it after changing a color.
+
 ### Results screen
 
-`ui/results_screen.tscn` opens on `results_ready` with the lap times, the total, Race again and Quit. The best lap is marked. Several cars stand side by side, winner first, with their position and node name; the versus results in M3 replace that.
+`ui/results_screen.tscn` opens on `results_ready` with the lap times, the total, Race again and Quit. The best lap is marked. Several cars stand side by side, winner first, with their position and player number; the versus results of BR-048 replace that.
 
 - For half a second after opening, `GUARD_SECONDS`, it ignores new presses of Enter, Space, Tab, Up, Down and the mouse. The guard counts race ticks, so it waits during a pause.
 - Race again has the focus, and gets it back when the pause panel closes.
