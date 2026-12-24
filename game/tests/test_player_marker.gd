@@ -23,6 +23,13 @@ const VISION: Dictionary[String, Array] = {
 const CLEARLY_DIFFERENT := 35.0
 
 
+class Pusher extends Driver:
+	var target: Car
+
+	func drive(_car: Car) -> void:
+		target.global_position.x += 1.0
+
+
 func test_each_car_shows_its_player() -> void:
 	var race: Race = VERSUS_SCENE.instantiate()
 	add_child_autofree(race)
@@ -71,6 +78,24 @@ func test_the_tag_moves_with_the_car_in_every_tick() -> void:
 		assert_almost_eq(_marker(car).global_position.x, car.global_position.x, 0.001)
 	assert_gt(car.global_position.x, 330.0, "drove")
 	assert_true(_marker(car).is_physics_interpolated_and_enabled(), "drawn as smoothly as the car")
+
+
+func test_the_tag_keeps_up_with_a_car_that_a_later_car_moves() -> void:
+	await get_tree().physics_frame
+	var car := _add_car()
+	car.reset_to(Transform2D(0.0, Vector2(300, 200)))
+	var other: Car = CAR_SCENE.instantiate()
+	add_child_autofree(other)
+	other.reset_to(Transform2D(0.0, Vector2(600, 200)))
+	# Runs in the other car's tick, after this car's own.
+	var pusher := Pusher.new()
+	pusher.target = car
+	other.driver = pusher
+	other.add_child(pusher)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	assert_gt(car.global_position.x, 300.0, "pushed")
+	assert_eq(_marker(car).global_position.x, car.global_position.x)
 
 
 func test_the_tag_jumps_with_a_reset() -> void:

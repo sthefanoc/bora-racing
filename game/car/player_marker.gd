@@ -32,7 +32,8 @@ func _ready() -> void:
 		_follow()
 
 
-# A child runs after its parent, so the car has already moved in this tick.
+# process_physics_priority in the scene makes this run after all cars have moved, so
+# the tag also keeps up with a car that another one pushes.
 func _physics_process(_delta: float) -> void:
 	_follow()
 

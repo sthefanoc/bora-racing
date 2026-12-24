@@ -31,6 +31,7 @@ polygon = PackedVector2Array(-14, -7, 4, -7, 14, -2, 14, 2, 4, 7, -14, 7)
 shape = SubResource("RectangleShape2D_jpe8o")
 
 [node name="PlayerMarker" type="Node2D" parent="." unique_id=625096337 node_paths=PackedStringArray("car", "outline")]
+process_physics_priority = 1
 visible = false
 top_level = true
 z_index = 1
