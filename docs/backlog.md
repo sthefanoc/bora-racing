@@ -14,12 +14,12 @@ The ticks rest on the [first playtest](playtests/2026-12-23-driving.md), the [se
 
 ## 1 · First complete race
 
-- [ ] Add three directional checkpoints, a finish line and a visible lap counter.
-- [ ] Add a countdown, timer, results and restart. Verify a time trial.
+- [x] Add three directional checkpoints, a finish line and a visible lap counter.
+- [x] Add a countdown, timer, results and restart. Verify a time trial.
 - [ ] Spawn a second car and test simultaneous controls before adding more art.
 - [ ] Have a friend race without coaching. Verify both players can identify the winner and restart.
 
-The first two are built, and automated tests play them [from launch to a second race](testing.md#automated-check). They stay open until a person has confirmed them in a [playtest](playtests/README.md). The second car is part of M3.
+The ticks rest on the [second playtest](playtests/2026-12-24-time-trial.md) and on automated tests, which play [from launch to a second race](testing.md#automated-check) and try to skip each checkpoint. The second car is part of M3.
 
 ## 2 · First cup
 

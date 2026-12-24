@@ -11,7 +11,12 @@ These steps take you from an empty folder to the running game. They are written 
 - drove the car on a later `staging` with W/A/S/D: controls and collisions worked as expected, and first impressions were good
 - drove again once cars lost speed against walls (BR-016), and approved the handling. F3 worked, but only with Fn
 
-The first run and the project check were before keyboard control was added, so "no Debugger errors" says nothing about driving. Newer versions, and anything not listed here, have not been confirmed on a Mac.
+On 2026-12-24 (UTC) the owner did the following on macOS, with `staging` at `fc3244b`:
+
+- passed the project check, which now includes the lap tests. The number of tests was not reported
+- played the time trial, with no errors or warnings in the Debugger. The [playtest report](playtests/2026-12-24-time-trial.md) has the details
+
+Newer versions, and anything not listed here, have not been confirmed on a Mac.
 
 You need Git and Godot. VS Code is handy for the Markdown files. The first race needs no compiler, server, paid subscription or controller.
 

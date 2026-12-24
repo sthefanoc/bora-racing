@@ -2,7 +2,7 @@
 
 A playtest is about 20 minutes of playing, with notes on what happened. You do not need to know Godot. The steps are for a Mac.
 
-**What was checked:** the Git commands, and the button positions in the Godot 4.8 editor, on Linux. Nobody has followed this page from start to finish on a Mac yet.
+**What was checked:** the Git commands, and the button positions in the Godot 4.8 editor, on Linux. On a Mac, the owner passed the project check at `fc3244b` and [played the time trial](2026-12-24-time-trial.md) from a short version of these steps. Nobody has followed this page itself from start to finish on a Mac yet, or confirmed the folder in step 6.
 
 ## 1. Get the staging build
 
