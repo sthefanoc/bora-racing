@@ -66,7 +66,7 @@ If you only have a few minutes, do steps 1, 2 and 6.
    Then check where it is kept: in Finder, choose **Go > Go to Folder** and paste `~/Library/Application Support/Godot/app_userdata/Bora Racing/`. The folder should exist and contain `best_times.json`. Do not change it.
 7. **Driving values** Turn them on with F3, drive a lap and turn them off.
 
-8. **Two players** Versus has no menu yet. In the **FileSystem** panel at the bottom left of Godot, open the folder `race` and double-click `versus.tscn`. Then press **Run Current Scene**, the clapperboard with a triangle at the top right, instead of the Play button. Player 1 is orange and drives with W/A/S/D, player 2 is blue and uses the arrow keys. The cars still drive through each other, the laps on the screen are those of player 1, and R moves both cars. Can you both find your car at any moment?
+8. **Two players** Versus has no menu yet. In the **FileSystem** panel at the bottom left of Godot, open the folder `race` and double-click `versus.tscn`. Then press **Run Current Scene**, the clapperboard with a triangle at the top right, instead of the Play button. Player 1 is orange and drives with W/A/S/D, player 2 is blue and uses the arrow keys. The cars bump into each other. The laps on the screen are those of player 1, and R moves both cars. Can you both find your car at any moment?
 
 If you are watching someone else, do not help. Note where they first lose control and what they say.
 

@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://c87dw2s3qxx6i"]
 
+[ext_resource type="Script" uid="uid://lsj32ad1ibj" path="res://car/car_bumper.gd" id="3_bumper"]
 [ext_resource type="Script" uid="uid://c0u2ekn3ryjph" path="res://car/car.gd" id="1_dxy33"]
 [ext_resource type="Resource" uid="uid://chkeqkx5044bq" path="res://car/starter_stats.tres" id="2_hkabp"]
 [ext_resource type="Script" uid="uid://n1ebctw56evu" path="res://car/player_marker.gd" id="3_marker"]
@@ -11,7 +12,7 @@ size = Vector2(28, 14)
 font_size = 14
 font_color = Color(0.05, 0.06, 0.08, 1)
 
-[node name="Car" type="CharacterBody2D" unique_id=100062104]
+[node name="Car" type="CharacterBody2D" unique_id=100062104 groups=["cars"]]
 collision_layer = 2
 motion_mode = 1
 script = ExtResource("1_dxy33")
@@ -31,7 +32,7 @@ polygon = PackedVector2Array(-14, -7, 4, -7, 14, -2, 14, 2, 4, 7, -14, 7)
 shape = SubResource("RectangleShape2D_jpe8o")
 
 [node name="PlayerMarker" type="Node2D" parent="." unique_id=625096337 node_paths=PackedStringArray("car", "outline")]
-process_physics_priority = 1
+process_physics_priority = 2
 visible = false
 top_level = true
 z_index = 1
@@ -47,3 +48,8 @@ offset_bottom = 10.0
 label_settings = SubResource("LabelSettings_number")
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="Bumper" type="Node" parent="." unique_id=1720458316 node_paths=PackedStringArray("car")]
+process_physics_priority = 1
+script = ExtResource("3_bumper")
+car = NodePath("..")

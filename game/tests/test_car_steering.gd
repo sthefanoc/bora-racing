@@ -35,6 +35,8 @@ func _add_car(start_speed: float) -> Car:
 	var car: Car = CAR_SCENE.instantiate()
 	car.stats = FIXED_STATS
 	car.speed = start_speed
+	# These cars share one place, so they have to drive through each other.
+	car.remove_from_group(&"cars")
 	add_child_autofree(car)
 	car.set_physics_process(false)
 	return car

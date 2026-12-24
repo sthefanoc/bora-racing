@@ -61,6 +61,24 @@ func test_restart_and_race_again_give_two_fresh_cars() -> void:
 		_remove_race()
 
 
+func test_the_two_cars_bump_into_each_other() -> void:
+	for rammer: int in 2:
+		await _add_race(0.0)
+		await _run_ticks(2)
+		var cars := _cars()
+		for car: Car in cars:
+			car.driver = null
+		var front := cars[1 - rammer]
+		var start := front.global_position
+		cars[rammer].reset_to(Transform2D(0.0, start - Vector2(60, 0)))
+		cars[rammer].throttle = 1.0
+		await _run_ticks(60)
+		assert_gt(front.global_position.x, start.x + 5.0, "%s is pushed" % front.name)
+		assert_gt(front.speed, 0.0, "and rolls")
+		assert_gt(front.global_position.x - cars[rammer].global_position.x, 27.9, "no overlap")
+		_remove_race()
+
+
 func test_a_whole_race_saves_no_best_time() -> void:
 	await _add_race(0.0)
 	for car: Car in _cars():
