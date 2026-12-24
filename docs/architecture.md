@@ -42,6 +42,7 @@ Race (Node2D)                    race/race.tscn, owns race state, clock and resu
   HUD (CanvasLayer)              ui/hud.tscn, countdown, race time, laps; later charge
   ResultsScreen (CanvasLayer)    ui/results_screen.tscn, hidden until the race ends
   PausePanel (CanvasLayer)       ui/pause_panel.tscn, hidden until Escape
+    Center/Panel                 ui/menu_panel.gd here and in ResultsScreen, see Menus
   DebugOverlay (CanvasLayer)     ui/debug_overlay.tscn, live values of its exported car, hidden until F3
 ```
 
@@ -70,7 +71,18 @@ func drive(car: Car) -> void:
 
 `drive()` writes `car.steer` (−1 to 1, right positive), `car.throttle` and `car.brake` (both 0 to 1). Assign a driver to the car's exported `driver` property. The car calls it first in `_physics_process`. Without a driver those fields are left alone, so tests can set them directly. `car.reset_to(t: Transform2D)` moves the car, clears its speed and calls `reset_physics_interpolation()`.
 
-The human driver reads Input Map actions through an exported `action_prefix`, such as `p1` for `p1_accelerate`, `p1_brake`, `p1_left` and `p1_right`. Development actions are `dev_reset` (R) and `dev_overlay` (F3). Bind physical keycodes so keys keep their position on other layouts. Bind each controller to one player.
+The human driver reads Input Map actions through an exported `action_prefix`:
+
+| Player | Prefix | `_accelerate` | `_brake` | `_left` | `_right` |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `p1` | W | S | A | D |
+| 2 | `p2` | Up | Down | Left | Right |
+
+**Who drives what** Each step has one place. A key belongs to an action in the Input Map, the actions belong to a player through their prefix, and `car.driver` says which driver a car obeys. Swap two cars' `driver`, or the prefixes, and the players have swapped cars, even during a race. Nothing in `car/` knows about players, so there is no input manager. The game has one car, with `p1`; a second one needs its own `HumanDriver` with `p2`.
+
+Bind physical keycodes so keys keep their position on other layouts. Controllers (BR-049) and rebinding (BR-050) change the events of these actions, not `HumanDriver`. Bind each controller to one player. When the window loses the focus, Godot releases all keys, so no car drives on by itself.
+
+Development actions are `dev_reset` (R) and `dev_overlay` (F3).
 
 ### Movement
 
@@ -207,13 +219,17 @@ When the last car finishes, Race passes the total to `BestTimes.record()` and pu
 
 `ui/results_screen.tscn` opens on `results_ready` with the lap times, the total, Race again and Quit. The best lap is marked. Several cars stand side by side, winner first, with their position and node name; the versus results in M3 replace that.
 
-- For half a second after opening, `GUARD_SECONDS`, it ignores new presses of Enter, Space and the mouse. A key held since before the finish only sends repeats, which buttons ignore. The guard counts race ticks, so it waits during a pause.
+- For half a second after opening, `GUARD_SECONDS`, it ignores new presses of Enter, Space, Tab, Up, Down and the mouse. The guard counts race ticks, so it waits during a pause.
 - Race again has the focus, and gets it back when the pause panel closes.
 - Each time is rounded on its own, so it reads the same as on the HUD, and the total is the finish time. The laps shown can add up to a millisecond or two more or less.
 - It covers the HUD on the infield of the test oval and leaves the straight below free, where the car rolls to a stop. A track with another shape needs another place.
 - The line `BestTime`, between `Times` and `RaceAgain`, says whether this was the first time, a new best or not beaten, with the time to compare with. If saving failed it says so, and the results stay. There is no room for another line above the road.
 
-The results screen and the pause panel share their look through `ui/panel_theme.tres`.
+### Menus
+
+The results screen and the pause panel share their look through `ui/panel_theme.tres`, and the script `ui/menu_panel.gd` on their `Center/Panel`. Use both for a new menu.
+
+Player 2's arrow keys also move the focus. A key held since the race only sends repeats, and an open menu panel drops all repeats, so such a key neither moves the focus nor presses a button. Every new press works at once. Holding an arrow key in a menu therefore moves one button and not on through all of them. A new press right after Escape counts as meant for the menu, even if player 2 was still driving.
 
 ## Best times
 

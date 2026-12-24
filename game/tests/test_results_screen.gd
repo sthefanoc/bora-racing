@@ -11,6 +11,8 @@ const TIME_LIMIT := 40.0
 ## The guard is over after this many ticks, and not yet two before its end.
 const GUARD_TICKS := 32
 const ACCEPT_KEYS: Array[Key] = [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
+## Player 2 drives with the arrow keys.
+const FOCUS_KEYS: Array[Key] = [KEY_UP, KEY_DOWN, KEY_TAB]
 
 var _race: Race
 var _car: Car
@@ -108,7 +110,7 @@ func test_a_race_without_finishers_still_offers_the_buttons() -> void:
 
 
 func test_keys_held_across_the_finish_press_nothing() -> void:
-	for key: Key in ACCEPT_KEYS + [KEY_W] as Array[Key]:
+	for key: Key in ACCEPT_KEYS + FOCUS_KEYS + [KEY_W] as Array[Key]:
 		await _add_race()
 		_press(key)
 		await _finish()
@@ -124,8 +126,12 @@ func test_presses_right_after_the_finish_do_nothing() -> void:
 	await _add_race()
 	await _finish()
 	for tick: int in GUARD_TICKS - 4:
-		for key: Key in ACCEPT_KEYS:
+		for key: Key in ACCEPT_KEYS + FOCUS_KEYS:
 			_tap(key)
+			# Here, because two keys could move the focus away and back.
+			_assert_still_open("%s, tick %d" % [OS.get_keycode_string(key), tick])
+		_send_key(KEY_TAB, true, false, true)
+		_send_key(KEY_TAB, false, false, true)
 		_click(_button("RaceAgain").get_global_rect().get_center())
 		_assert_still_open("tick %d" % tick)
 		await _run_ticks(1)
@@ -180,11 +186,11 @@ func test_clicking_beside_the_buttons_changes_nothing() -> void:
 func test_arrows_and_tab_move_between_the_buttons_and_driving_keys_do_not() -> void:
 	await _add_race()
 	await _finish()
-	for key: Key in [KEY_DOWN, KEY_UP, KEY_TAB]:
+	await _run_ticks(GUARD_TICKS)
+	for key: Key in FOCUS_KEYS:
 		for expected: String in ["Quit", "RaceAgain"]:
 			_tap(key)
 			assert_eq(_focused(), expected, OS.get_keycode_string(key))
-	await _run_ticks(GUARD_TICKS)
 	for key: Key in [KEY_W, KEY_S, KEY_A, KEY_D, KEY_LEFT, KEY_RIGHT]:
 		_tap(key)
 		_assert_still_open(OS.get_keycode_string(key))
@@ -434,8 +440,9 @@ func _release(key: Key) -> void:
 
 # Real key events carry both codes: ours are bound by position, Godot's own ui_
 # actions by label.
-func _send_key(key: Key, pressed: bool, echo := false) -> void:
+func _send_key(key: Key, pressed: bool, echo := false, shift := false) -> void:
 	var event := InputEventKey.new()
+	event.shift_pressed = shift
 	event.physical_keycode = key
 	event.keycode = key
 	event.pressed = pressed
