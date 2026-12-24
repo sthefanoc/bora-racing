@@ -19,9 +19,9 @@ Run the relevant rows after each feature. Repeat all implemented rows before a m
 
 ## Session log
 
-Follow the [playtest instructions](playtests/README.md). They explain how to get the staging build, what to try and what to write down, with a report to copy. The first report is the [drive of 2026-12-23](playtests/2026-12-23-driving.md).
+Follow the [playtest instructions](playtests/README.md). They explain how to get the staging build, what to try and what to write down, with a report to copy. The reports so far are the [drive of 2026-12-23](playtests/2026-12-23-driving.md) and the [time trial of 2026-12-24](playtests/2026-12-24-time-trial.md).
 
-For the first outside playtest, watch where the driver first loses control. Ask which corner they would like to try again. Compare lap times and wall hits across three attempts before adjusting handling.
+For the first outside playtest, watch where the driver first loses control. Ask which corner they would like to try again. The owner found curves "a bit hard" but fine with practice, so note whether a new player gets the hang of them. Compare lap times and wall hits across three attempts before adjusting handling.
 
 ## Automated check
 
@@ -87,7 +87,7 @@ A simulated click can miss the game without any error, and a test that expects n
 
 If it fails, the handling, the track or the starting place changed. If that was not intended, fix the change. If it was, have the owner drive it, then replace the lap times at the top of the file with the ones the test prints. Do not widen the tolerance.
 
-The times were measured on Linux. Lap times barely change even at half or four times the tick rate, so a Mac should agree, but nobody has compared yet. If the test fails on one computer and passes in CI with the same code, report the printed times.
+The times were measured on Linux. Lap times barely change even at half or four times the tick rate, and the test also passed on a Mac with Apple Silicon, at `fc3244b`. If the test fails on one computer and passes in CI with the same code, report the printed times.
 
 It does not notice a change in coasting or reversing, which the autopilot never does, or these:
 
