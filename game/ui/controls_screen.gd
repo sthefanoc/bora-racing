@@ -8,6 +8,11 @@ extends Control
 const PLAYERS := StartScreen.PLAYERS
 const ACTION_NAMES: Array[String] = ["Accelerate", "Brake", "Left", "Right"]
 const HINT := "Choose a key to change it"
+## For this long after opening, the screen ignores clicks and presses. The second one of
+## a double click on Controls would otherwise start changing a key.
+const GUARD_SECONDS := 0.5
+
+var _guard_left := GUARD_SECONDS
 
 # The action that waits for its new key, or none.
 var _waiting := &""
@@ -38,6 +43,10 @@ func _ready() -> void:
 
 # Runs before the buttons get the event, so the new key does not also use the menu.
 func _input(event: InputEvent) -> void:
+	if _guard_left > 0.0 and event.is_pressed() \
+			and (event is InputEventMouseButton or event.is_action(&"ui_accept")):
+		get_viewport().set_input_as_handled()
+		return
 	if _waiting == &"":
 		return
 	if event is InputEventMouse:
@@ -46,10 +55,14 @@ func _input(event: InputEvent) -> void:
 			_show_settings(HINT)
 		return
 	get_viewport().set_input_as_handled()
-	if event is InputEventKey and event.is_pressed() and not event.is_echo():
+	if event is InputEventKey and event.is_pressed():
 		_use_key((event as InputEventKey).physical_keycode)
 	elif event is InputEventJoypadButton and event.is_pressed():
 		_show_settings(HINT)
+
+
+func _physics_process(delta: float) -> void:
+	_guard_left = maxf(_guard_left - delta, 0.0)
 
 
 func _unhandled_input(event: InputEvent) -> void:

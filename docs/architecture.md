@@ -368,6 +368,7 @@ The colors differ from each other, the road, the grass and the track edges for p
 `ui/controls_screen.tscn` changes the [keys](#keys) and who gets a single controller. Every change counts and is saved at once, so there is nothing to confirm.
 
 - Pressing a button makes it wait for the new key. Until then no key uses the menu. Escape, any controller button or a click cancels. A refused key is explained, and the button keeps waiting.
+- For half a second after opening, `GUARD_SECONDS`, it ignores clicks, Enter, Space and A. Otherwise the second click of a double click on Controls would start changing a key.
 - Back, Escape and B lead to the start screen.
 - Boost and fire (M6) need a row each here, and an entry in `ControlSettings.ACTIONS`.
 

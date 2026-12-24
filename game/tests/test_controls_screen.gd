@@ -7,6 +7,8 @@ const DEFAULTS: Array[Key] = [
 	KEY_W, KEY_S, KEY_A, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT,
 ]
 const HINT := "Choose a key to change it"
+## The screen ignores clicks and presses for this many ticks after opening.
+const GUARD_TICKS := 32
 
 var _temp_dir: DirAccess
 var _chosen_dir: String
@@ -143,6 +145,7 @@ func test_keys_the_game_needs_are_refused_and_explained() -> void:
 		_tap(key)
 		assert_eq(_message(), "The game needs %s. Press another" % OS.get_keycode_string(key))
 		assert_eq(_shown_keys()[0], "...", "still waits")
+	assert_false(ControlSettings.is_allowed(KEY_UNKNOWN))
 	for key: Key in [KEY_META, KEY_CTRL, KEY_CAPSLOCK]:
 		_tap(key)
 		assert_eq(_message(), "%s cannot be used. Press another" % OS.get_keycode_string(key))
@@ -211,6 +214,48 @@ func test_choosing_who_gets_the_only_controller() -> void:
 		assert_false(Controllers.current.has_controller(3 - player))
 	_relaunch()
 	assert_eq(ControlSettings.single_controller_player, 2, "remembered")
+
+
+func test_reset_is_saved_and_gives_the_controller_back() -> void:
+	Input.joy_connection_changed.emit(0, true)
+	ControlSettings.change_key(&"p1_left", KEY_J)
+	ControlSettings.set_single_controller_player(2)
+	ControlSettings.save()
+	await _open(SCREEN)
+	_click(_button("Reset").get_global_rect().get_center())
+	assert_eq(_message(), "Everything is back to the defaults")
+	assert_eq(_button("Player").text, "Player 1")
+	assert_true(Controllers.current.has_controller(1))
+	assert_false(Controllers.current.has_controller(2))
+	_relaunch()
+	_expect_keys(DEFAULTS)
+	assert_eq(ControlSettings.single_controller_player, 1)
+
+
+# The second press or click lands on the controls screen, where it must not start
+# changing a key.
+func test_double_presses_on_controls_do_nothing_more() -> void:
+	for with: String in ["mouse", "Enter", "Space", "A"]:
+		await _open(StartScreen.PATH)
+		var place := _button("Controls").get_global_rect().get_center()
+		var press: Callable = {
+			"mouse": _click.bind(place),
+			"Enter": _tap.bind(KEY_ENTER),
+			"Space": _tap.bind(KEY_SPACE),
+			"A": _tap_button.bind(JOY_BUTTON_A),
+		}[with]
+		_button("Controls").grab_focus()
+		press.call()
+		await _expect_scene(SCREEN, false)
+		for tick: int in 20:
+			press.call()
+			await _run_ticks(1)
+			assert_eq(_message(), HINT, "%s, tick %d" % [with, tick])
+		assert_eq(_scene_path(), SCREEN)
+		# The same press works now, so it was the guard that stopped the others.
+		await _run_ticks(GUARD_TICKS)
+		press.call()
+		assert_ne(_message(), HINT, with)
 
 
 # The second click of a double click lands on the next scene.
@@ -383,11 +428,13 @@ func _open(path: String) -> void:
 	await _expect_scene(path)
 
 
-func _expect_scene(path: String) -> void:
+func _expect_scene(path: String, wait_for_guard := true) -> void:
 	await _run_ticks(3)
 	assert_eq(_scene_path(), path)
 	# Buttons get their place in the first frame.
 	await get_tree().process_frame
+	if wait_for_guard and path == SCREEN:
+		await _run_ticks(GUARD_TICKS)
 
 
 func _scene_path() -> String:

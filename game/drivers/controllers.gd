@@ -44,11 +44,11 @@ func _init() -> void:
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	ControlSettings.load_saved()
-	_connected.assign(Input.get_connected_joypads().filter(is_gamepad))
-	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 	for player: int in range(1, PLAYER_COUNT + 1):
 		_bind_events(player, NONE)
-	deal()
+	Input.joy_connection_changed.connect(_on_joy_connection_changed)
+	for device: int in Input.get_connected_joypads():
+		_on_joy_connection_changed(device, true)
 
 
 func _input(event: InputEvent) -> void:
