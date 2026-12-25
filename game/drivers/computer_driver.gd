@@ -150,7 +150,7 @@ func _avoid_others(car: Car, ahead: float) -> float:
 	# A car that drives through the others does not have to avoid them.
 	if car.is_in_group(&"cars"):
 		others = _look_around(car, ahead)
-	var me := Sighting.new(car, racing_line, place)
+	var me := Sighting.of(car, racing_line, place)
 	_traffic.update(me, others, car.stats.brake_deceleration, car.get_physics_process_delta_time())
 	_side = _traffic.side
 	if _side != 0.0:
@@ -284,7 +284,7 @@ func _look_around(car: Car, ahead: float) -> Array[Sighting]:
 	for other: Car in car.get_tree().get_nodes_in_group(&"cars"):
 		if other == car or other.global_position.distance_to(car.global_position) > SIGHT:
 			continue
-		var sighting := Sighting.new(other, racing_line, place)
+		var sighting := Sighting.of(other, racing_line, place)
 		sighting.find_edges(racing_line)
 		# As fast as it can get until there, if the bends allow it.
 		var gaining := 2.0 * stats.acceleration * maxf(sighting.gap, 0.0)

@@ -30,21 +30,23 @@ var own_speed := 0.0
 
 
 ## Looks at [param car] from [param from], a place on the line.
-func _init(car: Car, line: Path2D, from: float) -> void:
+static func of(car: Car, line: Path2D, from: float) -> Sighting:
+	var seen := Sighting.new()
 	var length := line.curve.get_baked_length()
-	place = line.curve.get_closest_offset(line.to_local(car.global_position))
-	gap = wrapf(place - from, -length / 2.0, length / 2.0)
+	seen.place = line.curve.get_closest_offset(line.to_local(car.global_position))
+	seen.gap = wrapf(seen.place - from, -length / 2.0, length / 2.0)
 
 	# A frame on the line there: x is the race direction and y is to the right.
-	var frame := line.global_transform * line.curve.sample_baked_with_rotation(place)
-	side = -(frame.affine_inverse() * car.global_position).y
+	var frame := line.global_transform * line.curve.sample_baked_with_rotation(seen.place)
+	seen.side = -(frame.affine_inverse() * car.global_position).y
 	var velocity := frame.basis_xform_inv(car.velocity)
-	speed = velocity.x
-	side_speed = -velocity.y
+	seen.speed = velocity.x
+	seen.side_speed = -velocity.y
 	var nose := frame.basis_xform_inv(car.global_transform.x).abs()
 	var half := car.get_half_size()
-	half_length = half.x * nose.x + half.y * nose.y
-	half_width = half.x * nose.y + half.y * nose.x
+	seen.half_length = half.x * nose.x + half.y * nose.y
+	seen.half_width = half.x * nose.y + half.y * nose.x
+	return seen
 
 
 ## Finds [member left_edge] and [member right_edge] by looking for the walls.
