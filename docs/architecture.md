@@ -4,7 +4,7 @@ Use Godot 4 and GDScript. The built-in 2D editor lets us place walls, start posi
 
 File locations, naming and code style are in the [conventions](conventions.md).
 
-The driving contracts below were built in M1, and the [race states and clock](#states-and-clock) in M2, along with the [gates and laps](#gates-and-laps) and the [results](#finish-and-results). The [HUD](#hud) shows the race and the [results screen](#results-screen) its times. The [best times](#best-times) are the first thing that is saved. Computer drivers, content and the career save are plans for later milestones. If an issue changes a contract, update this file in the same PR.
+The driving contracts below were built in M1, and the [race states and clock](#states-and-clock) in M2, along with the [gates and laps](#gates-and-laps) and the [results](#finish-and-results). The [HUD](#hud) shows the race and the [results screen](#results-screen) its times. The [best times](#best-times) are the first thing that is saved. A [computer driver](#computer-drivers) can follow any track, but no race uses it yet. Content and the career save are plans for later milestones. If an issue changes a contract, update this file in the same PR.
 
 ## Project settings
 
@@ -253,6 +253,7 @@ The automated tests measure these in the game, with Godot 4.8. The movement, ste
 - **Starting grid:** both places on the test oval take the same time for the first lap, within 0.03 seconds.
 - **Laps:** an autopilot drives the starter car for three laps in the race. Braking for the hairpin takes about 7.9 seconds per lap without touching a wall, and flat-out about 8.1. The [lap test](testing.md#lap-test) has the details.
 - **Whole loop:** two time trials from launch with only key presses: countdown, three laps, results, saved best time, Race again. The same for two versus races, with both players on their own keys, Rematch and the way back to the menu. In another race a car tries every cheat, and still gets three laps and the right total.
+- **Computer driver:** three laps without help with five kinds of cars, on the test oval and on `tests/switchback_track.tscn`, a layout only for tests with bends both ways and 10 px between two roads. The starter car takes 8.02 seconds per lap on the oval and touches no wall on either. Lap times at 30 and 120 ticks per second are within 2%. Laps also count from random places and directions, and after spins, resets and pushes. On a straight the steering turns back at most twice.
 - **Standings:** six races of four cars that drive at random, in reverse and the wrong way included, on the test oval and on a road with 10 px between its two straights. The positions match a second calculation from the cars' places alone.
 - **Results:** an autopilot's total and lap times match its crossings, worked out from its positions and the number of ticks, within 0.0005 seconds. Two cars that finish 2 px apart in the same tick get the right winner in either node order.
 
@@ -262,7 +263,22 @@ The owner approved the starting values in a handling drive on 2026-12-23, on mac
 
 ### Computer drivers
 
-For the computer driver, aim at a point ahead along the racing line and slow down for large heading errors. Track progress locally along the curve to avoid jumping to a nearby parallel lane. If stuck for three seconds, reset to the last valid checkpoint facing forward.
+`ComputerDriver` in `drivers/computer_driver.gd` drives a car around any track. It is a `Driver` like `HumanDriver` and gives the same three commands to the same car, so it has no speed or grip of its own. No race uses it yet; that comes with BR-058.
+
+To use it, set its `racing_line` to the track's `RacingLine`, add it to the scene and assign it to `car.driver`. It needs nothing else from the track, and takes the rest from `car.stats` and the car's position, direction and speed. In each tick it does this:
+
+1. **Find its place on the line.** `place` is the way from the beginning of the line, in px. It looks only 60 px each way from the last place. After a move that the car cannot have driven, such as a reset, it searches the whole line.
+2. **Look ahead.** It aims at the point on the line that the car reaches in 0.25 seconds, but at least twice the radius of its tightest turn away.
+3. **Steer.** It works out the arc that starts along the nose and ends at that point, and steers by the share of the car's tightest turn at this speed that the arc needs. On a steady bend that is the bend itself, so the car holds it without correcting back and forth.
+4. **Choose a speed.** Full speed, unless the point ahead is more than 30° off the nose. From there the speed goes down, until at 90° it is the highest at which the car still makes its tightest turn. That is also how it turns around when it faces the wrong way.
+
+- **Another line** on the same road works too: draw a second closed `Path2D` and set `racing_line` to it. No track needs one yet. With such a line the whole-line search after a reset can pick a neighboring road if its line is closer, so put cars down near their own line.
+- **Copied rule** `_get_turn_radius()` repeats the turning rule from [Movement](#movement), because `Car` keeps it to itself. Change both together. A test on a bend with four kinds of cars fails if they differ.
+- **Braking for corners** is not there yet, only the slowdown for a point far off to the side. BR-056 adds a limit for the bend ahead in `_get_target_speed()`, where the lowest limit counts. `_hold_speed()` already brakes for it.
+- **Getting unstuck** follows with BR-057: if stuck for three seconds, reset to the last valid checkpoint facing forward. Until then nothing helps a car that another one pins.
+- **Other cars** are ignored until BR-060.
+
+The autopilots in the tests stay separate. They check the car's handling, so they must not change when the computer driver gets better.
 
 ## Race rules
 
