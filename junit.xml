@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="GutTests" failures="3" tests="28" >
+  <testsuite name="tests/test_computer_driver.gd" tests="14" failures="0" skipped="0" time="8.873935" >
+      <testcase name="test_three_laps_with_several_cars_at_any_tick_rate" assertions="166" status="pass" classname="tests/test_computer_driver.gd" time="3.657888" >
+      </testcase>
+      <testcase name="test_braking_for_bends_is_faster_than_never_slowing_down" assertions="10" status="pass" classname="tests/test_computer_driver.gd" time="0.706679" >
+      </testcase>
+      <testcase name="test_brakes_as_late_as_the_brakes_allow" assertions="9" status="pass" classname="tests/test_computer_driver.gd" time="0.05226" >
+      </testcase>
+      <testcase name="test_a_car_without_brakes_still_gets_commands" assertions="1" status="pass" classname="tests/test_computer_driver.gd" time="0.006608" >
+      </testcase>
+      <testcase name="test_laps_count_from_any_place_and_direction" assertions="30" status="pass" classname="tests/test_computer_driver.gd" time="1.901295" >
+      </testcase>
+      <testcase name="test_carries_on_after_spins_resets_and_rolling_backward" assertions="84" status="pass" classname="tests/test_computer_driver.gd" time="1.024507" >
+      </testcase>
+      <testcase name="test_is_not_misled_by_a_closer_line_on_the_next_road" assertions="92" status="pass" classname="tests/test_computer_driver.gd" time="0.038098" >
+      </testcase>
+      <testcase name="test_holds_a_bend_with_any_stats" assertions="8" status="pass" classname="tests/test_computer_driver.gd" time="0.022798" >
+      </testcase>
+      <testcase name="test_holds_its_speed_all_the_way_around_a_circle" assertions="180" status="pass" classname="tests/test_computer_driver.gd" time="0.014623" >
+      </testcase>
+      <testcase name="test_commands_on_a_straight" assertions="7" status="pass" classname="tests/test_computer_driver.gd" time="0.006434" >
+      </testcase>
+      <testcase name="test_sets_off_beside_the_line" assertions="2" status="pass" classname="tests/test_computer_driver.gd" time="0.005885" >
+      </testcase>
+      <testcase name="test_slows_down_to_turn_around" assertions="4" status="pass" classname="tests/test_computer_driver.gd" time="0.005863" >
+      </testcase>
+      <testcase name="test_replaces_a_player_in_a_race" assertions="4" status="pass" classname="tests/test_computer_driver.gd" time="0.53702" >
+      </testcase>
+      <testcase name="test_two_computer_cars_push_each_other_and_finish" assertions="4" status="pass" classname="tests/test_computer_driver.gd" time="0.893977" >
+      </testcase>
+  </testsuite>
+  <testsuite name="tests/test_computer_recovery.gd" tests="14" failures="3" skipped="0" time="11.063904" >
+      <testcase name="test_reverses_first_and_is_put_back_at_the_last_gate_after_three_seconds" assertions="8" status="pass" classname="tests/test_computer_recovery.gd" time="0.063968" >
+      </testcase>
+      <testcase name="test_is_never_put_behind_the_place_where_it_started" assertions="2" status="fail" classname="tests/test_computer_recovery.gd" time="0.036508" >
+      <failure message="failed"><![CDATA[[VECTOR2(399.99377441406250000000, 624.02960205078125000000)] expected to equal [VECTOR2(400.0, 630.0)] +/- [(4.0, 4.0)]:  at the start, on the line
+            at line 80]]></failure></testcase>
+      <testcase name="test_is_not_moved_forward_after_rolling_back_over_a_gate" assertions="5" status="pass" classname="tests/test_computer_recovery.gd" time="0.075481" >
+      </testcase>
+      <testcase name="test_is_not_put_back_onto_or_in_front_of_another_car" assertions="2" status="pass" classname="tests/test_computer_recovery.gd" time="0.097989" >
+      </testcase>
+      <testcase name="test_waits_while_there_is_no_free_place" assertions="2" status="pass" classname="tests/test_computer_recovery.gd" time="0.128379" >
+      </testcase>
+      <testcase name="test_a_car_that_drives_in_circles_is_stuck" assertions="1" status="fail" classname="tests/test_computer_recovery.gd" time="0.054231" >
+      <failure message="failed"><![CDATA[
+            at line 153]]></failure></testcase>
+      <testcase name="test_without_gates_it_is_put_back_on_the_line_where_it_is" assertions="3" status="fail" classname="tests/test_computer_recovery.gd" time="0.044927" >
+      <failure message="failed"><![CDATA[[VECTOR2(802.24560546875000000000, 620.14428710937500000000)] expected to equal [VECTOR2(802.2456, 630.0)] +/- [(1.0, 1.0)]:  
+            at line 165]]></failure></testcase>
+      <testcase name="test_starts_afresh_after_a_reset_by_the_race" assertions="4" status="pass" classname="tests/test_computer_recovery.gd" time="0.063177" >
+      </testcase>
+      <testcase name="test_does_not_always_reverse_for_the_same_time" assertions="2" status="pass" classname="tests/test_computer_recovery.gd" time="0.05727" >
+      </testcase>
+      <testcase name="test_a_car_that_only_turns_around_is_not_stuck" assertions="2" status="pass" classname="tests/test_computer_recovery.gd" time="1.071687" >
+      </testcase>
+      <testcase name="test_a_car_behind_a_very_slow_one_is_not_stuck" assertions="2" status="pass" classname="tests/test_computer_recovery.gd" time="0.035663" >
+      </testcase>
+      <testcase name="test_gets_away_from_any_place_and_direction" assertions="84" status="pass" classname="tests/test_computer_recovery.gd" time="7.240262" >
+      </testcase>
+      <testcase name="test_cars_that_block_each_other_all_get_away" assertions="16" status="pass" classname="tests/test_computer_recovery.gd" time="1.681867" >
+      </testcase>
+      <testcase name="test_finishes_a_race_against_somebody_who_blocks_it" assertions="7" status="pass" classname="tests/test_computer_recovery.gd" time="0.412495" >
+      </testcase>
+  </testsuite>
+</testsuites>

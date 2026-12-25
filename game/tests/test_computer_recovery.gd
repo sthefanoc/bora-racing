@@ -1,0 +1,487 @@
+extends GutTest
+## Gets computer cars stuck in every way the game allows, and checks that they get going
+## again without gaining anything. test_computer_driver.gd covers normal driving.
+##
+## Most cars here are trapped in a box of walls, from which only being put back helps.
+
+const OVAL := "res://tracks/test_oval.tscn"
+const SWITCHBACK := "res://tests/switchback_track.tscn"
+const LAYOUTS: Array[String] = [OVAL, SWITCHBACK]
+const VERSUS_SCENE := preload("res://race/versus.tscn")
+const CAR_SCENE := preload("res://car/car.tscn")
+const STARTER := preload("res://car/starter_stats.tres")
+## Longer than it can take from getting stuck to being put back, in ticks.
+const LONG_ENOUGH := 360
+
+var _track: Track
+var _line: Path2D
+var _length := 0.0
+var _seed := 0
+
+
+## Always steers to the right, so it drives in circles.
+class Circling extends ComputerDriver:
+	func _get_steer(_car: Car, _angle: float, _distance: float) -> float:
+		return 1.0
+
+
+## Drives straight at another car and never lets go.
+class Pusher extends Driver:
+	var target: Car
+
+	func drive(car: Car) -> void:
+		var angle := car.get_angle_to(target.global_position)
+		car.steer = clampf(3.0 * angle, -1.0, 1.0)
+		car.throttle = 1.0
+
+
+func test_reverses_first_and_is_put_back_at_the_last_gate_after_three_seconds() -> void:
+	await _add_track(OVAL)
+	var car := _add_car(_on_line(_gate_place(0) - 100.0))
+	var laps := _count_laps(car)
+	await _drive_to(car, _gate_place(0) + 80.0)
+	assert_eq(laps.next_gate, 1, "passed the gate")
+	var box := _trap(car)
+
+	var reversed_at: Array[int] = []
+	var put_back_at := 0
+	for tick: int in LONG_ENOUGH:
+		var before := car.global_position
+		await _run_ticks(1)
+		if car.global_position.distance_to(before) > 40.0:
+			put_back_at = tick
+			break
+		if car.brake > 0.0 and car.speed <= 0.0:
+			reversed_at.append(tick)
+	gut.p("reversed in ticks %s to %s, put back in tick %d"
+			% [reversed_at.min(), reversed_at.max(), put_back_at])
+	assert_between(reversed_at.min(), 55, 90, "gives driving on a second")
+	assert_between(reversed_at.size(), 15, 60, "reverses for about half a second")
+	assert_between(put_back_at, 175, 200, "put back after three seconds")
+	var spot := _on_line(_gate_place(0) - 20.0)
+	assert_almost_eq(car.global_position, spot.origin, Vector2.ONE)
+	assert_almost_eq(angle_difference(car.global_rotation, spot.get_rotation()), 0.0, 0.01)
+	assert_eq(laps.next_gate, 1, "being put down is not a crossing")
+
+	box.free()
+	await _run_until_lap(laps, 20.0)
+	assert_eq(laps.laps, 1, "the lap still counts")
+
+
+# Else it would lose a third of a lap if somebody blocks it on the grid.
+func test_is_never_put_behind_the_place_where_it_started() -> void:
+	await _add_track(OVAL)
+	var start := (_track.get_node(^"Starts/Start2") as Marker2D).global_transform
+	var car := _add_car(start)
+	await _run_ticks(1)
+	_trap(car)
+	assert_true(await _wait_for_reset(car))
+	var spot := _on_line(_place_of(start.origin))
+	assert_almost_eq(car.global_position, spot.origin, Vector2(4, 4), "at the start, on the line")
+
+
+# The gate it passed last is ahead of it then, and the way there would be a gift.
+func test_is_not_moved_forward_after_rolling_back_over_a_gate() -> void:
+	await _add_track(OVAL)
+	var car := _add_car(_on_line(_gate_place(0) - 100.0))
+	var laps := _count_laps(car)
+	await _drive_to(car, _gate_place(0) + 5.0)
+	assert_eq(laps.next_gate, 1)
+	# Without its driver, as if somebody pushed it.
+	car.driver = null
+	car.throttle = 0.0
+	car.steer = 0.0
+	while _place_of(car.global_position) > _gate_place(0) - 50.0:
+		car.speed = -100.0
+		await _run_ticks(1)
+	car.driver = car.get_node(^"Pilot")
+	var place := _place_of(car.global_position)
+	var box := _trap(car)
+	assert_true(await _wait_for_reset(car, 5.0))
+	assert_lte(_pilot(car).place, place + 12.0, "no farther than the box is long")
+	assert_eq(laps.next_gate, 1)
+	box.free()
+	await _run_until_lap(laps, 20.0)
+	assert_eq(laps.laps, 1, "the lap still counts")
+
+
+func test_is_not_put_back_onto_or_in_front_of_another_car() -> void:
+	await _add_track(OVAL)
+	var gate := _gate_place(0)
+	for is_moving: bool in [false, true] as Array[bool]:
+		var car := _add_car(_on_line(gate - 100.0))
+		await _drive_to(car, gate + 80.0)
+		_trap(car)
+		var other := _add_car(_on_line(gate - 20.0), STARTER, null)
+		other.add_to_group(&"cars")
+		var before := car.global_position
+		for tick: int in LONG_ENOUGH:
+			if is_moving:
+				# Always about to arrive, at 300 px/s.
+				other.reset_to(_on_line(gate - 110.0))
+				other.velocity = other.global_transform.x * 300.0
+			before = car.global_position
+			await _run_ticks(1)
+			if car.global_position.distance_to(before) > 40.0:
+				break
+		assert_almost_eq(_pilot(car).place, gate - (180.0 if is_moving else 60.0), 2.0,
+				"behind the %s car" % ("moving" if is_moving else "parked"))
+		car.free()
+		other.free()
+
+
+func test_waits_while_there_is_no_free_place() -> void:
+	await _add_track(OVAL)
+	var gate := _gate_place(0)
+	var car := _add_car(_on_line(gate - 100.0))
+	await _drive_to(car, gate + 80.0)
+	_trap(car)
+	var blockers: Array[Car] = []
+	for i: int in 12:
+		blockers.append(_add_car(_on_line(gate - 40.0 * i), STARTER, null))
+		blockers[-1].add_to_group(&"cars")
+	assert_false(await _wait_for_reset(car), "nowhere to go")
+	for blocker: Car in blockers:
+		blocker.free()
+	assert_true(await _wait_for_reset(car), "goes as soon as there is room")
+
+
+# It moves all the time.
+func test_a_car_that_drives_in_circles_is_stuck() -> void:
+	await _add_track(OVAL)
+	var car := _add_car(_on_line(_gate_place(0) - 200.0), STARTER, Circling.new())
+	assert_true(await _wait_for_reset(car))
+
+
+func test_without_gates_it_is_put_back_on_the_line_where_it_is() -> void:
+	await _add_track(OVAL)
+	var car := _add_car(_on_line(600.0) * Transform2D(0.0, Vector2(0, 40)))
+	_pilot(car).gates = null
+	await _run_ticks(30)
+	_trap(car)
+	var place := _pilot(car).place
+	assert_true(await _wait_for_reset(car, 5.0))
+	assert_almost_eq(_pilot(car).place, place, 12.0)
+	assert_almost_eq(car.position, _line.curve.get_closest_point(car.position), Vector2.ONE)
+
+
+# The race can do that while the car reverses, or just before it would be put back.
+func test_starts_afresh_after_a_reset_by_the_race() -> void:
+	await _add_track(OVAL)
+	for ticks: int in [75, 170] as Array[int]:
+		var car := _add_car(_on_line(300.0))
+		await _run_ticks(1)
+		_trap(car)
+		await _run_ticks(ticks)
+		car.reset_to(_on_line(900.0))
+		var braked := 0
+		for tick: int in 40:
+			await _run_ticks(1)
+			braked += int(car.brake > 0.0)
+		assert_eq(braked, 0, "drives off at once")
+		assert_gt(car.speed, 100.0)
+		car.free()
+
+
+# Else two cars that block each other could repeat the same moves forever.
+func test_does_not_always_reverse_for_the_same_time() -> void:
+	await _add_track(OVAL)
+	var ticks: Dictionary[Car, int] = {}
+	for i: int in 6:
+		var car := _add_car(_on_line(300.0 + 100.0 * i))
+		_trap(car)
+		ticks[car] = 0
+	for tick: int in 140:
+		await _run_ticks(1)
+		for car: Car in ticks:
+			ticks[car] += int(car.brake == 1.0)
+	var different := {}
+	for count: int in ticks.values():
+		different[count] = true
+	assert_gt(ticks.values().min(), 0, "all reversed")
+	assert_gt(different.size(), 2, "times in ticks: %s" % [ticks.values()])
+
+
+# Turning around takes a while, and leads backward at first.
+func test_a_car_that_only_turns_around_is_not_stuck() -> void:
+	var random := RandomNumberGenerator.new()
+	var slow := _make_stats(250.0, 160.0, 3.5, 100.0, 500.0)
+	for path: String in LAYOUTS:
+		await _add_track(path)
+		random.seed = 57
+		var cars: Array[Car] = []
+		for i: int in 30:
+			cars.append(_add_car(_get_random_spot(random), STARTER if i % 2 == 0 else slow))
+		var reversing := 0
+		for tick: int in 420:
+			await _run_ticks(1)
+			for car: Car in cars:
+				reversing += int(car.brake > 0.0 and car.speed <= 0.0)
+		assert_eq(reversing, 0, path.get_file())
+		_track.free()
+
+
+func test_a_car_behind_a_very_slow_one_is_not_stuck() -> void:
+	await _add_track(OVAL)
+	var slow := _add_car(_on_line(300.0), _make_stats(40.0, 240.0, 3.5, 100.0, 700.0))
+	var car := _add_car(_on_line(260.0))
+	slow.add_to_group(&"cars")
+	car.add_to_group(&"cars")
+	var reversing := 0
+	for tick: int in 300:
+		await _run_ticks(1)
+		reversing += int(car.brake > 0.0 and car.speed <= 0.0)
+	assert_eq(reversing, 0)
+	assert_lt(_pilot(car).place, 1200.0, "was held up")
+
+
+# The second one hardly turns: its tightest circle is wider than the hairpins and than
+# most corners it starts in.
+func test_gets_away_from_any_place_and_direction() -> void:
+	var random := RandomNumberGenerator.new()
+	var wide := _make_stats(300.0, 160.0, 1.2, 140.0, 450.0)
+	for path: String in LAYOUTS:
+		await _add_track(path)
+		random.seed = 109
+		var counts: Dictionary[Car, LapProgress] = {}
+		for i: int in 40:
+			var car := _add_car(_get_random_spot(random), wide)
+			counts[car] = _count_laps(car)
+		await _check_first_laps(counts, 50.0)
+		_track.free()
+
+
+# In each group, two computer cars face each other and a parked one stands in the way.
+func test_cars_that_block_each_other_all_get_away() -> void:
+	var random := RandomNumberGenerator.new()
+	var wide := _make_stats(300.0, 160.0, 1.2, 140.0, 450.0)
+	for path: String in LAYOUTS:
+		await _add_track(path)
+		random.seed = 57
+		var counts: Dictionary[Car, LapProgress] = {}
+		for i: int in 6:
+			var stats: CarStats = STARTER if i < 2 else wide
+			var spot := _on_line(_length * floori(i / 2.0) / 3.0 + 45.0 * (i % 2))
+			var car := _add_car(Transform2D(
+					spot.get_rotation() + PI * (i % 2) + random.randf_range(-1.0, 1.0),
+					spot * Vector2(0, random.randf_range(-30.0, 30.0))), stats)
+			car.add_to_group(&"cars")
+			counts[car] = _count_laps(car)
+		for i: int in 3:
+			_add_car(_on_line(_length * i / 3.0 + 120.0), STARTER, null).add_to_group(&"cars")
+		await _check_first_laps(counts, 60.0)
+		_track.free()
+
+
+# In a real race. It waits through a long countdown and a pause, and then somebody pushes
+# against its nose all the time.
+func test_finishes_a_race_against_somebody_who_blocks_it() -> void:
+	var race: Race = VERSUS_SCENE.instantiate()
+	race.countdown_seconds = 4.0
+	var car: Car = race.get_node(^"Cars/Car")
+	var rival: Car = race.get_node(^"Cars/Car2")
+	var pusher := Pusher.new()
+	pusher.target = car
+	rival.add_child(pusher)
+	rival.driver = pusher
+	add_child_autofree(race)
+	_use_track(race.get_node(^"Track"))
+	car.driver = _make_pilot(car, ComputerDriver.new())
+	var standings: Standings = race.get_node(^"Standings")
+	await _run_ticks(200)
+	get_tree().paused = true
+	await _run_ticks(200)
+	get_tree().paused = false
+	while race.state == Race.State.COUNTDOWN:
+		await _run_ticks(1)
+	rival.reset_to(car.global_transform * Transform2D(PI, Vector2(32, 0)))
+
+	var resets := 0
+	var braked_early := 0
+	for tick: int in 60 * 90:
+		var before := car.global_position
+		var left := standings._get_distance_left(car)
+		var laps := race.get_laps(car)
+		var position := standings.get_position(car)
+		await _run_ticks(1)
+		if tick < 50:
+			braked_early += int(car.brake > 0.0)
+		if race.get_laps(car) == Race.LAP_COUNT:
+			break
+		if car.global_position.distance_to(before) > 25.0:
+			resets += 1
+			assert_eq(race.get_laps(car), laps, "no lap")
+			assert_gt(standings._get_distance_left(car), left - 5.0, "no way")
+			assert_gte(standings.get_position(car), position, "no position")
+	gut.p("put back %d times" % resets)
+	assert_eq(braked_early, 0, "neither the countdown nor the pause counted")
+	assert_gt(resets, 0)
+	assert_eq(race.get_laps(car), Race.LAP_COUNT)
+
+	# After the finish it stays where it stops.
+	rival.driver = null
+	rival.controls_enabled = false
+	rival.reset_to(_on_line(1200.0))
+	await _run_ticks(120)
+	var stopped := car.global_position
+	await _run_ticks(240)
+	assert_eq(car.global_position, stopped)
+
+
+func _add_track(path: String) -> void:
+	# So that nothing is added in the middle of a tick.
+	await get_tree().physics_frame
+	_use_track((load(path) as PackedScene).instantiate())
+	add_child_autofree(_track)
+
+
+func _use_track(track: Track) -> void:
+	_track = track
+	_line = track.get_node(^"RacingLine")
+	_length = _line.curve.get_baked_length()
+
+
+func _on_line(offset: float) -> Transform2D:
+	return _line.curve.sample_baked_with_rotation(fposmod(offset, _length))
+
+
+func _place_of(point: Vector2) -> float:
+	return _line.curve.get_closest_offset(point)
+
+
+func _gate_place(gate: int) -> float:
+	return _place_of((_track.get_node(^"Gates").get_child(gate) as Gate).position)
+
+
+## Returns any place on the road and any direction, but not inside a wall.
+func _get_random_spot(random: RandomNumberGenerator) -> Transform2D:
+	var aside := _track.road_width / 2.0 - 16.0
+	var on_line := _on_line(random.randf() * _length)
+	return Transform2D(random.randf_range(-PI, PI),
+			on_line * Vector2(0, random.randf_range(-aside, aside)))
+
+
+func _make_stats(max_speed: float, acceleration: float, steer_rate: float,
+		steer_full_speed: float, lateral_grip: float) -> CarStats:
+	var stats: CarStats = STARTER.duplicate()
+	stats.max_speed = max_speed
+	stats.acceleration = acceleration
+	stats.steer_rate = steer_rate
+	stats.steer_full_speed = steer_full_speed
+	stats.lateral_grip = lateral_grip
+	return stats
+
+
+## Adds a car, parked if [param pilot] is null. It drives through others until it is put in
+## the group [code]cars[/code].
+func _add_car(spot: Transform2D, stats := STARTER, pilot := ComputerDriver.new()) -> Car:
+	var car: Car = CAR_SCENE.instantiate()
+	car.remove_from_group(&"cars")
+	car.stats = stats
+	car.transform = spot
+	if pilot != null:
+		car.driver = _make_pilot(car, pilot)
+	_track.add_child(car)
+	return car
+
+
+func _make_pilot(car: Car, pilot: ComputerDriver) -> ComputerDriver:
+	pilot.name = "Pilot"
+	pilot.racing_line = _line
+	pilot.gates = _track.get_node(^"Gates")
+	# The same in every run of the tests, but different for each car.
+	_seed += 1
+	pilot._random.seed = _seed
+	car.add_child(pilot)
+	return pilot
+
+
+func _pilot(car: Car) -> ComputerDriver:
+	return car.driver
+
+
+## Builds walls around the car, with 2 to 6 px of room on each side.
+func _trap(car: Car) -> StaticBody2D:
+	var box := StaticBody2D.new()
+	box.transform = car.transform
+	for side: Vector2 in [Vector2(30, 0), Vector2(-30, 0), Vector2(0, 24), Vector2(0, -24)]:
+		var shape := RectangleShape2D.new()
+		shape.size = Vector2(20, 80) if side.y == 0.0 else Vector2(80, 20)
+		var wall := CollisionShape2D.new()
+		wall.shape = shape
+		wall.position = side
+		box.add_child(wall)
+	_track.add_child(box)
+	return box
+
+
+func _count_laps(car: Car) -> LapProgress:
+	var gates := _track.get_node(^"Gates").get_children()
+	var laps := LapProgress.new(gates.size())
+	for i: int in gates.size():
+		var gate: Gate = gates[i]
+		gate.watch(car)
+		gate.crossed.connect(func(crossing: Car, _seconds_ago: float) -> void:
+			if crossing == car:
+				laps.cross_gate(i))
+	return laps
+
+
+## Lets the cars drive until each has a lap, and checks every time one is put back.
+func _check_first_laps(counts: Dictionary[Car, LapProgress], seconds: float) -> void:
+	var resets := 0
+	var most_gained := 0.0
+	var landed_on_another := 0
+	for tick: int in roundi(seconds * 60.0):
+		var positions: Dictionary[Car, Vector2] = {}
+		for car: Car in counts:
+			positions[car] = car.global_position
+		await _run_ticks(1)
+		for car: Car in counts:
+			if car.global_position.distance_to(positions[car]) < 25.0:
+				continue
+			resets += 1
+			var gain := _place_of(car.global_position) - _place_of(positions[car])
+			most_gained = maxf(most_gained, wrapf(gain, -_length / 2.0, _length / 2.0))
+			if not car.is_in_group(&"cars"):
+				continue
+			for other: Car in get_tree().get_nodes_in_group(&"cars"):
+				if other != car and other.global_position.distance_to(car.global_position) < 28.0:
+					landed_on_another += 1
+		if counts.values().all(func(laps: LapProgress) -> bool: return laps.laps > 0):
+			break
+	gut.p("%s: put back %d times" % [_track.scene_file_path.get_file(), resets])
+	assert_lt(most_gained, 5.0, "px gained by being put back")
+	assert_eq(landed_on_another, 0, "never onto another car")
+	for car: Car in counts:
+		assert_gt(counts[car].laps, 0, "drives a lap, now at %s" % car.global_position)
+
+
+func _drive_to(car: Car, place: float) -> void:
+	for tick: int in LONG_ENOUGH:
+		if _place_of(car.global_position) >= place:
+			return
+		await _run_ticks(1)
+
+
+func _run_until_lap(laps: LapProgress, seconds: float) -> void:
+	for tick: int in roundi(seconds * 60.0):
+		if laps.laps > 0:
+			return
+		await _run_ticks(1)
+
+
+## Returns false if the car is not put back in time. It is when it moves by
+## [param distance] px more than its speed explains.
+func _wait_for_reset(car: Car, distance := 20.0) -> bool:
+	for tick: int in LONG_ENOUGH:
+		var before := car.global_position
+		await _run_ticks(1)
+		if car.global_position.distance_to(before) > absf(car.speed) / 60.0 + distance:
+			return true
+	return false
+
+
+func _run_ticks(count: int) -> void:
+	for i: int in count:
+		await get_tree().physics_frame
