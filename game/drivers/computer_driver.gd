@@ -5,8 +5,8 @@ class_name ComputerDriver extends Driver
 ## stats and how the car is moving. In each tick it finds its place on the line,
 ## steers along the arc that leads to a point farther ahead and chooses a speed.
 
-## It looks ahead at least this many times the radius of the car's tightest turn. A
-## closer point could stay inside that circle, and the car would drive around it forever.
+## It looks ahead at least this many times the radius of the car's tightest turn. With a
+## closer point, a slow car beside the line would drive across it instead of joining it.
 const LOOK_AHEAD_RADII := 2.0
 ## At speed it looks this many seconds ahead.
 const LOOK_AHEAD_TIME := 0.25

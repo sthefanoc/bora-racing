@@ -258,6 +258,15 @@ func test_commands_on_a_straight() -> void:
 	assert_gt(car.steer, 0.05, "the other way while rolling backward")
 
 
+# Like on the second place of the grid. It has to join the line, not drive across.
+func test_sets_off_beside_the_line() -> void:
+	await _add_track(OVAL)
+	var car := _add_run(STARTER, Transform2D(0.0, Vector2(600, 665))).car
+	_ask(car)
+	assert_between(car.steer, -0.8, -0.1, "gently toward the line")
+	assert_gt(car.throttle, 0.9, "gets going")
+
+
 func test_slows_down_to_turn_around() -> void:
 	await _add_track(OVAL)
 	var car := _add_run(STARTER, Transform2D(PI, Vector2(600, 630))).car
