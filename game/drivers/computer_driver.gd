@@ -58,6 +58,12 @@ const SPOT_STEP := 40.0
 ## A place is free if no car gets there within this many seconds.
 const CLEAR_TIME := 0.5
 
+## It looks at the cars up to this far away, in px.
+const SIGHT := 600.0
+## It steers by up to this many px more to the side while it is not yet where it should be.
+## Aiming at a point ahead alone would let it cut corners into the car beside it.
+const MOST_CORRECTION := 20.0
+
 @export_group("Skill")
 ## Speed in bends, as a share of the highest one at which the car can still follow them.
 ## Above 1 changes little on a wide road, but on a narrow one the car hits the wall.
@@ -96,6 +102,9 @@ var _roll_left := 0.0
 # How far beside the line it drives, in px, and up to which _way.
 var _aside := 0.0
 var _aside_until := -INF
+# Where it drives now, in px to the left of the line.
+var _side := 0.0
+var _traffic := Traffic.new()
 var _random := RandomNumberGenerator.new()
 
 
@@ -104,9 +113,15 @@ func drive(car: Car) -> void:
 	_get_unstuck(car)
 	var ahead := maxf(LOOK_AHEAD_RADII * _get_turn_radius(car.stats, 0.0),
 			LOOK_AHEAD_TIME * absf(car.speed))
-	var target := _sample(place + ahead)
+	var fastest := INF
 	if _way < _aside_until:
-		target += _aside * _sample_direction(place + ahead).orthogonal()
+		# Getting unstuck may take a push, so it does not make way for others.
+		_side = _aside
+	else:
+		fastest = _avoid_others(car, ahead)
+	var target := _sample(place + ahead)
+	if _side != 0.0:
+		target += _side * _sample_direction(place + ahead).orthogonal()
 	var aim := racing_line.to_global(target) - car.global_position
 	var angle := angle_difference(car.global_rotation, aim.angle())
 	car.steer = _get_steer(car, angle, aim.length())
@@ -114,8 +129,23 @@ func drive(car: Car) -> void:
 		car.throttle = 0.0
 		car.brake = 1.0
 	else:
-		_hold_speed(car, minf(
-				_get_speed_for_angle(car.stats, angle), _get_speed_for_bends(car, ahead)))
+		fastest = minf(fastest, _get_speed_for_angle(car.stats, angle))
+		_hold_speed(car, minf(fastest, _get_speed_for_bends(car, place, ahead)))
+
+
+## Sets [member _side] so that the car gets around the others. Returns the highest speed, in
+## px/s, that does not run into one ahead.
+func _avoid_others(car: Car, ahead: float) -> float:
+	var others: Array[Sighting] = []
+	# A car that drives through the others does not have to avoid them.
+	if car.is_in_group(&"cars"):
+		others = _look_around(car, ahead)
+	var me := Sighting.new(car, racing_line, place)
+	_traffic.update(me, others, car.stats.brake_deceleration, car.get_physics_process_delta_time())
+	_side = _traffic.side
+	if _side != 0.0:
+		_side += clampf(_side - me.side, -MOST_CORRECTION, MOST_CORRECTION)
+	return _traffic.speed_limit
 
 
 ## Follows the car along the line. Only the line around the last place counts: if it
@@ -159,6 +189,7 @@ func _begin_at(offset: float) -> void:
 	_reverse_left = 0.0
 	_roll_left = 0.0
 	_aside_until = -INF
+	_traffic.clear()
 	_overall.begin()
 	_attempt.begin()
 
@@ -236,6 +267,25 @@ func _is_free(spot: Vector2, car: Car) -> bool:
 	return true
 
 
+## Returns all other cars nearby. [param ahead] is how far it looks ahead, in px.
+func _look_around(car: Car, ahead: float) -> Array[Sighting]:
+	var stats := car.stats
+	var seen: Array[Sighting] = []
+	for other: Car in car.get_tree().get_nodes_in_group(&"cars"):
+		if other == car or other.global_position.distance_to(car.global_position) > SIGHT:
+			continue
+		var sighting := Sighting.new(other, racing_line, place)
+		sighting.find_edges(racing_line)
+		# As fast as it can get until there, if the bends allow it.
+		var gaining := 2.0 * stats.acceleration * maxf(sighting.gap, 0.0)
+		sighting.own_speed = minf(sqrt(car.speed * car.speed + gaining), stats.max_speed)
+		if sighting.gap > 0.0 and sighting.speed < sighting.own_speed:
+			sighting.own_speed = minf(
+					sighting.own_speed, _get_speed_for_bends(car, sighting.place, ahead))
+		seen.append(sighting)
+	return seen
+
+
 ## Returns the point of the line at [param offset], which may lie before its beginning
 ## or beyond its end.
 func _sample(offset: float) -> Vector2:
@@ -265,12 +315,12 @@ func _get_speed_for_angle(stats: CarStats, angle: float) -> float:
 	return lerpf(stats.max_speed, minf(stats.get_tightest_turn_speed(), stats.max_speed), slowdown)
 
 
-## Returns the highest speed, in px/s, that the car may have after [constant BRAKE_TIME] and
-## still slow down in time for every bend ahead.
+## Returns the highest speed, in px/s, that the car may have [constant BRAKE_TIME] after it
+## was at the place [param from] and still slow down in time for every bend ahead.
 ##
 ## Steering toward a point [param look_ahead] px away cuts corners, so the car drives a
 ## gentler bend than the line. The bend is therefore averaged over the same distance.
-func _get_speed_for_bends(car: Car, look_ahead: float) -> float:
+func _get_speed_for_bends(car: Car, from: float, look_ahead: float) -> float:
 	var stats := car.stats
 	var speed := maxf(car.speed, 0.0)
 	# At least 1, for a car without brakes or a driver who does not use them.
@@ -285,10 +335,10 @@ func _get_speed_for_bends(car: Car, look_ahead: float) -> float:
 	var fastest := stats.max_speed
 	var turns: Array[float] = []
 	var turned := 0.0
-	var end := place - look_ahead / 2.0
+	var end := from - look_ahead / 2.0
 	var direction := _sample_direction(end)
 	# Each turn adds the next step of the line, and drops the first one again.
-	while end <= place + reach + look_ahead / 2.0:
+	while end <= from + reach + look_ahead / 2.0:
 		end += step
 		var next := _sample_direction(end)
 		turns.append(direction.angle_to(next))
@@ -296,12 +346,18 @@ func _get_speed_for_bends(car: Car, look_ahead: float) -> float:
 		direction = next
 		if turns.size() < BEND_STEPS:
 			continue
-		var room := maxf(end - look_ahead / 2.0 - place - rolling, 0.0)
+		var room := maxf(end - look_ahead / 2.0 - from - rolling, 0.0)
 		var limit := (maxf(cornering, LEAST_CORNERING)
-				* stats.get_bend_speed(absf(turned) / look_ahead))
+				* stats.get_bend_speed(_get_bend_beside(turned / look_ahead)))
 		fastest = minf(fastest, sqrt(limit * limit + 2.0 * slowing * room))
 		turned -= turns[turns.size() - BEND_STEPS]
 	return fastest
+
+
+## Returns how tight a bend of the line is for a car that drives [member _side] px beside it:
+## tighter on the inside, wider on the outside. [param bend] is positive to the right.
+func _get_bend_beside(bend: float) -> float:
+	return absf(bend) / maxf(1.0 + bend * _side, 0.3)
 
 
 ## Sets the pedals to reach [param target] px/s and stay there.
