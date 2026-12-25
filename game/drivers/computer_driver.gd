@@ -167,7 +167,6 @@ func _get_unstuck(car: Car) -> void:
 		return
 	if _roll_left > 0.0:
 		_roll_left -= delta
-		_attempt.begin()
 		return
 	_attempt.update(_way, off_course, delta)
 	if _attempt.idle_for < PATIENCE:

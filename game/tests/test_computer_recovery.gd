@@ -169,6 +169,17 @@ func test_a_car_that_drives_in_circles_is_stuck() -> void:
 	assert_gte(tries, 4, "reverses after a second each time")
 
 
+# Scraping along a wall can still move a car by a few px per second.
+func test_creeping_is_not_getting_anywhere() -> void:
+	for speed: float in [10.0, 30.0] as Array[float]:
+		var headway := ComputerDriver.Headway.new()
+		var longest := 0.0
+		for tick: int in 300:
+			headway.update(speed * tick / 60.0, 0.0, 1.0 / 60.0)
+			longest = maxf(longest, headway.idle_for)
+		assert_eq(longest > ComputerDriver.PATIENCE, speed == 10.0, "%d px/s" % speed)
+
+
 # It needs more than three seconds to come back to where it got stuck.
 func test_a_slow_car_gets_the_time_to_drive_on_after_reversing() -> void:
 	await _add_track(OVAL)
