@@ -18,9 +18,10 @@ driver = NodePath("ComputerDriver")
 [node name="PlayerMarker" parent="Cars/Car2" index="3" unique_id=625096337]
 player = ExtResource("4_computer")
 
-[node name="ComputerDriver" type="Node" parent="Cars/Car2" index="4" unique_id=1705582341 node_paths=PackedStringArray("racing_line")]
+[node name="ComputerDriver" type="Node" parent="Cars/Car2" index="4" unique_id=1705582341 node_paths=PackedStringArray("racing_line", "gates")]
 script = ExtResource("5_driver")
 racing_line = NodePath("../../../Track/RacingLine")
+gates = NodePath("../../../Track/Gates")
 
 [node name="ComputerSkill" type="Node" parent="." index="2" unique_id=1360482915 node_paths=PackedStringArray("cars")]
 script = ExtResource("6_skill")

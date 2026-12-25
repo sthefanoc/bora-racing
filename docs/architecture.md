@@ -256,7 +256,8 @@ The automated tests measure these in the game, with Godot 4.8. The movement, ste
 - **Starting grid:** both places on the test oval take the same time for the first lap, within 0.03 seconds.
 - **Laps:** an autopilot drives the starter car for three laps in the race. Braking for the hairpin takes about 7.9 seconds per lap without touching a wall, and flat-out about 8.1. The [lap test](testing.md#lap-test) has the details.
 - **Whole loop:** two time trials from launch with only key presses: countdown, three laps, results, saved best time, Race again. The same for two versus races, with both players on their own keys, Rematch and the way back to the menu, and for winning and losing against the computer. In another race a car tries every cheat, and still gets three laps and the right total.
-- **Computer driver:** three laps without help and without touching a wall with five kinds of cars, on the test oval and on `tests/switchback_track.tscn`, a layout only for tests with bends both ways and 10 px between two roads. The starter car takes 7.83 seconds per lap on the oval, 0.19 less than if it never slowed down. Lap times at 30 and 120 ticks per second are within 2%. Laps also count from random places and directions, and after spins, resets and pushes. On a straight the steering turns back at most twice, and there are at least 0.4 seconds between letting go of the brake and pressing it again.
+- **Computer driver:** three laps without help and without touching a wall with five kinds of cars, on the test oval and on `tests/switchback_track.tscn`, a layout only for tests with bends both ways and 10 px between two roads. The starter car takes 7.83 seconds per lap on the oval, 0.19 less than if it never slowed down. Lap times at 30 and 120 ticks per second are within 2%. Laps also count from random places and directions, and after spins, resets and pushes. On a straight the steering turns back at most twice, and in these laps there are at least 0.4 seconds between letting go of the brake and pressing it again. Within one braking the pressure can go up and down a little.
+- **Recovery of computer cars:** cars trapped by walls, driving in circles, facing each other, with parked cars in the way and with somebody pushing against their nose for a whole race. Also a car whose tightest turn is wider than any hairpin here, from random places and directions. All get away and finish. Being put back never moves a car forward or onto another one, and never costs or gives a gate, a lap or a position.
 - **Standings:** six races of four cars that drive at random, in reverse and the wrong way included, on the test oval and on a road with 10 px between its two straights. The positions match a second calculation from the cars' places alone.
 - **Results:** an autopilot's total and lap times match its crossings, worked out from its positions and the number of ticks, within 0.0005 seconds. Two cars that finish 2 px apart in the same tick get the right winner in either node order.
 
@@ -268,7 +269,7 @@ The owner approved the starting values in a handling drive on 2026-12-23, on mac
 
 `ComputerDriver` in `drivers/computer_driver.gd` drives a car around any track. It is a `Driver` like `HumanDriver` and gives the same three commands to the same car, so it has no speed or grip of its own. The [race against the computer](#race-against-the-computer) uses it.
 
-To use it, set its `racing_line` to the track's `RacingLine`, add it to the scene and assign it to `car.driver`. It needs nothing else from the track, and takes the rest from `car.stats` and the car's position, direction and speed. In each tick it does this:
+To use it, set its `racing_line` to the track's `RacingLine` and its `gates` to the track's `Gates`, add it to the scene and assign it to `car.driver`. It takes the rest from `car.stats` and the car's position, direction and speed. In each tick it does this:
 
 1. **Find its place on the line.** `place` is the way from the beginning of the line, in px. It looks only 60 px each way from the last place. After a move that the car cannot have driven, such as a reset, it searches the whole line.
 2. **Look ahead.** It aims at the point on the line that the car reaches in 0.38 seconds, but at least twice the radius of its tightest turn away.
@@ -278,9 +279,24 @@ To use it, set its `racing_line` to the track's `RacingLine`, add it to the scen
 
 - **Another line** on the same road works too: draw a second closed `Path2D` and set `racing_line` to it. No track needs one yet. With such a line the whole-line search after a reset can pick a neighboring road if its line is closer, so put cars down near their own line.
 - **Skill** `cornering` and `braking`, in the inspector group of that name, make a driver slower or more reckless without touching the car. `cornering` is the share of the possible speed in bends: 0.8 costs the starter car 0.5 seconds per lap on the oval, and above 1 it runs wide. `braking` is the share of the brakes it plans to use: with less it slows down earlier. The [difficulty levels](#difficulty) set both.
-- **Bends that are too tight** for a car, tighter than its tightest turn, still end at the wall. The starter car can turn with a radius of 29 px, and the tightest hairpin of the test layouts has 65.
-- **Getting unstuck** follows with BR-057: if stuck for three seconds, reset to the last valid checkpoint facing forward. Until then nothing helps a car that another one pins.
+- **Bends that are too tight** for a car, tighter than its tightest turn, still end at the wall. It then gets around with the help described below, unless the bend is far too tight: a car whose tightest turn has a radius of 140 px or more never gets through a corner of about 20 px and is put back there again and again. The starter car can turn with a radius of 29 px, and the tightest hairpin of the test layouts has 65.
 - **Other cars** are ignored until BR-060.
+- **Chance** plays a part only in getting unstuck. With the same `random_seed`, in the same race against the same drivers, it makes the same moves. 0, the default, makes every race different. Give each driver in a race another number.
+
+#### Getting unstuck
+
+A computer car is stuck when it gets nowhere: neither 20 px farther along the line than before, nor 15° closer to race direction. Speed does not count, because a car can also push against a wall or drive in circles. A car that is only slow, or that turns around, does get somewhere. The driver is not asked during the countdown, a pause or after the finish, so that time does not count either. A car with very little acceleration, 30 px/s² or less, takes too long for the first 20 px and keeps reversing. The starter car has 240.
+
+1. **After one second** it reverses for 0.4 to 0.9 seconds. Then it drives on 35 px beside the line for a while, on the left or on the right, to get past whatever was in the way. Time and side are random, so that two cars that block each other do not repeat the same moves forever.
+2. **After three seconds** it is put back at the gate it passed last, on the line and facing forward, if it still has not come past the place where it got stuck. If it is still on its way there after reversing, it gets the time to try.
+
+Three rules make sure that being put back never helps:
+
+- **Never forward.** A car that was pushed back over a gate goes to the gate before that one.
+- **20 px before the gate.** A car that stood right on the line may not have been counted yet. If it was, passing again changes nothing.
+- **Not behind a gate it has not passed** since it was last put down. A car that is blocked on the grid stays there and does not lose a third of a lap.
+
+So the driver follows only its own way along the line and does not have to ask the race. If another car is at that place, or gets there within half a second, it goes up to nine times 40 px farther back. If all of that is taken, it goes on trying to drive away.
 
 The autopilots in the tests stay separate. They check the car's handling, so they must not change when the computer driver gets better.
 
@@ -380,7 +396,7 @@ When the car finishes, Race passes the total to `BestTimes.record()` and puts th
 - **There is no time limit.** If the computer finishes first, it has won and rolls to a stop, and the player can finish in their own time. The 30 seconds of versus keep a person from waiting for another one. A computer does not mind waiting, and a newcomer should see their own time. Who does not want to finish can restart or leave from the pause panel.
 - The parked computer car stays on the road a little beyond the finish line. There is room on both sides.
 - Like versus it never saves a best time, and the first button in the results is Rematch.
-- If the track is replaced in code, set `racing_line` of the computer driver again.
+- If the track is replaced in code, set `racing_line` and `gates` of the computer driver again.
 
 #### Difficulty
 
