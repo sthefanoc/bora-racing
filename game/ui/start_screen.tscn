@@ -47,23 +47,39 @@ theme_override_font_sizes/font_size = 40
 text = "Bora Racing"
 horizontal_alignment = 1
 
-[node name="TimeTrial" type="Button" parent="Center/Panel/Rows" unique_id=1918561386]
+[node name="Race" type="Button" parent="Center/Panel/Rows" unique_id=1377204958]
 layout_mode = 2
 focus_neighbor_left = NodePath(".")
 focus_neighbor_top = NodePath("../More/Quit")
 focus_neighbor_right = NodePath(".")
+focus_neighbor_bottom = NodePath("../Modes/TimeTrial")
+focus_next = NodePath("../Modes/TimeTrial")
+focus_previous = NodePath("../More/Quit")
+text = "Race"
+
+[node name="Modes" type="HBoxContainer" parent="Center/Panel/Rows" unique_id=1840266153]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="TimeTrial" type="Button" parent="Center/Panel/Rows/Modes" unique_id=1918561386]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_neighbor_left = NodePath(".")
+focus_neighbor_top = NodePath("../../Race")
+focus_neighbor_right = NodePath("../Versus")
 focus_neighbor_bottom = NodePath("../Versus")
 focus_next = NodePath("../Versus")
-focus_previous = NodePath("../More/Quit")
+focus_previous = NodePath("../../Race")
 text = "Time trial"
 
-[node name="Versus" type="Button" parent="Center/Panel/Rows" unique_id=1648124891]
+[node name="Versus" type="Button" parent="Center/Panel/Rows/Modes" unique_id=1648124891]
 layout_mode = 2
-focus_neighbor_left = NodePath(".")
+size_flags_horizontal = 3
+focus_neighbor_left = NodePath("../TimeTrial")
 focus_neighbor_top = NodePath("../TimeTrial")
 focus_neighbor_right = NodePath(".")
-focus_neighbor_bottom = NodePath("../More/Controls")
-focus_next = NodePath("../More/Controls")
+focus_neighbor_bottom = NodePath("../../More/Controls")
+focus_next = NodePath("../../More/Controls")
 focus_previous = NodePath("../TimeTrial")
 text = "Versus"
 
@@ -75,11 +91,11 @@ theme_override_constants/separation = 14
 layout_mode = 2
 size_flags_horizontal = 3
 focus_neighbor_left = NodePath(".")
-focus_neighbor_top = NodePath("../../Versus")
+focus_neighbor_top = NodePath("../../Modes/Versus")
 focus_neighbor_right = NodePath("../Quit")
 focus_neighbor_bottom = NodePath("../Quit")
 focus_next = NodePath("../Quit")
-focus_previous = NodePath("../../Versus")
+focus_previous = NodePath("../../Modes/Versus")
 text = "Controls"
 
 [node name="Quit" type="Button" parent="Center/Panel/Rows/More" unique_id=1017181901]
@@ -88,8 +104,8 @@ size_flags_horizontal = 3
 focus_neighbor_left = NodePath("../Controls")
 focus_neighbor_top = NodePath("../Controls")
 focus_neighbor_right = NodePath(".")
-focus_neighbor_bottom = NodePath("../../TimeTrial")
-focus_next = NodePath("../../TimeTrial")
+focus_neighbor_bottom = NodePath("../../Race")
+focus_next = NodePath("../../Race")
 focus_previous = NodePath("../Controls")
 text = "Quit"
 

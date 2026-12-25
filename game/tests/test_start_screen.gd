@@ -1,10 +1,13 @@
 extends GutTest
-## Checks every way between the start screen and the two modes with only the
+## Checks every way between the start screen and the modes with only the
 ## keyboard, and that nothing is left over after going back and forth.
 
+const RACE := StartScreen.RACE_PATH
 const TIME_TRIAL := StartScreen.TIME_TRIAL_PATH
 const VERSUS := StartScreen.VERSUS_PATH
-const MODES: Array[String] = [TIME_TRIAL, VERSUS]
+const MODES: Array[String] = [RACE, TIME_TRIAL, VERSUS]
+## The modes in the order of the focus, so each takes one more press of Down.
+const MODE_BUTTONS: Array[String] = ["Race", "TimeTrial", "Versus"]
 const ACCEPT_KEYS: Array[Key] = [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
 const TICK := 1.0 / 60.0
 ## The results screen ignores new presses for this many ticks after opening.
@@ -47,29 +50,35 @@ func after_each() -> void:
 		scene.free()
 
 
-func test_one_key_press_starts_the_time_trial() -> void:
+func test_one_key_press_starts_a_race_against_the_computer() -> void:
 	for key: Key in ACCEPT_KEYS:
 		_press(key)
 		await _run_ticks(3)
 		assert_is(get_tree().current_scene, StartScreen, "waits until the key is up again")
 		_release(key)
-		await _expect_race(TIME_TRIAL)
+		await _expect_race(RACE)
 		StartScreen.open(get_tree())
 		await _expect_start_screen()
 
 
 func test_arrows_and_tab_go_around_the_buttons() -> void:
 	for key: Key in [KEY_DOWN, KEY_TAB]:
-		for expected: String in ["Versus", "Controls", "Quit", "TimeTrial"]:
+		for expected: String in ["TimeTrial", "Versus", "Controls", "Quit", "Race"]:
 			_tap(key)
 			assert_eq(_focused(), expected, OS.get_keycode_string(key))
-	for expected: String in ["Quit", "Controls", "Versus", "TimeTrial"]:
+	for expected: String in ["Quit", "Controls", "Versus", "TimeTrial", "Race"]:
 		_tap(KEY_UP)
 		assert_eq(_focused(), expected)
 	_tap(KEY_UP)
 	for key: Key in [KEY_LEFT, KEY_LEFT, KEY_RIGHT, KEY_RIGHT]:
 		_tap(key)
 		assert_eq(_focused(), "Controls" if key == KEY_LEFT else "Quit")
+	_tap(KEY_UP)
+	_tap(KEY_UP)
+	assert_eq(_focused(), "Versus")
+	for key: Key in [KEY_LEFT, KEY_LEFT, KEY_RIGHT, KEY_RIGHT]:
+		_tap(key)
+		assert_eq(_focused(), "TimeTrial" if key == KEY_LEFT else "Versus")
 
 
 func test_other_keys_do_nothing_here() -> void:
@@ -77,7 +86,7 @@ func test_other_keys_do_nothing_here() -> void:
 		_tap(key)
 		await _run_ticks(2)
 		assert_is(get_tree().current_scene, StartScreen, OS.get_keycode_string(key))
-		assert_eq(_focused(), "TimeTrial", OS.get_keycode_string(key))
+		assert_eq(_focused(), "Race", OS.get_keycode_string(key))
 		assert_false(get_tree().paused, OS.get_keycode_string(key))
 
 
@@ -135,15 +144,16 @@ func test_a_whole_visit_to_each_mode() -> void:
 		if mode == TIME_TRIAL:
 			best = BestTimes.get_best(&"test_oval")
 			assert_gt(best, 0.0, "the time trial saves")
-	assert_eq(BestTimes.get_best(&"test_oval"), best, "versus changes nothing")
+		assert_eq(BestTimes.get_best(&"test_oval"), best, "other modes change nothing")
 
 
-func test_versus_from_the_start_screen_saves_nothing() -> void:
-	await _start(VERSUS)
-	await _run_until_running()
-	await _finish()
-	assert_null(_race.best_time_attempt)
-	await _leave_from_results()
+func test_other_modes_from_the_start_screen_save_nothing() -> void:
+	for mode: String in [RACE, VERSUS]:
+		await _start(mode)
+		await _run_until_running()
+		await _finish()
+		assert_null(_race.best_time_attempt)
+		await _leave_from_results()
 	assert_eq(_temp_dir.get_files().size(), 0, "no save file")
 
 
@@ -176,11 +186,11 @@ func test_keys_held_from_the_race_do_nothing_on_the_start_screen() -> void:
 		for i: int in 5:
 			_send_key(key, true, true)
 			await _run_ticks(1)
-			assert_eq(_focused(), "TimeTrial", "%s still held" % text)
+			assert_eq(_focused(), "Race", "%s still held" % text)
 		_release(key)
 		await _run_ticks(3)
 		assert_is(get_tree().current_scene, StartScreen, "%s let go" % text)
-		assert_eq(_focused(), "TimeTrial", "%s let go" % text)
+		assert_eq(_focused(), "Race", "%s let go" % text)
 
 
 func test_menu_keys_held_from_the_start_screen_do_nothing_in_the_race() -> void:
@@ -188,7 +198,7 @@ func test_menu_keys_held_from_the_start_screen_do_nothing_in_the_race() -> void:
 		var text := OS.get_keycode_string(key)
 		_press(key)
 		_tap(KEY_ENTER)
-		await _expect_race(TIME_TRIAL)
+		await _expect_race(RACE)
 		var car: Car = _race.get_node(^"Cars/Car")
 		car.driver = null
 		await _run_until_running()
@@ -212,6 +222,7 @@ func test_menu_keys_held_from_the_start_screen_do_nothing_in_the_race() -> void:
 # holds one after the countdown means it, as with a key held through a restart.
 func test_driving_keys_from_the_start_screen_count_only_while_they_are_down() -> void:
 	for held: bool in [true, false]:
+		_tap(KEY_DOWN)
 		_press(KEY_DOWN)
 		_tap(KEY_ENTER)
 		await _expect_race(VERSUS)
@@ -252,7 +263,7 @@ func test_choosing_twice_at_once_opens_one_scene() -> void:
 	_tap(KEY_ENTER)
 	_tap(KEY_ENTER)
 	_tap(KEY_ESCAPE)
-	await _expect_race(TIME_TRIAL)
+	await _expect_race(RACE)
 	# An error from the second call would fail this test.
 	StartScreen.open(get_tree())
 	StartScreen.open(get_tree())
@@ -265,9 +276,9 @@ func test_choosing_twice_at_once_opens_one_scene() -> void:
 
 
 func test_clicking_the_modes() -> void:
-	for button: String in ["TimeTrial", "Versus"]:
+	for button: String in MODE_BUTTONS:
 		_click(_start_button(button).get_global_rect().get_center())
-		await _expect_race(TIME_TRIAL if button == "TimeTrial" else VERSUS)
+		await _expect_race(MODES[MODE_BUTTONS.find(button)])
 		StartScreen.open(get_tree())
 		await _expect_start_screen()
 
@@ -289,7 +300,7 @@ func test_double_clicking_menu_presses_nothing_on_the_start_screen() -> void:
 			var area := (_race.get_node(path) as Button).get_global_rect()
 			_click(area.get_center())
 			await _expect_start_screen()
-			for button: String in ["TimeTrial", "Versus", "Controls", "Quit"]:
+			for button: String in MODE_BUTTONS + ["Controls", "Quit"] as Array[String]:
 				assert_false(_start_button(button).get_global_rect().intersects(area),
 						"%s is where %s was" % [button, path])
 			_click(area.get_center())
@@ -299,8 +310,8 @@ func test_double_clicking_menu_presses_nothing_on_the_start_screen() -> void:
 
 ## Chooses [param mode] on the start screen with the keyboard.
 func _start(mode: String) -> void:
-	assert_eq(_focused(), "TimeTrial")
-	if mode == VERSUS:
+	assert_eq(_focused(), "Race")
+	for i: int in MODES.find(mode):
 		_tap(KEY_DOWN)
 	_tap(KEY_ENTER)
 	await _expect_race(mode)
@@ -330,7 +341,7 @@ func _expect_start_screen() -> void:
 			break
 	assert_is(get_tree().current_scene, StartScreen)
 	assert_false(get_tree().paused)
-	assert_eq(_focused(), "TimeTrial")
+	assert_eq(_focused(), "Race")
 	assert_false(is_instance_valid(_race), "the race is gone")
 	# Buttons get their place in the first frame.
 	await get_tree().process_frame
@@ -355,7 +366,7 @@ func _expect_race(mode: String) -> void:
 	assert_between(_race.countdown_left, 3.0 - 2 * TICK, 3.0, "the whole countdown")
 	assert_eq(_race.race_time, 0.0)
 	var cars := _cars()
-	assert_eq(cars.size(), 2 if mode == VERSUS else 1)
+	assert_eq(cars.size(), 1 if mode == TIME_TRIAL else 2)
 	for car: Car in cars:
 		var marker: Marker2D = _race.get_node("Track/Starts/Start%d" % (car.get_index() + 1))
 		assert_almost_eq(car.global_position, marker.global_position, Vector2(0.01, 0.01))

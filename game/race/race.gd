@@ -12,8 +12,8 @@ class_name Race extends Node2D
 ## clock stay as they are.
 ##
 ## A car finishes with its last lap. From then on it only rolls to a stop, and the
-## race ends once every car has finished, or [constant FINISH_SECONDS] after the first
-## one did.
+## race ends once every player has finished, or [constant FINISH_SECONDS] after the first
+## one did. Computer cars neither end it nor keep it going, unless no player takes part.
 
 ## Emitted after each change of [member state]. A new race is already in
 ## COUNTDOWN, so there is no signal for that: read [member state] instead.
@@ -39,7 +39,7 @@ enum State {
 
 ## Laps in a race.
 const LAP_COUNT := 3
-## How long the others can still finish after the first car did. Enough for someone
+## How long the others can still finish after the first player did. Enough for someone
 ## who drives at half speed, and nobody has to wait forever for one who has stopped.
 const FINISH_SECONDS := 30.0
 
@@ -56,10 +56,11 @@ var countdown_left := 0.0
 ##
 ## The race runs before its cars and gates, so during their physics tick this
 ## already is the time at the end of that tick. After the race it is the exact time
-## at which the last car finished, or [member finish_deadline] if one did not.
+## at which the last player finished, or [member finish_deadline] if one did not.
 var race_time := 0.0
 ## The [member race_time] at which the race ends even if cars are still driving, set
-## when the first one finishes. INF until then. Read only.
+## when the first player finishes. INF until then, also if a computer car has finished.
+## Read only.
 var finish_deadline := INF
 ## How a time trial compares with the best time on the track, already set when
 ## [signal results_ready] comes. Null in any other race and in one stopped early.
@@ -144,7 +145,7 @@ func get_finished() -> Array[CarResult]:
 ## Ends the race: the clock stops, the cars roll to a stop and the results go out.
 ## Does nothing unless the race is running, so calling it twice is harmless.
 ##
-## The race calls this itself once every car has finished or time is up. Do not call
+## The race calls this itself once every player has finished or time is up. Do not call
 ## it from a [signal lap_completed] handler: a car that finishes later in the same tick
 ## would be missing from the results.
 func end_race() -> void:
@@ -155,19 +156,25 @@ func end_race() -> void:
 	results_ready.emit(results)
 
 
-# Computer cars, once they exist, should not keep the players waiting. Then this
-# has to leave them out.
+## Returns the cars that decide when the race ends: those of the players, or all of them
+## if only computers drive.
+func _get_awaited_cars() -> Array[Car]:
+	var players := get_cars().filter(func(car: Car) -> bool:
+		return not car.driver is ComputerDriver)
+	return players if not players.is_empty() else get_cars()
+
+
 func _end_race_if_over() -> void:
 	if state != State.RUNNING:
 		return
-	if not _results.keys().all(_has_finished):
+	if not _get_awaited_cars().all(_has_finished):
 		if race_time >= finish_deadline:
 			race_time = finish_deadline
 			end_race()
 		return
 	# The clock already shows the end of this tick, a little after the finish.
 	race_time = 0.0
-	for result: CarResult in _results.values():
+	for result: CarResult in get_finished():
 		race_time = maxf(race_time, result.total_time)
 	# Here and not in end_race(), which can also stop a race early.
 	# A car that was parked for want of a start marker has no result, but counts.
@@ -235,8 +242,9 @@ func _on_gate_crossed(car: Car, seconds_ago: float, gate: int) -> void:
 	var time := race_time - seconds_ago
 	_results[car].add_lap(time)
 	if _has_finished(car):
-		# Cars that finish in the same tick do not come in the order they crossed.
-		finish_deadline = minf(finish_deadline, time + FINISH_SECONDS)
+		if car in _get_awaited_cars():
+			# Cars that finish in the same tick do not come in the order they crossed.
+			finish_deadline = minf(finish_deadline, time + FINISH_SECONDS)
 		_update_car_controls()
 		# Runs at the end of this tick, once every lap in it has been reported, and
 		# before the next frame is drawn.

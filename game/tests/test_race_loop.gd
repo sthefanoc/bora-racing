@@ -2,7 +2,9 @@ extends GutTest
 ## Plays each mode from launch to a second race the way players do: once the game is
 ## open, everything happens through the keyboard. Other tests cover each part.
 
-## Longer than the countdown and three laps. A stuck car stops the drive here.
+## How long a car that has to lose stands still at the start, in seconds.
+const HANDICAP := 3.0
+## Longer than the countdown, the handicap and three laps. A stuck car stops the drive here.
 const TICK_LIMIT := 3000
 const LapTest := preload("res://tests/test_laps.gd")
 ## The keys of each player: accelerate, brake, left and right.
@@ -37,7 +39,8 @@ func after_each() -> void:
 
 func test_two_races_from_launch_with_only_the_keyboard() -> void:
 	await _launch()
-	# One press is all it takes to reach the time trial.
+	_hold([KEY_DOWN])
+	_hold([])
 	_hold([KEY_ENTER])
 	_hold([])
 	await _expect_new_race()
@@ -59,10 +62,50 @@ func test_two_races_from_launch_with_only_the_keyboard() -> void:
 	assert_eq(_saved_time(), second)
 
 
-func test_two_versus_races_from_launch_with_only_the_keyboard() -> void:
+# Whoever stands still at the start loses, however well the computer drives.
+func test_winning_and_losing_against_the_computer_with_only_the_keyboard() -> void:
 	await _launch()
+	# One press is all it takes to reach the race.
+	_hold([KEY_ENTER])
+	_hold([])
+	await _expect_new_race()
+
+	for wins: bool in [true, false]:
+		assert_eq(_race.scene_file_path, StartScreen.RACE_PATH)
+		var cars := _race.get_cars()
+		var results := await _drive_to_the_results([true], cars[1 if wins else 0])
+		var names := results.map(func(result: CarResult) -> String:
+			return Player.get_name_of(result.car))
+		assert_eq(names, ["Player 1"] if wins else ["Computer", "Player 1"])
+		var rows := _screen().get_node(^"Center/Panel/Rows")
+		assert_eq((rows.get_node(^"Title") as Label).text,
+				"Player 1 wins!" if wins else "Computer wins!")
+		var cells := rows.get_node(^"Times").get_children()
+		assert_eq((cells[11] as Label).text, "Computer" if wins else "Player 1")
+		assert_eq((cells[13] as Label).text, "Not finished" if wins
+				else TimeFormat.format_time(results[1].total_time))
+		await _run_ticks(32)
+		if wins:
+			# One press is all it takes, with a driving key still down.
+			_hold([KEY_W, KEY_ENTER])
+			_hold([KEY_W])
+			await _expect_new_race()
+
+	_hold([])
 	_hold([KEY_DOWN])
 	_hold([])
+	_hold([KEY_ENTER])
+	_hold([])
+	await _run_ticks(3)
+	assert_is(get_tree().current_scene, StartScreen)
+	assert_eq(_temp_dir.get_files().size(), 0, "the race saves nothing")
+
+
+func test_two_versus_races_from_launch_with_only_the_keyboard() -> void:
+	await _launch()
+	for i: int in 2:
+		_hold([KEY_DOWN])
+		_hold([])
 	_hold([KEY_ENTER])
 	_hold([])
 	await _expect_new_race()
@@ -107,6 +150,7 @@ func _launch() -> void:
 func _race_to_the_results(brakes_for_hairpin: bool) -> String:
 	var results := await _drive_to_the_results([brakes_for_hairpin])
 	_hold([])
+	assert_eq(results.size(), 1)
 	if results.size() != 1:
 		return ""
 	var total: Label = _screen().get_node(^"Center/Panel/Rows/Times").get_child(-2)
@@ -114,22 +158,24 @@ func _race_to_the_results(brakes_for_hairpin: bool) -> String:
 	return total.text
 
 
-## Drives every car from the countdown until the results open and returns them. The
-## last keys stay down. [param brakes_for_hairpin] has one entry per car.
+## Drives the players' cars from the countdown until the results open and returns them.
+## The last keys stay down. [param brakes_for_hairpin] has one entry per player. The car
+## [param late] stands still for the first [constant HANDICAP] seconds.
 ##
 ## The autopilots only decide. Their commands become key presses, and each player's own
 ## driver writes what it reads from the keys over them before the car moves.
-func _drive_to_the_results(brakes_for_hairpin: Array[bool]) -> Array[CarResult]:
+func _drive_to_the_results(brakes_for_hairpin: Array[bool], late: Car = null) -> Array[CarResult]:
 	var states: Array[Race.State] = []
 	_race.state_changed.connect(func(state: Race.State) -> void: states.append(state))
 	var results: Array[CarResult] = []
 	_race.results_ready.connect(func(delivered: Array[CarResult]) -> void:
 		results.append_array(delivered))
 	var cars := _race.get_cars()
+	cars.assign(cars.filter(func(car: Car) -> bool: return car.driver is HumanDriver))
 	assert_eq(cars.size(), brakes_for_hairpin.size())
+	var late_driver := late.driver if late != null else null
 	var pilots: Array[LapTest.Autopilot] = []
 	for i: int in cars.size():
-		assert_is(cars[i].driver, HumanDriver)
 		var pilot: LapTest.Autopilot = autofree(LapTest.Autopilot.new())
 		pilot.line = (_race.get_node(^"Track/RacingLine") as Path2D).curve
 		pilot.brakes_for_hairpin = brakes_for_hairpin[i]
@@ -139,8 +185,13 @@ func _drive_to_the_results(brakes_for_hairpin: Array[bool]) -> Array[CarResult]:
 		await get_tree().physics_frame
 		if _screen().visible:
 			break
+		if late != null:
+			late.driver = late_driver if _race.race_time > HANDICAP else null
+			late.throttle = 0.0
 		var keys: Array[Key] = []
 		for i: int in cars.size():
+			if cars[i].driver == null:
+				continue
 			pilots[i].drive(cars[i])
 			keys.append(PLAYER_KEYS[i][1 if cars[i].brake > 0.0 else 0])
 			if absf(cars[i].steer) > 0.2:
@@ -149,7 +200,6 @@ func _drive_to_the_results(brakes_for_hairpin: Array[bool]) -> Array[CarResult]:
 
 	assert_true(_screen().visible, "results are open")
 	assert_eq(states, [Race.State.RUNNING, Race.State.RESULTS] as Array[Race.State])
-	assert_eq(results.size(), cars.size())
 	for result: CarResult in results:
 		assert_eq(result.lap_times.size(), 3)
 	return results

@@ -8,6 +8,7 @@ Each course has a painted charging strip on the longer route around one bend. Cr
 
 ## Modes
 
+- Race is one player against one computer car with the same car, over three laps. It ends when the player finishes, however long that takes. No best time.
 - Time trial uses one car, three laps and a local best time. Disable weapons and use stock stats so runs are comparable.
 - Local versus uses two players, one fixed overhead view and identical equipment chosen before the race. No career rewards. Players share one keyboard or use up to two controllers.
 - Career uses one human and initially one computer car. Finish a race to earn credits, visit the garage and replay or advance. Everything runs locally.
@@ -20,9 +21,9 @@ Players can change the driving keys. These are the defaults:
 | Turn | A / D | Left / Right |
 | Boost / fire | Q / E | Comma / Period |
 
-On a controller: right trigger, left trigger, and the left stick or D-pad to turn. The first controller is player 1's. With only one, the players choose who gets it in versus, and if that is player 2, the first of two is player 2's as well. Boost and fire have no buttons yet.
+On a controller: right trigger, left trigger, and the left stick or D-pad to turn. The first controller is player 1's. With only one, whoever plays alone gets it. For versus the players choose, and if that is player 2, the first of two is player 2's as well. Boost and fire have no buttons yet.
 
-Escape, or Start on a controller, pauses everyone. So does losing the controller someone is driving with. Offer resume, restart and the way back to the menu, where the game can be closed. Paint each car in its player's color and show a numbered marker above it. Keep the whole course visible even when players are on opposite sides.
+Escape, or Start on a controller, pauses everyone. So does losing the controller someone is driving with. Offer resume, restart and the way back to the menu, where the game can be closed. Paint each car in its player's color and show a marker with the player's number above it. The computer's car is purple, with a C. Keep the whole course visible even when players are on opposite sides.
 
 ## Progression
 

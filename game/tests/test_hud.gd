@@ -3,6 +3,7 @@ extends GutTest
 
 const RACE_SCENE := preload("res://race/race.tscn")
 const VERSUS_SCENE := preload("res://race/versus.tscn")
+const COMPUTER_SCENE := preload("res://race/computer_race.tscn")
 const CAR_SCENE := preload("res://car/car.tscn")
 const LapTest := preload("res://tests/test_laps.gd")
 ## Plenty for three laps of 8 to 9 seconds. A stuck car stops the drive here.
@@ -213,6 +214,23 @@ func test_winner_and_time_left_show_until_the_race_ends() -> void:
 		_race.free()
 
 
+func test_after_the_computer_has_won_the_player_has_no_time_limit() -> void:
+	await get_tree().physics_frame
+	_place_race(COMPUTER_SCENE.instantiate(), 0.0)
+	var computer := _race.get_cars()[1]
+	await _run_ticks(60)
+	for lap: int in 3:
+		_report_lap(computer)
+	await _run_ticks(2)
+	assert_eq(_text(^"Finish/Winner"), "Computer wins!")
+	assert_eq((_race.get_node(^"HUD/Finish/Winner") as Label).modulate, Player.of(computer).color)
+	assert_eq(_text(^"Finish/Time"), "0:01.000")
+	assert_eq(_text(^"Finish/TimeLeft"), "Finish your laps")
+	assert_eq(_text(^"Player1/Title"), "Player 1  2nd")
+	assert_eq(_text(^"Player2/Title"), "Computer  1st")
+	assert_eq((_race.get_node(^"HUD/Player2") as Control).modulate, Player.of(computer).color)
+
+
 # Only with a third car can two finish while the race goes on.
 func test_the_first_of_two_finishers_is_the_winner_and_a_draw_has_none() -> void:
 	for gap: float in [0.5, 0.0]:
@@ -287,14 +305,24 @@ func test_covers_no_road_and_not_the_debug_overlay() -> void:
 
 func test_versus_covers_no_road_either() -> void:
 	await _add_versus(1.0)
+	await _check_two_cars(["Player 1", "Player 2"], "Race ends in 30")
+
+
+func test_a_race_against_the_computer_covers_no_road_either() -> void:
+	await get_tree().physics_frame
+	_place_race(COMPUTER_SCENE.instantiate(), 1.0)
+	await _check_two_cars(["Player 1", "Computer"], "Finish your laps")
+
+
+func _check_two_cars(names: Array[String], time_left: String) -> void:
 	var texts: Dictionary[NodePath, String] = {
 		^"RaceTime": "10:00.000",
-		^"Finish/Winner": "Player 2 wins!",
+		^"Finish/Winner": "%s wins!" % names[1],
 		^"Finish/Time": "10:00.000",
-		^"Finish/TimeLeft": "Race ends in 30",
+		^"Finish/TimeLeft": time_left,
 	}
 	for i: int in [1, 2]:
-		texts[NodePath("Player%d/Title" % i)] = "Player %d  2nd" % i
+		texts[NodePath("Player%d/Title" % i)] = "%s  2nd" % names[i - 1]
 		texts[NodePath("Player%d/Lap" % i)] = "Lap 3/3"
 		# There is no room for laps of ten minutes.
 		texts[NodePath("Player%d/LastLap" % i)] = "Last 0:00.000"

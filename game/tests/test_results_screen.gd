@@ -5,7 +5,8 @@ extends GutTest
 
 const RACE_SCENE := preload("res://race/race.tscn")
 const VERSUS_SCENE := preload("res://race/versus.tscn")
-const MODES: Array[PackedScene] = [RACE_SCENE, VERSUS_SCENE]
+const COMPUTER_SCENE := preload("res://race/computer_race.tscn")
+const MODES: Array[PackedScene] = [RACE_SCENE, COMPUTER_SCENE, VERSUS_SCENE]
 const CAR_SCENE := preload("res://car/car.tscn")
 const LapTest := preload("res://tests/test_laps.gd")
 const TICK := 1.0 / 60.0
@@ -113,6 +114,32 @@ func test_versus_names_the_winner() -> void:
 		])
 		_assert_row_color(1, Player.of(cars[winner]).color)
 		_assert_row_color(2, Player.of(cars[1 - winner]).color)
+		await _assert_fits()
+		_remove_race()
+
+
+# The race ends with the player, so a computer that is behind has not finished.
+func test_a_race_against_the_computer_names_it() -> void:
+	for computer_wins: bool in [false, true]:
+		await _add_race(COMPUTER_SCENE)
+		var cars := _race.get_cars()
+		await _run_ticks(60)
+		_report_laps(cars[1], 3 if computer_wins else 2)
+		await _run_ticks(60)
+		_report_laps(cars[0], 3)
+		await _run_ticks(1)
+		var winner := cars[1 if computer_wins else 0]
+		assert_eq(_title().text, "Computer wins!" if computer_wins else "Player 1 wins!")
+		assert_eq(_title().modulate, Player.of(winner).color)
+		assert_eq(_focused(), "RaceAgain")
+		assert_eq(_rows().slice(1), [
+			["1.", "Computer", "3/3", "0:01.000", "0:00.000"],
+			["2.", "Player 1", "3/3", "0:02.000", "0:00.000"],
+		] if computer_wins else [
+			["1.", "Player 1", "3/3", "0:02.000", "0:00.000"],
+			["–", "Computer", "2/3", "Not finished", "0:00.000"],
+		])
+		_assert_row_color(1, Player.of(winner).color)
 		await _assert_fits()
 		_remove_race()
 

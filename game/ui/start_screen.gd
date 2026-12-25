@@ -4,6 +4,7 @@ class_name StartScreen extends Control
 ## A mode is a race scene of its own, so choosing one only means opening that scene.
 
 const PATH := "res://ui/start_screen.tscn"
+const RACE_PATH := "res://race/computer_race.tscn"
 const TIME_TRIAL_PATH := "res://race/race.tscn"
 const VERSUS_PATH := "res://race/versus.tscn"
 const PLAYERS: Array[Player] = [
@@ -13,8 +14,9 @@ const PLAYERS: Array[Player] = [
 const CONTROLS_PATH := "res://ui/controls_screen.tscn"
 const ARROW_KEYS: Array[Key] = [KEY_UP, KEY_LEFT, KEY_DOWN, KEY_RIGHT]
 
-@onready var _time_trial: Button = $Center/Panel/Rows/TimeTrial
-@onready var _versus: Button = $Center/Panel/Rows/Versus
+@onready var _race: Button = $Center/Panel/Rows/Race
+@onready var _time_trial: Button = $Center/Panel/Rows/Modes/TimeTrial
+@onready var _versus: Button = $Center/Panel/Rows/Modes/Versus
 @onready var _controls: Button = $Center/Panel/Rows/More/Controls
 @onready var _quit: Button = $Center/Panel/Rows/More/Quit
 @onready var _player_names: Array[Label] = [
@@ -41,6 +43,7 @@ static func _change_scene(tree: SceneTree, path: String) -> void:
 
 
 func _ready() -> void:
+	_race.pressed.connect(_open_mode.bind(RACE_PATH, 1))
 	_time_trial.pressed.connect(_open_mode.bind(TIME_TRIAL_PATH, 1))
 	_versus.pressed.connect(_open_mode.bind(VERSUS_PATH, 2))
 	_controls.pressed.connect(func() -> void: _change_scene(get_tree(), CONTROLS_PATH))
@@ -49,9 +52,9 @@ func _ready() -> void:
 	Controllers.current.changed.connect(_show_controls)
 	for i: int in PLAYERS.size():
 		_show_controls(PLAYERS[i].number)
-		_player_names[i].text = "Player %d" % PLAYERS[i].number
+		_player_names[i].text = PLAYERS[i].get_display_name()
 		_player_names[i].modulate = PLAYERS[i].color
-	_time_trial.grab_focus()
+	_race.grab_focus()
 
 
 func _open_mode(path: String, players: int) -> void:

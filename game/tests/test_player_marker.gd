@@ -1,6 +1,6 @@
 extends GutTest
-## Checks that each player's color and number are right, stay with the car, and can be
-## told apart by color-blind people too. What it looks like needs a person.
+## Checks that the color and mark of each player and the computer are right, stay with the
+## car, and can be told apart by color-blind people too. What it looks like needs a person.
 
 const VERSUS_SCENE := preload("res://race/versus.tscn")
 const CAR_SCENE := preload("res://car/car.tscn")
@@ -8,6 +8,7 @@ const PLAYERS: Array[Player] = [
 	preload("res://race/player_1.tres"),
 	preload("res://race/player_2.tres"),
 ]
+const COMPUTER: Player = preload("res://race/computer.tres")
 ## How colors look with full color blindness of each kind, as rows of a matrix for
 ## linear RGB. From Machado, Oliveira and Fernandes, 2009.
 const VISION: Dictionary[String, Array] = {
@@ -48,6 +49,18 @@ func test_each_car_shows_its_player() -> void:
 		assert_lt(outline.get_index(), body.get_index(), "drawn behind the body")
 
 
+func test_the_computer_has_a_letter_instead_of_a_number() -> void:
+	var car := _add_car(COMPUTER)
+	var label: Label = _marker(car).get_node(^"Number")
+	assert_eq(label.text, "C")
+	assert_eq((car.get_node(^"Body") as Polygon2D).color, COMPUTER.color)
+	assert_eq(_marker(car).self_modulate, COMPUTER.color)
+	# Capitals and digits are less than three quarters of the font size high.
+	var size := label.label_settings.font_size
+	var width := ThemeDB.fallback_font.get_string_size("C", HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	assert_lt(Vector2(width, 0.75 * size).length() / 2.0, PlayerMarker.RADIUS, "inside the circle")
+
+
 func test_the_tag_is_a_circle_with_a_readable_number() -> void:
 	var car := _add_car()
 	# Nodes draw at the end of the frame.
@@ -60,9 +73,9 @@ func test_the_tag_is_a_circle_with_a_readable_number() -> void:
 	var number: Label = _marker(car).get_node(^"Number")
 	assert_between(number.label_settings.font_size, 12, 16)
 	assert_almost_eq(number.position + number.size / 2.0, Vector2.ZERO, Vector2.ONE * 0.5)
-	for player: Player in PLAYERS:
+	for player: Player in PLAYERS + [COMPUTER] as Array[Player]:
 		assert_gt(_difference(number.label_settings.font_color, player.color, "normal"),
-				CLEARLY_DIFFERENT, "player %d" % player.number)
+				CLEARLY_DIFFERENT, player.get_display_name())
 
 
 func test_a_car_without_a_player_shows_nothing() -> void:
@@ -149,14 +162,17 @@ func test_colors_differ_from_each_other_and_the_track_for_everyone() -> void:
 		assert_gt(_difference(PLAYERS[0].color, PLAYERS[1].color, vision), 2 * CLEARLY_DIFFERENT,
 				"players, %s" % vision)
 		for player: Player in PLAYERS:
+			assert_gt(_difference(COMPUTER.color, player.color, vision), CLEARLY_DIFFERENT,
+					"computer and %s, %s" % [player.get_display_name(), vision])
+		for player: Player in PLAYERS + [COMPUTER] as Array[Player]:
 			for what: String in surroundings:
 				assert_gt(_difference(player.color, surroundings[what], vision), CLEARLY_DIFFERENT,
-						"player %d on %s, %s" % [player.number, what, vision])
+						"%s on %s, %s" % [player.get_display_name(), what, vision])
 
 
-func _add_car() -> Car:
+func _add_car(player := PLAYERS[0]) -> Car:
 	var car: Car = CAR_SCENE.instantiate()
-	_marker(car).player = PLAYERS[0]
+	_marker(car).player = player
 	add_child_autofree(car)
 	return car
 
