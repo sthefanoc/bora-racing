@@ -163,16 +163,27 @@ func test_is_not_put_back_onto_or_in_front_of_another_car() -> void:
 		for tick: int in LONG_ENOUGH:
 			if is_moving:
 				# Always about to arrive, at 300 px/s.
-				other.reset_to(_on_line(gate - 110.0))
+				other.reset_to(_on_line(gate - 260.0))
 				other.velocity = other.global_transform.x * 300.0
 			before = car.global_position
 			await _run_ticks(1)
 			if car.global_position.distance_to(before) > 40.0:
 				break
-		assert_almost_eq(_pilot(car).place, gate - (180.0 if is_moving else 60.0), 2.0,
+		assert_almost_eq(_pilot(car).place, gate - (300.0 if is_moving else 60.0), 2.0,
 				"behind the %s car" % ("moving" if is_moving else "parked"))
 		car.free()
 		other.free()
+
+
+# Also not on a road right next to this one.
+func test_a_car_far_beside_the_place_does_not_matter() -> void:
+	await _add_track(OVAL)
+	var car := _add_car(_on_line(300.0))
+	var other := _add_car(_on_line(600.0), STARTER, null)
+	other.add_to_group(&"cars")
+	for side: float in [25.0, 40.0] as Array[float]:
+		other.transform = _on_line(600.0) * Transform2D(0.0, Vector2(0, side))
+		assert_eq(_pilot(car)._is_free(600.0, car), side == 40.0, "%d px beside it" % side)
 
 
 func test_waits_while_there_is_no_free_place() -> void:
@@ -364,8 +375,10 @@ func test_a_car_that_only_turns_around_is_not_stuck() -> void:
 		_track.free()
 
 
+# On the long straight, where walls leave no room to pass.
 func test_a_car_behind_a_very_slow_one_is_not_stuck() -> void:
 	await _add_track(OVAL)
+	_narrow_road(Vector2(700, 630))
 	var slow := _add_car(_on_line(300.0), _make_stats(40.0, 240.0, 3.5, 100.0, 700.0))
 	var car := _add_car(_on_line(260.0))
 	slow.add_to_group(&"cars")
@@ -628,6 +641,20 @@ func _trap(car: Car) -> StaticBody2D:
 		box.add_child(wall)
 	_track.add_child(box)
 	return box
+
+
+## Leaves 40 px of road for 500 px, along a straight that runs to the right.
+func _narrow_road(center: Vector2) -> void:
+	var walls := StaticBody2D.new()
+	walls.position = center
+	for side: float in [-25.0, 25.0] as Array[float]:
+		var shape := RectangleShape2D.new()
+		shape.size = Vector2(500, 10)
+		var wall := CollisionShape2D.new()
+		wall.shape = shape
+		wall.position.y = side
+		walls.add_child(wall)
+	_track.add_child(walls)
 
 
 func _count_laps(car: Car) -> LapProgress:
