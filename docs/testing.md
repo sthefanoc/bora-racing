@@ -103,6 +103,43 @@ Small changes can also pass, such as 5% more or less grip, or a car that turns 1
 
 The car tests catch a change to any of the starter numbers. Feel needs a [playtest](playtests/README.md).
 
+### Race simulations
+
+`game/tools/simulate.sh` lets computer cars race each other, many times faster than real time, and prints how it went. Run it after changing the computer driver, the difficulty levels, the car or a track:
+
+```sh
+GODOT=/Applications/Godot.app/Contents/MacOS/Godot game/tools/simulate.sh
+```
+
+Without options it runs ten races of two cars on every layout. `--help` lists the options. This runs a single race of four cars on the oval:
+
+```sh
+GODOT=/Applications/Godot.app/Contents/MacOS/Godot game/tools/simulate.sh --layout=test_oval --cars=4 --races=1 --seed=7
+```
+
+- **The same options give the same races.** The seed decides how each driver differs from its level and how it gets away when it is stuck. Race 7 of a long run is the same race as `--races=1 --seed=7`, so one that went wrong can be looked at alone. Only the last line of the output, the time it took, changes. Another version of Godot or another kind of computer may give slightly different races.
+- **Levels** are handed out in turn, and each race begins with the next one. So with two cars all three pairs come up.
+- **New layouts join by themselves**: every scene in `tracks/` or `tests/` with a `Track` at its root. With more cars than start markers, the others line up behind them.
+
+| Column | Meaning |
+| --- | --- |
+| Finished | Cars that completed all laps. The race ends 30 seconds after the first car finished, so a slow one can miss it |
+| Best, average and slowest lap | Without the first lap of each race, which begins from a standstill |
+| Wall hits | New hits, not the time spent along a wall |
+| Reversed | How often a car got nowhere and reversed. That is normal after a bump and no fault by itself |
+| Put back | How often reversing was not enough and the car was put back at a gate. Such a race "needed help" |
+
+Below the table is a line per layout, also with the hits between cars, and then one for each car that was put back or did not finish: which race, when, where, and how far away the nearest car was.
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | All cars finished without help |
+| 1 | A car did not finish, or the simulation itself had an error |
+| 2 | Wrong options, or it could not start |
+| 3 | All cars finished, but some had to be put back |
+
+The project check does not run it. Instead, `test_race_simulation.gd` runs one race on every layout, new ones included, and makes sure that the tool notices broken drivers.
+
 ### Add an image or sound
 
 Godot writes a `.import` file beside each new asset. Until it exists, the first check can fail with "no resource loaders" if a script preloads the asset. Import, commit the `.import` file and run the check again:

@@ -62,11 +62,13 @@ M4 tasks merged to `staging`:
 - BR-052 + BR-053 + BR-054 + BR-055 · Computer driver that follows any track's racing line ([#115](https://github.com/sthefanoc/bora-racing/pull/115))
 - BR-056 · Brake for corners, in the same computer driver ([#117](https://github.com/sthefanoc/bora-racing/pull/117))
 - BR-058 · Race against the computer, from the start screen ([#116](https://github.com/sthefanoc/bora-racing/pull/116))
+- BR-059 · Difficulty levels for the computer ([#118](https://github.com/sthefanoc/bora-racing/pull/118))
 
 ## Active tasks
 
-- BR-057 · Recover stuck cars ([#109](https://github.com/sthefanoc/bora-racing/issues/109))
-- BR-059 · Difficulty levels for the computer ([#111](https://github.com/sthefanoc/bora-racing/issues/111))
+- BR-057 · Recover stuck cars ([#109](https://github.com/sthefanoc/bora-racing/issues/109)), in review as [#119](https://github.com/sthefanoc/bora-racing/pull/119)
+- BR-060 · Avoid other cars ([#112](https://github.com/sthefanoc/bora-racing/issues/112))
+- BR-061 + BR-062 · Simulate many races and report how they went ([#113](https://github.com/sthefanoc/bora-racing/issues/113), [#114](https://github.com/sthefanoc/bora-racing/issues/114))
 
 ## Blockers
 
@@ -93,10 +95,12 @@ The second playtest, on 2026-12-24, led to no changes. The owner found the count
 
 ## Next recommended tasks
 
-1. After the active tasks: BR-060 · Avoid other cars ([#112](https://github.com/sthefanoc/bora-racing/issues/112)).
+1. After the active tasks, the exit check of M4: ten races per layout, with every car that needed help explained.
 2. As soon as the owner has a computer: BR-051 · Playtest with two people ([#90](https://github.com/sthefanoc/bora-racing/issues/90)), on `087725f`. The automated versus race it asks for came with BR-048. Ask whether 30 seconds is the right time to wait for the second player. Use the [playtest page of that commit](https://github.com/sthefanoc/bora-racing/blob/087725f/docs/playtests/README.md), not the newest one, but skip its commands for getting the newest version. Instead, with Godot closed, run `git fetch` and `git switch --detach 087725f` in the project folder, and afterwards `git switch staging`. If Git refuses to switch, stop and ask for help; nothing is lost.
 3. On the newest `staging`, try a real controller with the [controller test](playtests/README.md#5-controller-test), and step 10 of the [playtest instructions](playtests/README.md#3-what-to-try) on a Mac: are the key names right, and are new keys kept after a relaunch?
-4. Play against the computer, step 8 of the same instructions. The owner decides whether the end of the race feels right: it ends with the player's finish, without a time limit. The owner also chooses the final values of easy, normal and hard.
+4. Play against the computer, step 8 of the same instructions. The owner decides whether the end of the race feels right: it ends with the player's finish, without a time limit. Also:
+   - Race each level. Is easy too slow, or normal too hard? Between them is the biggest gap. A `cornering` of about 0.75 for normal would make it smaller. The owner chooses the [final values](architecture.md#difficulty).
+   - Block the computer's car on purpose and watch it get away.
 5. After the playtest: collisions that cost speed depending on where a car was hit ([#92](https://github.com/sthefanoc/bora-racing/issues/92)).
 
 Still open from BR-023 ([#24](https://github.com/sthefanoc/bora-racing/issues/24)): someone new to Godot follows the [playtest instructions](playtests/README.md) from start to finish. The owner's playtest used a short version of them.
