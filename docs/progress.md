@@ -1,10 +1,12 @@
 # Progress
 
-Snapshot from 2026-12-24. GitHub has live status: [milestones](https://github.com/sthefanoc/bora-racing/milestones), [issues](https://github.com/sthefanoc/bora-racing/issues), [pull requests](https://github.com/sthefanoc/bora-racing/pulls). Update this page at meaningful handoffs. Task BR-NNN is issue NNN + 1 for BR-001 to BR-024, so BR-010 is #11. The M2 tasks, BR-025 to BR-039, are issues #51 to #65, which is NNN + 26. The M3 tasks, BR-040 to BR-051, are #79 to #90, which is NNN + 39. The follow-up on speed loss when cars collide is #92. BR-052 onward has no issues yet; they are created as each milestone approaches.
+Snapshot from 2026-12-25. GitHub has live status: [milestones](https://github.com/sthefanoc/bora-racing/milestones), [issues](https://github.com/sthefanoc/bora-racing/issues), [pull requests](https://github.com/sthefanoc/bora-racing/pulls). Update this page at meaningful handoffs. Task BR-NNN is issue NNN + 1 for BR-001 to BR-024, so BR-010 is #11. The M2 tasks, BR-025 to BR-039, are issues #51 to #65, which is NNN + 26. The M3 tasks, BR-040 to BR-051, are #79 to #90, which is NNN + 39. The follow-up on speed loss when cars collide is #92. The M4 tasks, BR-052 to BR-062, are #104 to #114, which is NNN + 52. BR-063 onward has no issues yet; they are created as each milestone approaches.
 
 ## Current milestone
 
-[M3 · Local multiplayer](https://github.com/sthefanoc/bora-racing/milestone/4): two people race and rematch on one screen. It is built on `staging`, one group of tasks at a time.
+[M4 · Computer opponents](https://github.com/sthefanoc/bora-racing/milestone/5): race against the computer. It is built on `staging`, one group of tasks at a time.
+
+[M3 · Local multiplayer](https://github.com/sthefanoc/bora-racing/milestone/4), where two people race and rematch on one screen, is built but not complete. It waits for the owner's playtest with two people, BR-051 ([#90](https://github.com/sthefanoc/bora-racing/issues/90)). The version to test, and the candidate for its promotion to `production`, is `087725f` on `staging`, the last commit before M4.
 
 ## Completed milestones
 
@@ -53,14 +55,19 @@ M3 tasks merged to `staging`:
 - BR-049 · Controllers ([#100](https://github.com/sthefanoc/bora-racing/pull/100)), not yet tested with a real one
 - BR-046 + BR-047 · Laps and standings of both players ([#101](https://github.com/sthefanoc/bora-racing/pull/101))
 - BR-050 · Players choose their keys, and who gets a single controller ([#102](https://github.com/sthefanoc/bora-racing/pull/102)). Not yet tried on a Mac
+- BR-048 · Versus results and rematches ([#103](https://github.com/sthefanoc/bora-racing/pull/103))
 
 ## Active tasks
 
-- BR-048 · Versus results and rematches ([#87](https://github.com/sthefanoc/bora-racing/issues/87))
+- BR-052 + BR-053 + BR-054 + BR-055 · Computer driver that follows any track's racing line ([#104](https://github.com/sthefanoc/bora-racing/issues/104) to [#107](https://github.com/sthefanoc/bora-racing/issues/107)). It is not in the game yet
 
 ## Blockers
 
-None.
+Nothing blocks M4. The owner has had no computer at hand since 2026-12-25 and asked to continue development meanwhile. These wait for it:
+
+- BR-051, the playtest with two people ([#90](https://github.com/sthefanoc/bora-racing/issues/90)), and with it the end of M3 and its promotion
+- Collisions that cost speed depending on where a car was hit ([#92](https://github.com/sthefanoc/bora-racing/issues/92)), which needs the answers from that playtest
+- The tests with a real controller and of the key names on a Mac
 
 ## Owner decisions
 
@@ -79,15 +86,16 @@ The second playtest, on 2026-12-24, led to no changes. The owner found the count
 
 ## Next recommended tasks
 
-1. BR-051 · Playtest with two people ([#90](https://github.com/sthefanoc/bora-racing/issues/90)). The automated versus race it asks for comes with BR-048. Ask whether 30 seconds is the right time to wait for the second player.
-2. Try a real controller with the [controller test](playtests/README.md#5-controller-test), and step 9 of the [playtest instructions](playtests/README.md#3-what-to-try) on a Mac: are the key names right, and are new keys kept after a relaunch?
-3. Collisions that cost speed depending on where a car was hit ([#92](https://github.com/sthefanoc/bora-racing/issues/92)).
+1. BR-056 · Brake for corners ([#108](https://github.com/sthefanoc/bora-racing/issues/108)), in the same computer driver. Then BR-057 ([#109](https://github.com/sthefanoc/bora-racing/issues/109)) and BR-058 ([#110](https://github.com/sthefanoc/bora-racing/issues/110)), which brings the computer into the game.
+2. As soon as the owner has a computer: BR-051 · Playtest with two people ([#90](https://github.com/sthefanoc/bora-racing/issues/90)), on `087725f`. The automated versus race it asks for came with BR-048. Ask whether 30 seconds is the right time to wait for the second player.
+3. At the same time, try a real controller with the [controller test](playtests/README.md#5-controller-test), and step 9 of the [playtest instructions](playtests/README.md#3-what-to-try) on a Mac: are the key names right, and are new keys kept after a relaunch?
+4. After the playtest: collisions that cost speed depending on where a car was hit ([#92](https://github.com/sthefanoc/bora-racing/issues/92)).
 
 Still open from BR-023 ([#24](https://github.com/sthefanoc/bora-racing/issues/24)): someone new to Godot follows the [playtest instructions](playtests/README.md) from start to finish. The owner's playtest used a short version of them.
 
 Also ready, at low priority: [#43](https://github.com/sthefanoc/bora-racing/issues/43), protecting hand-added track walls, and [#50](https://github.com/sthefanoc/bora-racing/issues/50), making wall hits cost a little more.
 
-The [roadmap](roadmap.md#m3--local-multiplayer) lists every M3 task.
+The [roadmap](roadmap.md#m4--computer-opponents) lists every M4 task.
 
 ## Important technical decisions
 
