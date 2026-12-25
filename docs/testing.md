@@ -38,7 +38,7 @@ GODOT=/Applications/Godot.app/Contents/MacOS/Godot game/tools/check.sh
 | Step | What it checks |
 | --- | --- |
 | import | Assets import without errors |
-| load | Every script, scene and resource outside `addons` loads, even if nothing uses it yet, and no scene loses nodes |
+| load | Every script, scene and resource outside `addons` loads, even if nothing uses it yet, no scene loses nodes, and no two files share a UID |
 | smoke | The main scene opens, and key presses lead through a race against the computer, a time trial and a versus race. Each runs for 240 frames, which includes the countdown and a second of racing, without errors |
 | tests | Every GUT test runs and passes, and no test is left out because of its name or folder |
 

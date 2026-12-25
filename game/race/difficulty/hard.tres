@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="Difficulty" format=3 uid="uid://dfkim406qgmsd"]
+[gd_resource type="Resource" script_class="Difficulty" format=3 uid="uid://cx3e5kwki4fcf"]
 
 [ext_resource type="Script" uid="uid://bq6ojdlyg4k70" path="res://race/difficulty.gd" id="1_difficulty"]
 

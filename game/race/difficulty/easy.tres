@@ -6,6 +6,6 @@
 script = ExtResource("1_difficulty")
 id = &"easy"
 title = "Easy"
-cornering = 0.7
+cornering = 0.62
 braking = 0.5
-variation = 0.03
+variation = 0.02

@@ -7,7 +7,7 @@ const TIME_TRIAL := StartScreen.TIME_TRIAL_PATH
 const VERSUS := StartScreen.VERSUS_PATH
 const MODES: Array[String] = [RACE, TIME_TRIAL, VERSUS]
 const MODE_BUTTONS: Array[String] = ["Race", "TimeTrial", "Versus"]
-## All buttons in the order of the focus, so each takes one more press of Down.
+## All buttons in rows of two, which is also the order of Tab.
 const BUTTONS: Array[String] = ["Race", "Level", "TimeTrial", "Versus", "Controls", "Quit"]
 const ACCEPT_KEYS: Array[Key] = [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
 const TICK := 1.0 / 60.0
@@ -63,27 +63,27 @@ func test_one_key_press_starts_a_race_against_the_computer() -> void:
 		await _expect_start_screen()
 
 
-func test_arrows_and_tab_go_around_the_buttons() -> void:
-	for key: Key in [KEY_DOWN, KEY_TAB]:
-		for expected: String in BUTTONS.slice(1) + BUTTONS.slice(0, 1):
-			_tap(key)
-			assert_eq(_focused(), expected, OS.get_keycode_string(key))
-	for expected: String in ["Quit", "Controls", "Versus", "TimeTrial", "Level", "Race"]:
-		_tap(KEY_UP)
+func test_tab_goes_through_all_buttons_row_by_row() -> void:
+	for expected: String in BUTTONS.slice(1) + BUTTONS.slice(0, 1):
+		_tap(KEY_TAB)
 		assert_eq(_focused(), expected)
-	for key: Key in [KEY_RIGHT, KEY_RIGHT, KEY_LEFT, KEY_LEFT]:
-		_tap(key)
-		assert_eq(_focused(), "Race" if key == KEY_LEFT else "Level")
-	_tap(KEY_UP)
-	for key: Key in [KEY_LEFT, KEY_LEFT, KEY_RIGHT, KEY_RIGHT]:
-		_tap(key)
-		assert_eq(_focused(), "Controls" if key == KEY_LEFT else "Quit")
-	_tap(KEY_UP)
-	_tap(KEY_UP)
-	assert_eq(_focused(), "Versus")
-	for key: Key in [KEY_LEFT, KEY_LEFT, KEY_RIGHT, KEY_RIGHT]:
-		_tap(key)
-		assert_eq(_focused(), "TimeTrial" if key == KEY_LEFT else "Versus")
+
+
+# Left and right stay in the row, up and down in the column, around its ends.
+func test_arrows_move_in_a_grid() -> void:
+	for i: int in BUTTONS.size():
+		var row := i - i % 2
+		var targets: Dictionary[Key, int] = {
+			KEY_LEFT: row,
+			KEY_RIGHT: row + 1,
+			KEY_UP: posmod(i - 2, BUTTONS.size()),
+			KEY_DOWN: (i + 2) % BUTTONS.size(),
+		}
+		for key: Key in targets:
+			_start_button(BUTTONS[i]).grab_focus()
+			_tap(key)
+			assert_eq(_focused(), BUTTONS[targets[key]],
+					"%s from %s" % [OS.get_keycode_string(key), BUTTONS[i]])
 
 
 func test_other_keys_do_nothing_here() -> void:
@@ -256,8 +256,7 @@ func test_menu_keys_held_from_the_start_screen_do_nothing_in_the_race() -> void:
 # holds one after the countdown means it, as with a key held through a restart.
 func test_driving_keys_from_the_start_screen_count_only_while_they_are_down() -> void:
 	for held: bool in [true, false]:
-		_tap(KEY_DOWN)
-		_tap(KEY_DOWN)
+		_tap(KEY_RIGHT)
 		_press(KEY_DOWN)
 		_tap(KEY_ENTER)
 		await _expect_race(VERSUS)
@@ -346,8 +345,10 @@ func test_double_clicking_menu_presses_nothing_on_the_start_screen() -> void:
 ## Chooses [param mode] on the start screen with the keyboard.
 func _start(mode: String) -> void:
 	assert_eq(_focused(), "Race")
-	for i: int in BUTTONS.find(MODE_BUTTONS[MODES.find(mode)]):
+	if mode != RACE:
 		_tap(KEY_DOWN)
+	if mode == VERSUS:
+		_tap(KEY_RIGHT)
 	_tap(KEY_ENTER)
 	await _expect_race(mode)
 

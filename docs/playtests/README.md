@@ -153,7 +153,7 @@ If something broke, also open a [bug report](https://github.com/sthefanoc/bora-r
 
 Turn the controller on, start the game and leave the keyboard alone until step 6, except for F3.
 
-1. **Menu** The start screen should say "W A S D or controller" for player 1. If it does not, or if it says so with nothing connected, write that down with the names of what is plugged in. Push the left stick down and hold it: the yellow frame moves by one button. Try the D-pad too. Press A on **Time trial**, the third button.
+1. **Menu** The start screen should say "W A S D or controller" for player 1. If it does not, or if it says so with nothing connected, write that down with the names of what is plugged in. Push the left stick down and hold it: the yellow frame moves by one button. Try the D-pad too. Right moves to the button beside it. Press A on **Time trial**, the button below **Race**.
 2. **Driving** Right trigger accelerates, left trigger brakes and reverses, and the left stick or the D-pad steers.
 3. **Full strength** Press F3 on the keyboard. With the trigger fully pressed, `throttle` should read 1.00. With the stick fully to one side, `steer` should read +1.00 or -1.00. Let go of everything: `steer`, `throttle` and `brake` should all be 0. Write down anything else.
 4. **Pause** Press the Menu button, the right one of the two small buttons in the middle (three lines). It pauses, and pressing it again resumes. Pause again and press B: that resumes too.

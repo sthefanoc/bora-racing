@@ -388,13 +388,19 @@ The player chooses easy, normal or hard on the start screen. Each level is a `Di
 
 | Level | Cornering | Braking | Variation | Lap on the test oval | On the switchback |
 | --- | --- | --- | --- | --- | --- |
-| Easy | 0.70 | 0.5 | 0.03 | 8.93–9.51 s | 16.11–16.96 s |
+| Easy | 0.62 | 0.5 | 0.02 | 9.84–10.34 s | 17.45–18.21 s |
 | Normal | 0.80 | 0.7 | 0.02 | 8.20–8.47 s | 14.89–15.29 s |
 | Hard | 1.00 | 0.9 | 0.03 | 7.82–7.85 s | 13.61–13.75 s |
 
-For comparison, the flat-out autopilot of the lap test takes 8.11 seconds and scrapes through the hairpin. Over three laps it beats easy by at least 2 seconds and normal by less than 1.5, and loses to hard.
+For comparison, the flat-out autopilot of the lap test takes 8.11 seconds and scrapes through the hairpin. Over three laps on the oval it beats easy by 5.2 to 6.7 seconds and normal by 0.3 to 1.1, and loses to hard by 0.8. Easy is also meant for a cautious beginner: the same autopilot, braking for the hairpin and never above 80% throttle, beats it by 1.2 to 2.7 seconds. These times are without collisions.
 
-- **To change a level**, open its file in the Godot editor and change the values in the inspector. These are starting values, and the owner chooses the final ones in a playtest. `cornering` does most of the work. `test_difficulty.gd` then says if the levels are no longer clearly apart. If they are, but the lap times left their ranges, replace `LAP_RANGES` at the top of that file with what the test prints.
+- **To change a level**, open its file in the Godot editor and change the values in the inspector. These are starting values, and the owner chooses the final ones in a playtest. `cornering` does most of the work. Then run the [project check](testing.md#automated-check). `test_difficulty.gd` prints the new times and fails if they left the limits at the top of that file. If the new times are what you want, change the ones that failed:
+  - `LAP_RANGES`: the lap times of each level on each layout
+  - `BEHIND_FLAT_OUT`: how far each level finishes behind the flat-out autopilot
+  - `EASY_BEHIND_CAUTIOUS`: the same for easy and the cautious one. Below 0 a beginner loses
+  - `LEAST_GAP`: how far apart the levels are at least. Lower it only if they should be closer together
+
+  Also update the table and the times above.
 - **Races differ a little.** In every race the cornering is up to `variation` higher or lower. `ComputerSkill` in `computer_race.tscn` draws it once, when the race opens. Its `random_seed` makes a race repeatable. 0, the default, does not.
 - **The choice is kept** by `DifficultySettings` in `difficulty.json`, as the `id` of the level. A missing or damaged file means normal. If saving fails, the choice still counts until the game closes, but the screen does not say so. Do not change an `id`: whoever chose that level would be back at normal.
 - **The results show the level**, below the table.
@@ -432,7 +438,7 @@ For both:
 
 ### Start screen
 
-`ui/start_screen.tscn` offers Race with its level, Time trial, Versus, Controls and Quit and shows the keys of both players. Race comes first and has the focus, because it is the main game for one person: one press of Enter starts a race against the computer. Then comes the other mode for one, then the one for two. Up and Down go through all buttons in this order. It is a placeholder until the menu of M8.
+`ui/start_screen.tscn` offers Race with its level, Time trial, Versus, Controls and Quit and shows the keys of both players. Race comes first and has the focus, because it is the main game for one person: one press of Enter starts a race against the computer. Then comes the other mode for one, then the one for two. The buttons are a grid of three rows with two columns. Left and Right move within a row, Up and Down within a column, and Tab goes through all six row by row. It is a placeholder until the menu of M8.
 
 - Choosing a mode opens its race scene. For another mode, add a button and the path of its scene. A fourth row of buttons does not fit, because it would lie where the Menu buttons are, so Time trial and Versus share one.
 - Menu in the pause panel and in the results calls `StartScreen.open(tree)`, which unpauses the tree and replaces the race. Use it wherever something leads back. Nothing of the race is kept, and the mode is not remembered.

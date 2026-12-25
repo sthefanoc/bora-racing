@@ -15,15 +15,23 @@ const EASY: Difficulty = preload("res://race/difficulty/easy.tres")
 const NORMAL: Difficulty = preload("res://race/difficulty/normal.tres")
 const HARD: Difficulty = preload("res://race/difficulty/hard.tres")
 const LEVELS: Array[Difficulty] = [EASY, NORMAL, HARD]
-## Shortest and longest flying lap per level, in seconds. Adjust them when the owner
-## chooses other values.
+# These limits belong to the values in the level files. When the owner chooses other
+# values, adjust those that no longer fit. The test prints the measured numbers.
+## Shortest and longest flying lap per level, in seconds.
 const LAP_RANGES: Dictionary[String, Array] = {
-	OVAL: [[8.75, 9.6], [8.1, 8.65], [7.75, 7.95]],
-	SWITCHBACK: [[15.5, 17.0], [14.4, 15.6], [13.5, 13.95]],
+	OVAL: [[9.6, 10.5], [8.1, 8.65], [7.75, 7.95]],
+	SWITCHBACK: [[17.2, 18.6], [14.4, 15.6], [13.5, 13.95]],
 }
 ## The slowest lap of a level is at least this much faster than the fastest one of the
 ## level below, in seconds.
 const LEAST_GAP := 0.2
+## How far each level is behind a player who never brakes, after three laps on the oval,
+## in seconds. Negative numbers are ahead.
+const BEHIND_FLAT_OUT: Array[Array] = [[4.5, 7.0], [0.1, 1.5], [-1.2, -0.4]]
+## The same for easy and a cautious player, who brakes for the hairpin and never presses
+## the accelerator farther than [constant CAUTIOUS_THROTTLE].
+const EASY_BEHIND_CAUTIOUS: Array[float] = [0.5, 3.0]
+const CAUTIOUS_THROTTLE := 0.8
 const LAPS := 3
 const SEEDS := 4
 ## Enough for the slowest car here. A stuck one stops the drive.
@@ -43,6 +51,13 @@ class Run:
 	var lap_times: Array[float] = []
 	var hits := 0
 	var total := 0.0
+
+
+## Drives like the autopilot of the lap test, but slower.
+class CautiousPilot extends LapTest.Autopilot:
+	func drive(car: Car) -> void:
+		super(car)
+		car.throttle = minf(car.throttle, CAUTIOUS_THROTTLE)
 
 
 func before_each() -> void:
@@ -80,10 +95,10 @@ func test_lap_times_of_each_level_on_both_layouts() -> void:
 						"%s, seed %d" % [level.title, number + 1]))
 			runs_by_level.append(runs)
 		var flat_out: Run
+		var cautious: Run
 		if path == OVAL:
-			var pilot := LapTest.Autopilot.new()
-			pilot.line = (_track.get_node(^"RacingLine") as Path2D).curve
-			flat_out = _add_run(pilot, "flat-out")
+			flat_out = _add_pilot(LapTest.Autopilot.new(), "flat-out")
+			cautious = _add_pilot(CautiousPilot.new(), "cautious")
 		await _drive()
 		for run: Run in _runs:
 			assert_eq(run.lap_times.size(), LAPS, "finishes: %s, %s" % [run.label, path.get_file()])
@@ -105,21 +120,21 @@ func test_lap_times_of_each_level_on_both_layouts() -> void:
 			assert_gt(slowest - fastest, 0.02, "chance makes a difference")
 			assert_gt(last_fastest - slowest, LEAST_GAP, "faster than the level below")
 			last_fastest = fastest
-		if flat_out != null:
-			_compare_with_flat_out(flat_out, runs_by_level)
+		if path == OVAL:
+			assert_gt(flat_out.hits, 0, "the flat-out player scrapes through the hairpin")
+			for i: int in LEVELS.size():
+				_check_total(runs_by_level[i], flat_out, BEHIND_FLAT_OUT[i])
+			_check_total(runs_by_level[0], cautious, EASY_BEHIND_CAUTIOUS)
 		_track.free()
 
 
-# Someone who never brakes and scrapes through the hairpin wins on easy with time for a
-# few mistakes, just wins on normal without any, and loses on hard.
-func _compare_with_flat_out(flat_out: Run, runs_by_level: Array[Array]) -> void:
-	assert_gt(flat_out.hits, 0, "scrapes")
-	var leads := runs_by_level.map(func(runs: Array[Run]) -> Array:
-		return runs.map(func(run: Run) -> float: return run.total - flat_out.total))
-	gut.p("seconds behind the flat-out driver: %s" % [leads])
-	assert_between((leads[0] as Array).min(), 2.0, 4.0, "easy")
-	assert_between((leads[1] as Array).min(), 0.1, 1.0, "normal")
-	assert_lt((leads[2] as Array).max(), 0.0, "hard")
+## Checks by how much [param runs] finish behind [param player], from the least to the most.
+func _check_total(runs: Array[Run], player: Run, limits: Array) -> void:
+	for run: Run in runs:
+		var behind := run.total - player.total
+		var text := "%s is %.2f s behind the %s player" % [run.label, behind, player.label]
+		gut.p(text)
+		assert_between(behind, limits[0], limits[1], text)
 
 
 func test_chance_stays_within_the_variation() -> void:
@@ -297,6 +312,12 @@ func _add_run(driver: Driver, label: String) -> Run:
 	_track.add_child(run.car)
 	_runs.append(run)
 	return run
+
+
+func _add_pilot(pilot: LapTest.Autopilot, label: String) -> Run:
+	pilot.line = (_track.get_node(^"RacingLine") as Path2D).curve
+	pilot.brakes_for_hairpin = pilot is CautiousPilot
+	return _add_run(pilot, label)
 
 
 ## Lets every car drive its laps, counted by the track's own gates.
