@@ -258,6 +258,7 @@ The automated tests measure these in the game, with Godot 4.8. The movement, ste
 - **Whole loop:** two time trials from launch with only key presses: countdown, three laps, results, saved best time, Race again. The same for two versus races, with both players on their own keys, Rematch and the way back to the menu, and for winning and losing against the computer. In another race a car tries every cheat, and still gets three laps and the right total.
 - **Computer driver:** three laps without help and without touching a wall with five kinds of cars, on the test oval and on `tests/switchback_track.tscn`, a layout only for tests with bends both ways and 10 px between two roads. The starter car takes 7.83 seconds per lap on the oval, 0.19 less than if it never slowed down. Lap times at 30 and 120 ticks per second are within 2%. Laps also count from random places and directions, and after spins, resets and pushes. On a straight the steering turns back at most twice, and in these laps there are at least 0.4 seconds between letting go of the brake and pressing it again. Within one braking the pressure can go up and down a little.
 - **Recovery of computer cars:** cars trapped by walls, driving in circles, facing each other, with parked cars in the way and with somebody pushing against their nose for a whole race. Also a car whose tightest turn is wider than any hairpin here, from random places and directions. All get away and finish. Being put back never moves a car forward or onto another one, and never costs or gives a gate, a lap or a position.
+- **Avoidance:** at every level and on both layouts a computer car passes six parked cars in one lap, on straights, in bends and in or near the hairpin, and a slow car, all without touching. It stops behind cars that block the whole road. Alone it drives exactly as before avoidance was added. Outside the project check, 840 races of three laps with seven kinds of other drivers (parked, slow, erratic, clean, flat-out, weaving, equal computers), at all three levels and on both layouts: the computer drove nose first into the other car 0.04 times per race, and 1.17 times without avoidance. The average race took it 0.9 seconds less. Only behind a weaving driver on the switchback does the hard level lose a little, 0.2 seconds per race.
 - **Standings:** six races of four cars that drive at random, in reverse and the wrong way included, on the test oval and on a road with 10 px between its two straights. The positions match a second calculation from the cars' places alone.
 - **Results:** an autopilot's total and lap times match its crossings, worked out from its positions and the number of ticks, within 0.0005 seconds. Two cars that finish 2 px apart in the same tick get the right winner in either node order.
 
@@ -278,10 +279,33 @@ To use it, set its `racing_line` to the track's `RacingLine` and its `gates` to 
 5. **Slow down to turn around.** If the point ahead is more than 30° off the nose, the speed goes down further, until at 90° it is the highest at which the car still makes its tightest turn.
 
 - **Another line** on the same road works too: draw a second closed `Path2D` and set `racing_line` to it. No track needs one yet. With such a line the whole-line search after a reset can pick a neighboring road if its line is closer, so put cars down near their own line.
-- **Skill** `cornering` and `braking`, in the inspector group of that name, make a driver slower or more reckless without touching the car. `cornering` is the share of the possible speed in bends: 0.8 costs the starter car 0.5 seconds per lap on the oval, and above 1 it runs wide. `braking` is the share of the brakes it plans to use: with less it slows down earlier. The [difficulty levels](#difficulty) set both.
-- **Bends that are too tight** for a car, tighter than its tightest turn, still end at the wall. It then gets around with the help described below, unless the bend is far too tight: a car whose tightest turn has a radius of 140 px or more never gets through a corner of about 20 px and is put back there again and again. The starter car can turn with a radius of 29 px, and the tightest hairpin of the test layouts has 65.
-- **Other cars** are ignored until BR-060.
-- **Chance** plays a part only in getting unstuck. With the same `random_seed`, in the same race against the same drivers, it makes the same moves. 0, the default, makes every race different. Give each driver in a race another number.
+- **Skill** `cornering` and `braking`, in the inspector group of that name, make a driver slower or more reckless without touching the car. `cornering` is the share of the possible speed in bends: 0.8 costs the starter car 0.5 seconds per lap on the oval, and above 1 there is little effect on roads as wide as here, while on narrower ones the car hits walls. `braking` is the share of the brakes it plans to use: with less it slows down earlier. The [difficulty levels](#difficulty) set both.
+- **Bends that are too tight** for a car, tighter than its tightest turn, still end at the wall. It then gets around with the help described below, but not always: a car that hardly turns, with a tightest turn of 140 px radius or more, can fail to get through a very tight S-bend and is put back there again and again. The starter car can turn with a radius of 29 px, and the tightest hairpin of the test layouts has 65.
+- **Chance** plays a part only in getting unstuck. With the same `random_seed`, in the same race against the same drivers, it makes the same moves. 0, the default, makes every race different. Give each driver in a race another number. In the race against the computer, `ComputerSkill` can do that, see [Difficulty](#difficulty).
+
+#### Getting around other cars
+
+The driver looks at all cars in the group `cars` that are up to 600 px away. It knows only what a player can see: where they are, which way they point and how they move, but not what their drivers are pressing. Two small classes help it:
+
+- `Sighting` (`drivers/sighting.gd`) is one car as seen from the road: how far ahead along the racing line (`gap`), how far to the left of the line (`side`), how fast, how much of the road it blocks, and where the walls are there.
+- `Traffic` (`drivers/traffic.gd`) decides from the sightings which `side` to drive at and the `speed_limit` that does not run into a car ahead. It knows no track and no physics, so its decisions can be tested with made-up cars.
+
+`ComputerDriver` then aims at a point that far beside the line. The steps are:
+
+1. **Who matters?** A car that it would reach within 1.6 seconds, or that is beside it. For this it compares the other car's speed with the speed it could have there itself. Both brake for the same bend, so comparing the speeds of now would make it swing out in front of every corner. A car that is less than 20 px/s slower is followed.
+2. **Which side?** It considers the line itself and both sides of every car that matters, with 8 px of room. Places that are blocked, too close to a wall or behind a car right beside it drop out. The nearest to where it drives now wins, and leaving the side it has already chosen costs extra. This keeps it from going back and forth.
+3. **How fast?** As long as it is not yet beside the car ahead, it may only be so fast that 70% of its brakes are enough to slow down behind it. If there is a way past, it keeps rolling with at least 60 px/s, because a standing car cannot steer. If there is none, it waits behind.
+
+It does not block on purpose: it takes no notice of cars behind it, and goes back to the line once it is past. While it drives 35 px beside the line after [getting unstuck](#getting-unstuck), it does not look at others, because then a push may be the only way out. Alone on the road it drives exactly as if this section did not exist. Contact still happens, most of all with cars that change direction suddenly or run wide in front of it.
+
+With more than two cars, contact with walls is possible too: where there is no gap beside a group of cars, it may end up squeezed between them and the wall.
+
+Two limits to know before changing tracks or adding cars:
+
+- **Narrow roads:** to pass a car that stands on the line, the road has to be at least 78 px wide: both cars, 8 px between them and 10 px to the wall. `road_width` allows 60. On a narrower road the computer stops behind such a car, and only [getting unstuck](#getting-unstuck) takes it past, which costs some seconds.
+- **Many cars:** each driver looks at every other car, so the time per tick grows with the square of their number. In the review it was 0.23 ms for two computer cars and 1.3 ms for six. Measure again before larger fields, most of all in a browser.
+
+The constants at the top of `traffic.gd` can be tuned without knowing the rest.
 
 #### Getting unstuck
 
@@ -296,7 +320,7 @@ Three rules make sure that being put back never helps:
 - **20 px before the gate.** A car that stood right on the line may not have been counted yet. If it was, passing again changes nothing.
 - **Not behind a gate it has not passed** since it was last put down. A car that is blocked on the grid stays there and does not lose a third of a lap.
 
-So the driver follows only its own way along the line and does not have to ask the race. If another car is at that place, or gets there within half a second, it goes up to nine times 40 px farther back. If all of that is taken, it goes on trying to drive away.
+So the driver follows only its own way along the line and does not have to ask the race. If another car is at that place, or gets there within a second, it goes up to nine times 40 px farther back. If all of that is taken, it goes on trying to drive away.
 
 The autopilots in the tests stay separate. They check the car's handling, so they must not change when the computer driver gets better.
 
@@ -417,7 +441,7 @@ For comparison, the flat-out autopilot of the lap test takes 8.11 seconds and sc
   - `LEAST_GAP`: how far apart the levels are at least. Lower it only if they should be closer together
 
   Also update the table and the times above.
-- **Races differ a little.** In every race the cornering is up to `variation` higher or lower. `ComputerSkill` in `computer_race.tscn` draws it once, when the race opens. Its `random_seed` makes a race repeatable. 0, the default, does not.
+- **Races differ a little.** In every race the cornering is up to `variation` higher or lower. `ComputerSkill` in `computer_race.tscn` draws it once, when the race opens. Its `random_seed` makes the computer drivers repeatable, with one number for the whole race: it also gives each of them a `random_seed` of its own, unless that is already set. 0, the default, does not.
 - **The choice is kept** by `DifficultySettings` in `difficulty.json`, as the `id` of the level. A missing or damaged file means normal. If saving fails, the choice still counts until the game closes, but the screen does not say so. Do not change an `id`: whoever chose that level would be back at normal.
 - **The results show the level**, below the table.
 - For another level, add a file and put it into `DifficultySettings.LEVELS`.

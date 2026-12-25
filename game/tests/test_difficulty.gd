@@ -192,6 +192,41 @@ func test_races_differ_unless_they_have_the_same_seed() -> void:
 	assert_ne(values[4], values[5])
 
 
+# One number for the whole race, so that it can be repeated.
+func test_the_seed_of_the_race_also_gives_each_driver_one() -> void:
+	var seeds: Array[Array] = []
+	var speeds: Array[float] = []
+	for random_seed: int in [5, 5, 6, 0]:
+		var skill := ComputerSkill.new()
+		skill.random_seed = random_seed
+		skill.cars = Node2D.new()
+		skill.add_child(skill.cars)
+		var drivers: Array[ComputerDriver] = []
+		for i: int in 3:
+			var car: Car = CAR_SCENE.instantiate()
+			var driver := ComputerDriver.new()
+			car.add_child(driver)
+			car.driver = driver
+			skill.cars.add_child(car)
+			drivers.append(driver)
+		drivers[2].random_seed = 77
+		add_child(skill)
+		seeds.append(drivers.map(func(driver: ComputerDriver) -> int: return driver.random_seed))
+		speeds.append(drivers[0].cornering)
+		skill.free()
+	assert_eq(seeds[0], seeds[1], "same race, same drivers")
+	assert_ne(seeds[0][0], seeds[0][1], "another one for each driver")
+	assert_does_not_have(seeds[0], 0)
+	assert_ne(seeds[0][0], seeds[2][0], "another race, other drivers")
+	for of_race: Array in seeds:
+		assert_eq(of_race[2], 77, "set by hand")
+	assert_eq(seeds[3], [0, 0, 77], "without a seed, all is left to chance")
+
+	# The levels are drawn first, so their lap times stay as they were measured.
+	var level := DifficultySettings.get_level()
+	assert_eq(speeds[0], _make_driver(level, 5).cornering)
+
+
 func test_results_name_the_level_only_against_the_computer() -> void:
 	_choose(HARD)
 	for path: String in [StartScreen.RACE_PATH, StartScreen.TIME_TRIAL_PATH,
