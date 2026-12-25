@@ -72,6 +72,45 @@ func test_stays_away_from_the_walls() -> void:
 	assert_almost_eq(traffic.side, -32.0, 0.1, "no room on the nearer side")
 
 
+# The walls can be closer beside one car than beside the other.
+func test_keeps_to_the_narrowest_part_of_the_road() -> void:
+	for side: float in [-10.0, 10.0] as Array[float]:
+		var narrow := _see(150.0, side, 0.0)
+		narrow.left_edge = 20.0 if side < 0.0 else 70.0
+		narrow.right_edge = -20.0 if side > 0.0 else -70.0
+		var wide := _see(160.0, side, 0.0)
+		var others: Array[Sighting] = [narrow, wide]
+		# The order must not matter.
+		for i: int in 2:
+			others.reverse()
+			var traffic := Traffic.new()
+			_update(traffic, _see(0.0, 0.0, 300.0), others, 60)
+			assert_almost_eq(traffic.side, side + signf(side) * 22.0, 0.1)
+
+
+# At once would be a jerk, and too slowly would be too late.
+func test_changes_over_within_a_moment() -> void:
+	var traffic := Traffic.new()
+	_update(traffic, _see(0.0, 0.0, 300.0), [_see(150.0, 0.0, 0.0)], 6)
+	assert_between(absf(traffic.side), 10.0, 16.0, "of 22 px after 0.1 seconds")
+
+
+# The other side is nearer to the line, but farther from the car.
+func test_passes_on_the_side_where_it_already_is() -> void:
+	var traffic := Traffic.new()
+	_update(traffic, _see(0.0, 15.0, 300.0), [_see(150.0, 3.0, 0.0)], 60)
+	assert_almost_eq(traffic.side, 25.0, 0.1)
+
+
+func test_prefers_the_line_if_it_is_almost_there() -> void:
+	var traffic := Traffic.new()
+	_update(traffic, _see(0.0, 22.0, 300.0), [_see(150.0, 0.0, 0.0)], 60)
+	assert_almost_eq(traffic.side, 22.0, 0.1, "passes on the left")
+	# This car leaves the line free, and also the place where it wanted to go.
+	_update(traffic, _see(0.0, 2.0, 300.0), [_see(150.0, 44.0, 0.0)], 60)
+	assert_eq(traffic.side, 0.0)
+
+
 func test_does_not_change_its_mind_over_a_little_movement() -> void:
 	var traffic := Traffic.new()
 	var me := _see(0.0, 0.0, 300.0)

@@ -300,6 +300,11 @@ It does not block on purpose: it takes no notice of cars behind it, and goes bac
 
 With more than two cars, contact with walls is possible too: where there is no gap beside a group of cars, it may end up squeezed between them and the wall.
 
+Two limits to know before changing tracks or adding cars:
+
+- **Narrow roads:** to pass a car that stands on the line, the road has to be at least 78 px wide: both cars, 8 px between them and 10 px to the wall. `road_width` allows 60. On a narrower road the computer stops behind such a car, and only [getting unstuck](#getting-unstuck) takes it past, which costs some seconds.
+- **Many cars:** each driver looks at every other car, so the time per tick grows with the square of their number. In the review it was 0.23 ms for two computer cars and 1.3 ms for six. Measure again before larger fields, most of all in a browser.
+
 The constants at the top of `traffic.gd` can be tuned without knowing the rest.
 
 #### Getting unstuck
