@@ -14,7 +14,9 @@ set -uo pipefail
 
 GODOT_VERSION=4.8
 CHECK_TIMEOUT="${CHECK_TIMEOUT:-180}"
-ERROR_PATTERN='ERROR:'
+# Two files with one UID are only a warning, until somebody saves one in the editor.
+# Godot gives it when it imports them for the first time. load_all.gd always looks.
+ERROR_PATTERN='ERROR:|UID duplicate detected'
 
 step_pid=""
 temp_dir=""
@@ -83,7 +85,7 @@ report() {
     reason="stopped after $CHECK_TIMEOUT seconds"
   elif [ "$status" -ne 0 ]; then
     reason="exit code $status"
-  elif [ "$name" != tests ] && grep -q "$ERROR_PATTERN" "$log"; then
+  elif [ "$name" != tests ] && grep -Eq "$ERROR_PATTERN" "$log"; then
     # Tests may raise errors on purpose. There, GUT and gut_post_run.gd decide.
     reason="errors in the output"
   elif [ -n "$proof" ] && [ -z "$summary" ]; then
@@ -96,9 +98,9 @@ report() {
   fi
   failed=1
   echo "FAIL  $name: $reason"
-  if grep -q "$ERROR_PATTERN" "$log"; then
+  if grep -Eq "$ERROR_PATTERN" "$log"; then
     echo "----- errors"
-    grep -A 3 "$ERROR_PATTERN" "$log" | head -n 60
+    grep -E -A 3 "$ERROR_PATTERN" "$log" | head -n 60
   fi
   echo "----- last lines"
   tail -n 40 "$log"

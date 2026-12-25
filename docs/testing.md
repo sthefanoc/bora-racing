@@ -9,6 +9,7 @@ Run the relevant rows after each feature. Repeat all implemented rows before a m
 | Lap integrity | Cross the finish repeatedly, drive a lap the wrong way, back up over the finish, press R just before it | No false lap. The next normal lap counts | |
 | Race | Hold W during the countdown, then drive three laps | The car waits for "Go!". Laps and clock are right, and the results open on the third finish | |
 | Against the computer | Win a race, then stand still for a few seconds at the start of another and finish it | The first ends with your finish. In the second you can finish after "Computer wins!". Enter starts another race | |
+| Level | Change the level on the start screen, race, close the game and open it again | The results name the level, and it is still chosen after the relaunch | |
 | Shared keyboard | Hold W + A and Up + Right together, then try both fire keys | Both drivers respond. Try different bindings or a gamepad if the keyboard drops keys | |
 | Keys | Change a key of each player on the Controls screen, race, close the game and open it again | The new keys drive at once and after a relaunch. The start screen shows them | |
 | Controllers | Do the [controller test](playtests/README.md#5-controller-test) with real controllers | Every step works. Never done yet: so far only synthetic input has been tested | |
@@ -37,7 +38,7 @@ GODOT=/Applications/Godot.app/Contents/MacOS/Godot game/tools/check.sh
 | Step | What it checks |
 | --- | --- |
 | import | Assets import without errors |
-| load | Every script, scene and resource outside `addons` loads, even if nothing uses it yet, and no scene loses nodes |
+| load | Every script, scene and resource outside `addons` loads, even if nothing uses it yet, no scene loses nodes, and no two files share a UID |
 | smoke | The main scene opens, and key presses lead through a race against the computer, a time trial and a versus race. Each runs for 240 frames, which includes the countdown and a second of racing, without errors |
 | tests | Every GUT test runs and passes, and no test is left out because of its name or folder |
 

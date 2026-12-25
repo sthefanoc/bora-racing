@@ -14,7 +14,8 @@ const PLAYERS: Array[Player] = [
 const CONTROLS_PATH := "res://ui/controls_screen.tscn"
 const ARROW_KEYS: Array[Key] = [KEY_UP, KEY_LEFT, KEY_DOWN, KEY_RIGHT]
 
-@onready var _race: Button = $Center/Panel/Rows/Race
+@onready var _race: Button = $Center/Panel/Rows/Computer/Race
+@onready var _level: Button = $Center/Panel/Rows/Computer/Level
 @onready var _time_trial: Button = $Center/Panel/Rows/Modes/TimeTrial
 @onready var _versus: Button = $Center/Panel/Rows/Modes/Versus
 @onready var _controls: Button = $Center/Panel/Rows/More/Controls
@@ -44,6 +45,7 @@ static func _change_scene(tree: SceneTree, path: String) -> void:
 
 func _ready() -> void:
 	_race.pressed.connect(_open_mode.bind(RACE_PATH, 1))
+	_level.pressed.connect(_on_level_pressed)
 	_time_trial.pressed.connect(_open_mode.bind(TIME_TRIAL_PATH, 1))
 	_versus.pressed.connect(_open_mode.bind(VERSUS_PATH, 2))
 	_controls.pressed.connect(func() -> void: _change_scene(get_tree(), CONTROLS_PATH))
@@ -54,12 +56,23 @@ func _ready() -> void:
 		_show_controls(PLAYERS[i].number)
 		_player_names[i].text = PLAYERS[i].get_display_name()
 		_player_names[i].modulate = PLAYERS[i].color
+	_show_level()
 	_race.grab_focus()
 
 
 func _open_mode(path: String, players: int) -> void:
 	Controllers.current.deal(players)
 	_change_scene(get_tree(), path)
+
+
+# If it cannot be saved, it still counts until the game closes.
+func _on_level_pressed() -> void:
+	DifficultySettings.choose_next()
+	_show_level()
+
+
+func _show_level() -> void:
+	_level.text = "Level: %s" % DifficultySettings.get_level().title
 
 
 # Also shows whether the game has noticed a controller, and whose it is.
