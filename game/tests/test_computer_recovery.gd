@@ -78,6 +78,25 @@ func test_reverses_first_and_is_put_back_at_the_last_gate_after_three_seconds() 
 	assert_eq(laps.laps, 1, "the lap still counts")
 
 
+# How long it reverses and to which side it drives then is random.
+func test_is_never_put_back_much_before_or_after_three_seconds() -> void:
+	await _add_track(OVAL)
+	var ticks: Dictionary[Car, int] = {}
+	for i: int in 10:
+		ticks[_add_car(_on_line(300.0 + 50.0 * i))] = 0
+	await _run_ticks(1)
+	for car: Car in ticks:
+		_trap(car)
+	for tick: int in LONG_ENOUGH:
+		await _run_ticks(1)
+		for car: Car in ticks:
+			if ticks[car] == 0 and (_pilot(car) as Counting).times_put_back > 0:
+				ticks[car] = tick
+	gut.p("put back after %s ticks" % [ticks.values()])
+	assert_gte(ticks.values().min(), 175)
+	assert_lte(ticks.values().max(), 230)
+
+
 # Else it would lose a third of a lap if somebody blocks it on the grid.
 func test_is_never_put_behind_the_place_where_it_started() -> void:
 	await _add_track(OVAL)
