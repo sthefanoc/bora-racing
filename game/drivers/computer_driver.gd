@@ -35,7 +35,9 @@ const SEARCH_STEP := 10.0
 ## the last place means nothing.
 const PUSH_OUT := 1.0
 
-## After getting nowhere for this many seconds, the car reverses. See [Headway].
+## After getting nowhere for this many seconds, the car reverses. See [Headway]. A car that
+## accelerates by 30 px/s² or less needs longer for the first 20 px, so it would never get
+## going. For such a car, raise this.
 const PATIENCE := 1.0
 ## How long it reverses, in seconds. It picks a new time for each try, so that two cars
 ## that block each other do not do the same forever.
@@ -56,7 +58,7 @@ const GATE_DISTANCE := 20.0
 const SPOT_COUNT := 10
 const SPOT_STEP := 40.0
 ## A place is free if no car gets there within this many seconds.
-const CLEAR_TIME := 0.5
+const CLEAR_TIME := 1.0
 
 ## It looks at the cars up to this far away, in px.
 const SIGHT := 600.0
@@ -79,9 +81,9 @@ const MOST_CORRECTION := 20.0
 ## The track's Gates. A stuck car is put back at the one it passed last. Without them, it
 ## is put back on the line where it is.
 @export var gates: Node2D
-## With the same number and the same other cars, it always drives the same way. Give each
-## driver in a race another number, or two that block each other make the same moves forever.
-## 0 makes every drive a little different.
+## The same number gives the same driving, as long as the other cars also drive the same. Give
+## each driver in a race another one, or two that block each other make the same moves
+## forever. 0 makes every drive a little different.
 @export var random_seed := 0:
 	set(value):
 		random_seed = value
@@ -239,9 +241,9 @@ func _put_back(car: Car) -> bool:
 	for i: int in SPOT_COUNT:
 		var offset := fposmod(
 				place - _get_way_back() - i * SPOT_STEP, curve.get_baked_length())
-		var spot := racing_line.global_transform * curve.sample_baked_with_rotation(offset)
-		if _is_free(spot.origin, car):
-			car.reset_to(spot)
+		if _is_free(offset, car):
+			car.reset_to(
+					racing_line.global_transform * curve.sample_baked_with_rotation(offset))
 			_begin_at(offset)
 			return true
 	return false
@@ -264,15 +266,17 @@ func _get_way_back() -> float:
 	return clampf(_way, 0.0, way_back)
 
 
-## Returns whether [param car] would touch no other car at [param spot], also not one that
-## is just coming.
-func _is_free(spot: Vector2, car: Car) -> bool:
+## Returns whether [param car] would touch no other car at the place [param offset] on the
+## line, also not one that is just coming along the road.
+func _is_free(offset: float, car: Car) -> bool:
 	for other: Car in car.get_tree().get_nodes_in_group(&"cars"):
 		if other == car:
 			continue
-		var there := Geometry2D.get_closest_point_to_segment(spot, other.global_position,
-				other.global_position + other.velocity * CLEAR_TIME)
-		if there.distance_to(spot) < (car.get_half_size() + other.get_half_size()).length():
+		var seen := Sighting.of(other, racing_line, offset)
+		var room := (car.get_half_size() + other.get_half_size()).length()
+		var gap_later := seen.gap + seen.speed * CLEAR_TIME
+		var is_there := (minf(seen.gap, gap_later) < room and maxf(seen.gap, gap_later) > -room)
+		if is_there and absf(seen.side) < room:
 			return false
 	return true
 

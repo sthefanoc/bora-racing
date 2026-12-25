@@ -29,12 +29,6 @@ class Counting extends ComputerDriver:
 		return is_done
 
 
-## Drives as if it were alone, so it stays behind a slow car instead of passing it.
-class Blind extends Counting:
-	func _look_around(_car: Car, _ahead: float) -> Array[Sighting]:
-		return []
-
-
 ## Always steers to the right, so it drives in circles.
 class Circling extends ComputerDriver:
 	func _get_steer(_car: Car, _angle: float, _distance: float) -> float:
@@ -82,6 +76,19 @@ func test_reverses_first_and_is_put_back_at_the_last_gate_after_three_seconds() 
 	box.free()
 	await _run_until_lap(laps, 20.0)
 	assert_eq(laps.laps, 1, "the lap still counts")
+
+
+func test_is_put_back_at_whichever_gate_it_passed_last() -> void:
+	await _add_track(OVAL)
+	for gate: int in [1, 2] as Array[int]:
+		var car := _add_car(_on_line(_gate_place(gate) - 60.0))
+		await _drive_to(car, _gate_place(gate) + 80.0)
+		var box := _trap(car)
+		assert_true(await _wait_for_reset(car))
+		var spot := _on_line(_gate_place(gate) - 20.0)
+		assert_almost_eq(car.global_position, spot.origin, Vector2.ONE, "gate %d" % gate)
+		box.free()
+		car.free()
 
 
 # How long it reverses and to which side it drives then is random.
@@ -156,13 +163,13 @@ func test_is_not_put_back_onto_or_in_front_of_another_car() -> void:
 		for tick: int in LONG_ENOUGH:
 			if is_moving:
 				# Always about to arrive, at 300 px/s.
-				other.reset_to(_on_line(gate - 110.0))
+				other.reset_to(_on_line(gate - 260.0))
 				other.velocity = other.global_transform.x * 300.0
 			before = car.global_position
 			await _run_ticks(1)
 			if car.global_position.distance_to(before) > 40.0:
 				break
-		assert_almost_eq(_pilot(car).place, gate - (180.0 if is_moving else 60.0), 2.0,
+		assert_almost_eq(_pilot(car).place, gate - (300.0 if is_moving else 60.0), 2.0,
 				"behind the %s car" % ("moving" if is_moving else "parked"))
 		car.free()
 		other.free()
@@ -179,6 +186,11 @@ func test_waits_while_there_is_no_free_place() -> void:
 		blockers.append(_add_car(_on_line(gate - 40.0 * i), STARTER, null))
 		blockers[-1].add_to_group(&"cars")
 	assert_false(await _wait_for_reset(car), "nowhere to go")
+	var reversing := 0
+	for tick: int in 180:
+		await _run_ticks(1)
+		reversing += int(car.brake > 0.0)
+	assert_gt(reversing, 20, "still tries to get out by itself")
 	for blocker: Car in blockers:
 		blocker.free()
 	assert_true(await _wait_for_reset(car), "goes as soon as there is room")
@@ -311,6 +323,28 @@ func test_does_not_always_reverse_for_the_same_time() -> void:
 	assert_gt(different.size(), 2, "times in ticks: %s" % [ticks.values()])
 
 
+# The race simulations need this to repeat a race.
+func test_the_same_seed_makes_the_same_moves() -> void:
+	await _add_track(OVAL)
+	var cars: Array[Car] = []
+	for random_seed: int in [5, 5, 6, 0, 0] as Array[int]:
+		cars.append(_add_car(_on_line(300.0)))
+		_pilot(cars[-1]).random_seed = random_seed
+	await _run_ticks(1)
+	_trap(cars[0])
+	# How much the first car drives differently from the second and the third one, and the
+	# last two from each other.
+	var differences: Array[float] = [0.0, 0.0, 0.0]
+	for tick: int in 170:
+		await _run_ticks(1)
+		differences[0] += absf(cars[0].speed - cars[1].speed) + absf(cars[0].steer - cars[1].steer)
+		differences[1] += absf(cars[0].speed - cars[2].speed) + absf(cars[0].steer - cars[2].steer)
+		differences[2] += absf(cars[3].speed - cars[4].speed) + absf(cars[3].steer - cars[4].steer)
+	assert_eq(differences[0], 0.0, "same seed")
+	assert_gt(differences[1], 1.0, "another seed")
+	assert_gt(differences[2], 1.0, "0 is random")
+
+
 # Turning around takes a while, and leads backward at first.
 func test_a_car_that_only_turns_around_is_not_stuck() -> void:
 	var random := RandomNumberGenerator.new()
@@ -330,10 +364,12 @@ func test_a_car_that_only_turns_around_is_not_stuck() -> void:
 		_track.free()
 
 
+# On the long straight, where walls leave no room to pass.
 func test_a_car_behind_a_very_slow_one_is_not_stuck() -> void:
 	await _add_track(OVAL)
+	_narrow_road(Vector2(700, 630))
 	var slow := _add_car(_on_line(300.0), _make_stats(40.0, 240.0, 3.5, 100.0, 700.0))
-	var car := _add_car(_on_line(260.0), STARTER, Blind.new())
+	var car := _add_car(_on_line(260.0))
 	slow.add_to_group(&"cars")
 	car.add_to_group(&"cars")
 	var reversing := 0
@@ -465,7 +501,7 @@ func test_finishes_a_race_against_a_player_who_blocks_it() -> void:
 	rival.driver = pusher
 	add_child_autofree(race)
 	_use_track(race.get_node(^"Track"))
-	_pilot(car)._random.seed = 57
+	_pilot(car).random_seed = 57
 	var standings: Standings = race.get_node(^"Standings")
 	await _run_ticks(200)
 	get_tree().paused = true
@@ -572,7 +608,7 @@ func _make_pilot(car: Car, pilot: ComputerDriver) -> ComputerDriver:
 	pilot.gates = _track.get_node(^"Gates")
 	# The same in every run of the tests, but different for each car.
 	_seed += 1
-	pilot._random.seed = _seed
+	pilot.random_seed = _seed
 	car.add_child(pilot)
 	return pilot
 
@@ -596,6 +632,20 @@ func _trap(car: Car) -> StaticBody2D:
 	return box
 
 
+## Leaves 40 px of road for 500 px, along a straight that runs to the right.
+func _narrow_road(center: Vector2) -> void:
+	var walls := StaticBody2D.new()
+	walls.position = center
+	for side: float in [-25.0, 25.0] as Array[float]:
+		var shape := RectangleShape2D.new()
+		shape.size = Vector2(500, 10)
+		var wall := CollisionShape2D.new()
+		wall.shape = shape
+		wall.position.y = side
+		walls.add_child(wall)
+	_track.add_child(walls)
+
+
 func _count_laps(car: Car) -> LapProgress:
 	var gates := _track.get_node(^"Gates").get_children()
 	var laps := LapProgress.new(gates.size())
@@ -608,7 +658,8 @@ func _count_laps(car: Car) -> LapProgress:
 	return laps
 
 
-## Lets the cars drive until each has a lap, and checks every time one is put back.
+## Lets the cars drive until each has a lap, and checks every time one is put back. A car
+## that nobody can touch is switched off after its lap, to save time.
 func _check_first_laps(counts: Dictionary[Car, LapProgress], seconds: float) -> void:
 	var resets := 0
 	var most_gained := 0.0
@@ -619,6 +670,8 @@ func _check_first_laps(counts: Dictionary[Car, LapProgress], seconds: float) -> 
 			positions[car] = car.global_position
 		await _run_ticks(1)
 		for car: Car in counts:
+			if counts[car].laps > 0 and not car.is_in_group(&"cars"):
+				car.process_mode = Node.PROCESS_MODE_DISABLED
 			if car.global_position.distance_to(positions[car]) < 25.0:
 				continue
 			resets += 1

@@ -279,9 +279,9 @@ To use it, set its `racing_line` to the track's `RacingLine` and its `gates` to 
 5. **Slow down to turn around.** If the point ahead is more than 30° off the nose, the speed goes down further, until at 90° it is the highest at which the car still makes its tightest turn.
 
 - **Another line** on the same road works too: draw a second closed `Path2D` and set `racing_line` to it. No track needs one yet. With such a line the whole-line search after a reset can pick a neighboring road if its line is closer, so put cars down near their own line.
-- **Skill** `cornering` and `braking`, in the inspector group of that name, make a driver slower or more reckless without touching the car. `cornering` is the share of the possible speed in bends: 0.8 costs the starter car 0.5 seconds per lap on the oval, and above 1 there is little effect on roads as wide as here, while on narrower ones the car hits walls. `braking` is the share of the brakes it plans to use: with less it slows down earlier. The [difficulty levels](#difficulty) set both.
-- **Bends that are too tight** for a car, tighter than its tightest turn, still end at the wall. It then gets around with the help described below. The starter car can turn with a radius of 29 px, and the tightest hairpin of the test layouts has 65.
-- **The same drive again** needs the same `random_seed`, the same car and the same other cars. Only getting unstuck uses chance. 0, the default, makes every drive different. Give each driver in a race another number.
+- **Skill** `cornering` and `braking`, in the inspector group of that name, make a driver slower or more reckless without touching the car. `cornering` is the share of the possible speed in bends: 0.8 costs the starter car 0.5 seconds per lap on the oval, and above 1 it runs wide. `braking` is the share of the brakes it plans to use: with less it slows down earlier. The [difficulty levels](#difficulty) set both.
+- **Bends that are too tight** for a car, tighter than its tightest turn, still end at the wall. It then gets around with the help described below, unless the bend is far too tight: a car whose tightest turn has a radius of 140 px or more never gets through a corner of about 20 px and is put back there again and again. The starter car can turn with a radius of 29 px, and the tightest hairpin of the test layouts has 65.
+- **Chance** plays a part only in getting unstuck. With the same `random_seed`, in the same race against the same drivers, it makes the same moves. 0, the default, makes every race different. Give each driver in a race another number.
 
 #### Getting around other cars
 
@@ -302,7 +302,7 @@ The constants at the top of `traffic.gd` can be tuned without knowing the rest.
 
 #### Getting unstuck
 
-A computer car is stuck when it gets nowhere: neither 20 px farther along the line than before, nor 15° closer to race direction. Speed does not count, because a car can also push against a wall or drive in circles. A car that is only slow, or that turns around, does get somewhere. The driver is not asked during the countdown, a pause or after the finish, so that time does not count either.
+A computer car is stuck when it gets nowhere: neither 20 px farther along the line than before, nor 15° closer to race direction. Speed does not count, because a car can also push against a wall or drive in circles. A car that is only slow, or that turns around, does get somewhere. The driver is not asked during the countdown, a pause or after the finish, so that time does not count either. A car with very little acceleration, 30 px/s² or less, takes too long for the first 20 px and keeps reversing. The starter car has 240.
 
 1. **After one second** it reverses for 0.4 to 0.9 seconds. Then it drives on 35 px beside the line for a while, on the left or on the right, to get past whatever was in the way. Time and side are random, so that two cars that block each other do not repeat the same moves forever.
 2. **After three seconds** it is put back at the gate it passed last, on the line and facing forward, if it still has not come past the place where it got stuck. If it is still on its way there after reversing, it gets the time to try.
@@ -313,7 +313,7 @@ Three rules make sure that being put back never helps:
 - **20 px before the gate.** A car that stood right on the line may not have been counted yet. If it was, passing again changes nothing.
 - **Not behind a gate it has not passed** since it was last put down. A car that is blocked on the grid stays there and does not lose a third of a lap.
 
-So the driver follows only its own way along the line and does not have to ask the race. If another car is at that place, or gets there within half a second, it goes up to nine times 40 px farther back. If all of that is taken, it goes on trying to drive away.
+So the driver follows only its own way along the line and does not have to ask the race. If another car is at that place, or gets there within a second, it goes up to nine times 40 px farther back. If all of that is taken, it goes on trying to drive away.
 
 The autopilots in the tests stay separate. They check the car's handling, so they must not change when the computer driver gets better.
 
