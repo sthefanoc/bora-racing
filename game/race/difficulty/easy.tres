@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Difficulty" format=3 uid="uid://4fj3tpptp07g"]
+
+[ext_resource type="Script" uid="uid://bq6ojdlyg4k70" path="res://race/difficulty.gd" id="1_difficulty"]
+
+[resource]
+script = ExtResource("1_difficulty")
+id = &"easy"
+title = "Easy"
+cornering = 0.7
+braking = 0.5
+variation = 0.03

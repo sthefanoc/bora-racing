@@ -39,8 +39,9 @@ func after_each() -> void:
 
 func test_two_races_from_launch_with_only_the_keyboard() -> void:
 	await _launch()
-	_hold([KEY_DOWN])
-	_hold([])
+	for i: int in 2:
+		_hold([KEY_DOWN])
+		_hold([])
 	_hold([KEY_ENTER])
 	_hold([])
 	await _expect_new_race()
@@ -103,7 +104,7 @@ func test_winning_and_losing_against_the_computer_with_only_the_keyboard() -> vo
 
 func test_two_versus_races_from_launch_with_only_the_keyboard() -> void:
 	await _launch()
-	for i: int in 2:
+	for i: int in 3:
 		_hold([KEY_DOWN])
 		_hold([])
 	_hold([KEY_ENTER])

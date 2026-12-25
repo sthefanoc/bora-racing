@@ -48,11 +48,11 @@ func _play() -> void:
 	# The start screen has the focus on its first button.
 	if not await _race([KEY_ENTER], StartScreen.RACE_PATH):
 		return
-	# Menu in the pause panel, then the second and the third button.
-	if not await _race([KEY_ESCAPE, KEY_UP, KEY_ENTER, KEY_DOWN, KEY_ENTER],
+	# Menu in the pause panel, then the third and the fourth button. The second is the level.
+	if not await _race([KEY_ESCAPE, KEY_UP, KEY_ENTER, KEY_DOWN, KEY_DOWN, KEY_ENTER],
 			StartScreen.TIME_TRIAL_PATH):
 		return
-	if not await _race([KEY_ESCAPE, KEY_UP, KEY_ENTER, KEY_DOWN, KEY_DOWN, KEY_ENTER],
+	if not await _race([KEY_ESCAPE, KEY_UP, KEY_ENTER, KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_ENTER],
 			StartScreen.VERSUS_PATH):
 		return
 	# check.sh requires this line, so stopping early never counts as success.

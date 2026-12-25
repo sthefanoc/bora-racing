@@ -127,8 +127,8 @@ func test_player_2_can_have_the_only_controller() -> void:
 	ControlSettings.set_single_controller_player(2)
 	await _open_start_screen()
 	assert_eq(_shown_controls(), ["W A S D", "Arrow keys or controller"])
-	_tap_button(0, JOY_BUTTON_DPAD_DOWN)
-	_tap_button(0, JOY_BUTTON_DPAD_DOWN)
+	for i: int in 3:
+		_tap_button(0, JOY_BUTTON_DPAD_DOWN)
 	_tap_button(0, JOY_BUTTON_A)
 	await _expect_race()
 	_push(0, JOY_AXIS_TRIGGER_RIGHT, 1.0)
@@ -152,7 +152,8 @@ func test_the_only_controller_drives_whoever_plays_alone() -> void:
 		await _open_start_screen()
 		assert_eq(_shown_controls(), ["W A S D", "Arrow keys or controller"])
 		if mode == StartScreen.TIME_TRIAL_PATH:
-			_tap_button(0, JOY_BUTTON_DPAD_DOWN)
+			for i: int in 2:
+				_tap_button(0, JOY_BUTTON_DPAD_DOWN)
 		_tap_button(0, JOY_BUTTON_A)
 		await _expect_race()
 		assert_eq(_race.scene_file_path, mode)
@@ -280,7 +281,7 @@ func test_full_tilt_drives_exactly_like_the_keys() -> void:
 func test_the_stick_moves_the_focus_one_step_per_push() -> void:
 	_plug_in(0)
 	await _open_start_screen()
-	for expected: String in ["TimeTrial", "Versus", "Controls", "Quit", "Race"]:
+	for expected: String in ["Level", "TimeTrial", "Versus", "Controls", "Quit", "Race"]:
 		# Trembling around the limit is still one push.
 		for value: float in [0.3, 0.5, 0.7, 0.55, 0.62, 1.0, 0.58, 0.61, 0.45, 0.65]:
 			await get_tree().process_frame
@@ -307,7 +308,7 @@ func test_any_controller_moves_the_focus_with_the_d_pad() -> void:
 	for device: int in 3:
 		_plug_in(device)
 		_tap_button(device, JOY_BUTTON_DPAD_DOWN)
-		assert_eq(_focused(), "TimeTrial")
+		assert_eq(_focused(), "Level")
 		_tap_button(device, JOY_BUTTON_DPAD_UP)
 		assert_eq(_focused(), "Race")
 
@@ -316,9 +317,9 @@ func test_other_controls_do_nothing_on_the_start_screen() -> void:
 	_plug_in(0)
 	await _open_start_screen()
 	for button: JoyButton in [JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_START,
-			JOY_BUTTON_BACK, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
+			JOY_BUTTON_BACK, JOY_BUTTON_DPAD_LEFT]:
 		_tap_button(0, button)
-	for axis: JoyAxis in [JOY_AXIS_LEFT_X, JOY_AXIS_RIGHT_Y, JOY_AXIS_TRIGGER_RIGHT]:
+	for axis: JoyAxis in [JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y, JOY_AXIS_TRIGGER_RIGHT]:
 		_push(0, axis, 1.0)
 	await _run_ticks(3)
 	assert_is(get_tree().current_scene, StartScreen)
@@ -329,8 +330,8 @@ func test_other_controls_do_nothing_on_the_start_screen() -> void:
 func test_a_whole_visit_with_only_the_controller() -> void:
 	_plug_in(0)
 	await _open_start_screen()
-	_tap_button(0, JOY_BUTTON_DPAD_DOWN)
-	_tap_button(0, JOY_BUTTON_DPAD_DOWN)
+	for i: int in 3:
+		_tap_button(0, JOY_BUTTON_DPAD_DOWN)
 	_tap_button(0, JOY_BUTTON_A)
 	await _expect_race()
 	assert_eq(_race.scene_file_path, StartScreen.VERSUS_PATH)
