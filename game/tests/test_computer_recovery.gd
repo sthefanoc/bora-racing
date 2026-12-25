@@ -29,6 +29,12 @@ class Counting extends ComputerDriver:
 		return is_done
 
 
+## Drives as if it were alone, so it stays behind a slow car instead of passing it.
+class Blind extends Counting:
+	func _look_around(_car: Car, _ahead: float) -> Array[Sighting]:
+		return []
+
+
 ## Always steers to the right, so it drives in circles.
 class Circling extends ComputerDriver:
 	func _get_steer(_car: Car, _angle: float, _distance: float) -> float:
@@ -327,7 +333,7 @@ func test_a_car_that_only_turns_around_is_not_stuck() -> void:
 func test_a_car_behind_a_very_slow_one_is_not_stuck() -> void:
 	await _add_track(OVAL)
 	var slow := _add_car(_on_line(300.0), _make_stats(40.0, 240.0, 3.5, 100.0, 700.0))
-	var car := _add_car(_on_line(260.0))
+	var car := _add_car(_on_line(260.0), STARTER, Blind.new())
 	slow.add_to_group(&"cars")
 	car.add_to_group(&"cars")
 	var reversing := 0
