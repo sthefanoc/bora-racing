@@ -172,8 +172,8 @@ func test_a_car_that_drives_in_circles_is_stuck() -> void:
 # It needs more than three seconds to come back to where it got stuck.
 func test_a_slow_car_gets_the_time_to_drive_on_after_reversing() -> void:
 	await _add_track(OVAL)
-	var car := _add_car(_on_line(300.0), _make_stats(360.0, 40.0, 3.5, 100.0, 700.0))
-	await _run_ticks(1)
+	var car := _add_car(_on_line(300.0), _make_stats(360.0, 60.0, 3.5, 100.0, 700.0))
+	await _drive_to(car, 450.0)
 	var box := _trap(car)
 	for tick: int in 120:
 		if car.brake == 1.0:
@@ -182,7 +182,7 @@ func test_a_slow_car_gets_the_time_to_drive_on_after_reversing() -> void:
 	assert_eq(car.brake, 1.0, "reverses")
 	box.free()
 	assert_false(await _wait_for_reset(car))
-	assert_gt(_pilot(car).place, 350.0)
+	assert_gt(_pilot(car).place, 500.0)
 
 
 func test_without_gates_it_is_put_back_on_the_line_where_it_is() -> void:
