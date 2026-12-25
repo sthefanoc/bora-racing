@@ -13,9 +13,10 @@ const SEEN_AHEAD_TIME := 1.6
 const LEAST_ADVANTAGE := 20.0
 ## It stops to matter when it is this far behind, in px between the bumpers.
 const CLEAR_GAP := 6.0
-## Room to leave beside another car, and beside a wall, in px.
+## Room to leave beside another car, and beside a wall, in px. It never holds its place
+## exactly, and hitting a wall costs more than touching a car.
 const SIDE_ROOM := 8.0
-const WALL_ROOM := 6.0
+const WALL_ROOM := 10.0
 ## With less room than this beside a car ahead the driver slows down, in px.
 const TOUCH_ROOM := 2.0
 ## Where another car will be is guessed for up to this many seconds ahead.

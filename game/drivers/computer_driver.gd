@@ -65,6 +65,9 @@ const SIGHT := 600.0
 ## It steers by up to this many px more to the side while it is not yet where it should be.
 ## Aiming at a point ahead alone would let it cut corners into the car beside it.
 const MOST_CORRECTION := 20.0
+## For this it looks at where the car will be to the side in this many seconds. Else it would
+## swing past the place, and into the wall if that is near.
+const SWING_TIME := 0.2
 
 @export_group("Skill")
 ## Speed in bends, as a share of the highest one at which the car can still follow them.
@@ -156,7 +159,8 @@ func _avoid_others(car: Car, ahead: float) -> float:
 	_traffic.update(me, others, car.stats.brake_deceleration, car.get_physics_process_delta_time())
 	_side = _traffic.side
 	if _side != 0.0:
-		_side += clampf(_side - me.side, -MOST_CORRECTION, MOST_CORRECTION)
+		var soon := me.side + me.side_speed * SWING_TIME
+		_side += clampf(_side - soon, -MOST_CORRECTION, MOST_CORRECTION)
 	return _traffic.speed_limit
 
 

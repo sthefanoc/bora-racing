@@ -182,6 +182,32 @@ func test_gets_around_parked_cars() -> void:
 			_track.free()
 
 
+# At full speed it has to change over to the only gap, right beside the wall.
+func test_does_not_swing_into_the_wall() -> void:
+	for side: float in [-1.0, 1.0] as Array[float]:
+		await _add_track(OVAL)
+		var start := _place_of(Vector2(300, 630))
+		for i: int in 4:
+			var aside := Transform2D(0.0, Vector2(0, side * (18.0 - 20.0 * i)))
+			_add_car(_on_line(start + 420.0) * aside, null)
+		var car := _add_car(_on_line(start))
+		car.speed = STARTER.max_speed
+		var contacts := _count_contacts(car)
+		var wall_hits: Array[float] = []
+		car.wall_hit.connect(func(strength: float) -> void: wall_hits.append(strength))
+		var widest := 0.0
+		for tick: int in 110:
+			await _run_ticks(1)
+			widest = maxf(widest, absf(car.position.y - 630.0))
+		gut.p("swings to %.1f px beside the line" % widest)
+		assert_gt(_place_of(car.global_position), start + 450.0, "is past them")
+		assert_eq(contacts.touches, 0)
+		assert_eq(wall_hits, [] as Array[float])
+		# With 8 px of room, its place is 40 px beside the line.
+		assert_lt(widest, 45.0, "hardly swings past its place")
+		_track.free()
+
+
 func test_overtakes_a_slow_car() -> void:
 	for path: String in LAYOUTS:
 		var hits: Array[int] = []

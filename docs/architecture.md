@@ -298,6 +298,8 @@ The driver looks at all cars in the group `cars` that are up to 600 px away. It 
 
 It does not block on purpose: it takes no notice of cars behind it, and goes back to the line once it is past. While it drives 35 px beside the line after [getting unstuck](#getting-unstuck), it does not look at others, because then a push may be the only way out. Alone on the road it drives exactly as if this section did not exist. Contact still happens, most of all with cars that change direction suddenly or run wide in front of it.
 
+With more than two cars, contact with walls is possible too: where there is no gap beside a group of cars, it may end up squeezed between them and the wall.
+
 The constants at the top of `traffic.gd` can be tuned without knowing the rest.
 
 #### Getting unstuck
