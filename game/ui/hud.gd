@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## Shows the countdown, the race time, and the lap and last lap time of each player.
 ## With more than one car it also shows who is who and who is ahead, and once a car
-## has won, how long the others have left.
+## has won, how long the other players have left.
 ##
 ## It only reads the race. The labels sit on the infield of the test oval.
 
@@ -48,8 +48,8 @@ func _get_countdown_text() -> String:
 func _show_player(labels: Control, car: Car, has_rivals: bool) -> void:
 	var title: Label = labels.get_node(^"Title")
 	title.visible = has_rivals
-	title.text = "%s  %s" % [_get_name(car), _get_ordinal(standings.get_position(car))]
-	labels.modulate = _get_color(car)
+	title.text = "%s  %s" % [Player.get_name_of(car), _get_ordinal(standings.get_position(car))]
+	labels.modulate = Player.get_color_of(car)
 	# There is no lap after the last one. A finished car only rolls to a stop.
 	var lap := mini(race.get_laps(car) + 1, Race.LAP_COUNT)
 	(labels.get_node(^"Lap") as Label).text = "Lap %d/%d" % [lap, Race.LAP_COUNT]
@@ -65,20 +65,12 @@ func _show_finish() -> void:
 	if not _finish.visible:
 		return
 	var winner := finished[0]
-	_winner.text = "Draw!" if winner.is_draw else "%s wins!" % _get_name(winner.car)
-	_winner.modulate = Color.WHITE if winner.is_draw else _get_color(winner.car)
+	_winner.text = "Draw!" if winner.is_draw else "%s wins!" % Player.get_name_of(winner.car)
+	_winner.modulate = Color.WHITE if winner.is_draw else Player.get_color_of(winner.car)
 	_winner_time.text = TimeFormat.format_time(winner.total_time)
-	_time_left.text = "Race ends in %d" % ceili(race.finish_deadline - race.race_time)
-
-
-func _get_name(car: Car) -> String:
-	var player := Player.of(car)
-	return "Player %d" % player.number if player != null else str(car.name)
-
-
-func _get_color(car: Car) -> Color:
-	var player := Player.of(car)
-	return player.color if player != null else Color.WHITE
+	# Without a deadline only computer cars have finished, and the race goes on.
+	_time_left.text = "Finish your laps" if is_inf(race.finish_deadline) \
+			else "Race ends in %d" % ceili(race.finish_deadline - race.race_time)
 
 
 func _get_ordinal(position: int) -> String:
