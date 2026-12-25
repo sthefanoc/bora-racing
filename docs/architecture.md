@@ -285,7 +285,7 @@ To use it, set its `racing_line` to the track's `RacingLine` and its `gates` to 
 
 A computer car is stuck when it gets nowhere: neither 20 px farther along the line than before, nor 15° closer to race direction. Speed does not count, because a car can also push against a wall or drive in circles. A car that is only slow, or that turns around, does get somewhere. The driver is not asked during the countdown, a pause or after the finish, so that time does not count either.
 
-1. **After one second** it reverses for 0.4 to 0.9 seconds, then drives on. The time is random, so that two cars that block each other do not repeat the same moves forever.
+1. **After one second** it reverses for 0.4 to 0.9 seconds. Then it drives on 35 px beside the line for a while, on the left or on the right, to get past whatever was in the way. Time and side are random, so that two cars that block each other do not repeat the same moves forever.
 2. **After three seconds** it is put back at the gate it passed last, on the line and facing forward, if it still has not come past the place where it got stuck. If it is still on its way there after reversing, it gets the time to try.
 
 Three rules make sure that being put back never helps:

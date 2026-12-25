@@ -41,6 +41,10 @@ const PATIENCE := 1.0
 ## that block each other do not do the same forever.
 const SHORTEST_REVERSE := 0.4
 const LONGEST_REVERSE := 0.9
+## After reversing it drives this many px beside the line, on a random side, until it has
+## come this many px farther. Two cars that meet nose to nose get past each other that way.
+const ASIDE := 35.0
+const ASIDE_WAY := 150.0
 ## If reversing did not get it past the place where it got stuck, it is put back on the
 ## road, but not before this many seconds have passed since then.
 const RESET_TIME := 3.0
@@ -89,6 +93,9 @@ var _reverse_left := 0.0
 # Seconds that the car then still needs to come to a stop and roll forward again. Not
 # read from its speed, because another car could be pushing it backward all the time.
 var _roll_left := 0.0
+# How far beside the line it drives, in px, and up to which _way.
+var _aside := 0.0
+var _aside_until := -INF
 var _random := RandomNumberGenerator.new()
 
 
@@ -97,7 +104,10 @@ func drive(car: Car) -> void:
 	_get_unstuck(car)
 	var ahead := maxf(LOOK_AHEAD_RADII * _get_turn_radius(car.stats, 0.0),
 			LOOK_AHEAD_TIME * absf(car.speed))
-	var aim := racing_line.to_global(_sample(place + ahead)) - car.global_position
+	var target := _sample(place + ahead)
+	if _way < _aside_until:
+		target += _aside * _sample_direction(place + ahead).orthogonal()
+	var aim := racing_line.to_global(target) - car.global_position
 	var angle := angle_difference(car.global_rotation, aim.angle())
 	car.steer = _get_steer(car, angle, aim.length())
 	if _reverse_left > 0.0:
@@ -148,6 +158,7 @@ func _begin_at(offset: float) -> void:
 	_way = 0.0
 	_reverse_left = 0.0
 	_roll_left = 0.0
+	_aside_until = -INF
 	_overall.begin()
 	_attempt.begin()
 
@@ -175,6 +186,8 @@ func _get_unstuck(car: Car) -> void:
 		if _overall.idle_for < RESET_TIME or _put_back(car):
 			return
 	_has_reversed = true
+	_aside = ASIDE if _random.randf() < 0.5 else -ASIDE
+	_aside_until = _way + ASIDE_WAY
 	_reverse_left = _random.randf_range(SHORTEST_REVERSE, LONGEST_REVERSE)
 
 

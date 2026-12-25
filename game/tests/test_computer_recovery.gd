@@ -19,6 +19,16 @@ var _length := 0.0
 var _seed := 0
 
 
+## Counts how often it is put back.
+class Counting extends ComputerDriver:
+	var times_put_back := 0
+
+	func _put_back(car: Car) -> bool:
+		var is_done := super(car)
+		times_put_back += int(is_done)
+		return is_done
+
+
 ## Always steers to the right, so it drives in circles.
 class Circling extends ComputerDriver:
 	func _get_steer(_car: Car, _angle: float, _distance: float) -> float:
@@ -100,7 +110,7 @@ func test_is_not_moved_forward_after_rolling_back_over_a_gate() -> void:
 	car.driver = car.get_node(^"Pilot")
 	var place := _place_of(car.global_position)
 	var box := _trap(car)
-	assert_true(await _wait_for_reset(car, 5.0))
+	assert_true(await _wait_for_reset(car))
 	assert_lte(_pilot(car).place, place + 12.0, "no farther than the box is long")
 	assert_eq(laps.next_gate, 1)
 	box.free()
@@ -203,7 +213,7 @@ func test_without_gates_it_is_put_back_on_the_line_where_it_is() -> void:
 	await _run_ticks(1)
 	_trap(car)
 	var place := _pilot(car).place
-	assert_true(await _wait_for_reset(car, 5.0))
+	assert_true(await _wait_for_reset(car))
 	assert_almost_eq(_pilot(car).place, place, 12.0)
 	assert_almost_eq(car.position, _line.curve.get_closest_point(car.position), Vector2.ONE)
 
@@ -347,6 +357,76 @@ func test_cars_that_block_each_other_all_get_away() -> void:
 		_track.free()
 
 
+func test_drives_beside_the_line_for_a_while_after_reversing() -> void:
+	await _add_track(OVAL)
+	# All on the long straight, where the line runs along y = 630.
+	var start := _place_of(Vector2(450, 630))
+	var cars: Array[Car] = []
+	var boxes: Array[StaticBody2D] = []
+	for i: int in 8:
+		cars.append(_add_car(_on_line(start)))
+	await _run_ticks(1)
+	for car: Car in cars:
+		boxes.append(_trap(car))
+	for tick: int in 90:
+		await _run_ticks(1)
+		if cars[0].brake == 1.0:
+			break
+	for box: StaticBody2D in boxes:
+		box.free()
+	# This one is put down somewhere else, so it has nothing to get past.
+	cars[7].reset_to(_on_line(start))
+	var least_aside := INF
+	var most_after := 0.0
+	var most_after_reset := 0.0
+	var sides := {}
+	for tick: int in 270:
+		await _run_ticks(1)
+		for car: Car in cars.slice(0, 7):
+			var aside := car.position.y - 630.0
+			if car.position.x > 570.0 and car.position.x < 590.0:
+				least_aside = minf(least_aside, absf(aside))
+				sides[signf(aside)] = true
+			elif car.position.x > 880.0 and car.position.x < 910.0:
+				most_after = maxf(most_after, absf(aside))
+		if tick < 90:
+			most_after_reset = maxf(most_after_reset, absf(cars[7].position.y - 630.0))
+	gut.p("%.0f px beside the line, later at most %.0f" % [least_aside, most_after])
+	assert_between(least_aside, 20.0, 45.0, "beside the obstacle")
+	assert_eq(sides.size(), 2, "some on the left, some on the right")
+	assert_lt(most_after, 12.0, "back on the line")
+	assert_lt(most_after_reset, 1.0, "never beside it")
+
+
+# Two computer cars on the same line in opposite directions, so they meet nose to nose twice
+# per lap. Reversing has to be enough, or they would send each other back again and again.
+func test_two_cars_that_meet_head_on_get_past_each_other() -> void:
+	await _add_track(OVAL)
+	var opposite := Path2D.new()
+	opposite.curve = Curve2D.new()
+	var points := _line.curve.get_baked_points()
+	points.reverse()
+	for point: Vector2 in points:
+		opposite.curve.add_point(point)
+	_track.add_child(opposite)
+	var car := _add_car(_on_line(300.0))
+	var other := _add_car(_on_line(900.0) * Transform2D(PI, Vector2.ZERO))
+	_pilot(other).racing_line = opposite
+	_pilot(other).gates = null
+	car.add_to_group(&"cars")
+	other.add_to_group(&"cars")
+	var laps := _count_laps(car)
+	var resets := 0
+	for tick: int in 60 * 60:
+		var before := car.global_position
+		await _run_ticks(1)
+		resets += int(car.global_position.distance_to(before) > 25.0)
+		if laps.laps == 3:
+			break
+	assert_eq(laps.laps, 3)
+	assert_lte(resets, 1, "times put back")
+
+
 # The race against the computer as people play it. It waits through a long countdown and a
 # pause, and then the player pushes against its nose all the time.
 func test_finishes_a_race_against_a_player_who_blocks_it() -> void:
@@ -450,7 +530,7 @@ func _make_stats(max_speed: float, acceleration: float, steer_rate: float,
 
 ## Adds a car, parked if [param pilot] is null. It drives through others until it is put in
 ## the group [code]cars[/code].
-func _add_car(spot: Transform2D, stats := STARTER, pilot := ComputerDriver.new()) -> Car:
+func _add_car(spot: Transform2D, stats := STARTER, pilot: ComputerDriver = Counting.new()) -> Car:
 	var car: Car = CAR_SCENE.instantiate()
 	car.remove_from_group(&"cars")
 	car.stats = stats
@@ -547,13 +627,13 @@ func _run_until_lap(laps: LapProgress, seconds: float) -> void:
 		await _run_ticks(1)
 
 
-## Returns false if the car is not put back in time. It is when it moves by
-## [param distance] px more than its speed explains.
-func _wait_for_reset(car: Car, distance := 20.0) -> bool:
+## Returns false if the car is not put back in time.
+func _wait_for_reset(car: Car) -> bool:
+	var pilot: Counting = car.driver
+	var before := pilot.times_put_back
 	for tick: int in LONG_ENOUGH:
-		var before := car.global_position
 		await _run_ticks(1)
-		if car.global_position.distance_to(before) > absf(car.speed) / 60.0 + distance:
+		if pilot.times_put_back > before:
 			return true
 	return false
 
