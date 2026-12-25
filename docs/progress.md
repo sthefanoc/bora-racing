@@ -67,7 +67,7 @@ M4 tasks merged to `staging`:
 - BR-059 · Difficulty levels for the computer ([#118](https://github.com/sthefanoc/bora-racing/pull/118))
 - BR-057 · Stuck computer cars reverse after one second and are put back at their last gate after about three ([#119](https://github.com/sthefanoc/bora-racing/pull/119))
 - BR-060 · Computer cars get around slower and parked cars, and wait if there is no way past ([#120](https://github.com/sthefanoc/bora-racing/pull/120)). One seed on `ComputerSkill` repeats all computer drivers of a race
-- BR-061 + BR-062 · [Race simulations](testing.md#race-simulations) and their [first report](simulations/2026-12-25-computer-races.md)
+- BR-061 + BR-062 · [Race simulations](testing.md#race-simulations) and their [first report](simulations/2026-12-25-computer-races.md) ([#121](https://github.com/sthefanoc/bora-racing/pull/121))
 
 ## Active tasks
 

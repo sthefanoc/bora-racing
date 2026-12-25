@@ -23,7 +23,8 @@ const ROW_DISTANCE := 50.0
 var layout: PackedScene
 ## The number of cars, at least 1.
 var car_count := 2
-## Handed out in turn, starting with another one in the race with the next seed.
+## The first two cars go through every pair of these, also equal ones and in both orders,
+## from one seed to the next. Each row behind them has the next levels.
 var levels: Array[Difficulty] = DifficultySettings.LEVELS
 var random_seed := 1
 ## Makes the driver of each car. Tests replace it to see that a bad one is noticed.
@@ -41,7 +42,8 @@ class WatchedDriver extends ComputerDriver:
 	func _get_unstuck(car: Car) -> void:
 		var before := _reverse_left
 		super(car)
-		if _reverse_left > before:
+		# Reversing ends a little below 0, and being put back sets it to 0.
+		if _reverse_left > maxf(before, 0.0):
 			reversed.emit()
 
 	func _put_back(car: Car) -> bool:
@@ -118,17 +120,32 @@ class ContactCounter extends Node:
 				_last_touch[pair] = _time
 
 
-## Returns the scene of every layout by its file name, so new ones join by themselves.
-static func find_layouts() -> Dictionary[String, PackedScene]:
-	var layouts: Dictionary[String, PackedScene] = {}
+## Returns the path of every layout, so new ones join by themselves.
+static func find_layouts() -> Array[String]:
+	var layouts: Array[String] = []
 	for dir: String in LAYOUT_DIRS:
 		for path: String in ProjectFiles.find(dir, ["tscn"]):
-			var scene: PackedScene = load(path)
-			var root_node := scene.instantiate()
+			var root_node := (load(path) as PackedScene).instantiate()
 			if root_node is Track:
-				layouts[path.get_file().get_basename()] = scene
+				layouts.append(path)
 			root_node.free()
 	return layouts
+
+
+## Returns the file name of a layout, without its ending. Reports call it that.
+static func get_layout_name(path: String) -> String:
+	return path.get_file().get_basename()
+
+
+## Returns which two of [param paths] have the same name, or an empty text.
+static func find_name_clash(paths: Array[String]) -> String:
+	var seen: Dictionary[String, String] = {}
+	for path: String in paths:
+		var name := get_layout_name(path)
+		if seen.has(name):
+			return "Two layouts have the same name: %s and %s" % [seen[name], path]
+		seen[name] = path
+	return ""
 
 
 ## Runs the race below [param parent] and returns when it is over. Await this.
@@ -147,7 +164,7 @@ func run(parent: Node) -> Outcome:
 	for i: int in car_count:
 		var entry := Entry.new()
 		entry.name = "Car%d" % (i + 1)
-		entry.level = levels[posmod(i + random_seed, levels.size())]
+		entry.level = _get_level(i)
 		outcome.entries.append(entry)
 		cars.append(_add_car(race, entry, random, outcome))
 	counter.cars = cars
@@ -174,6 +191,11 @@ func run(parent: Node) -> Outcome:
 	parent.remove_child(race)
 	race.free()
 	return outcome
+
+
+func _get_level(car: int) -> Difficulty:
+	var turn := random_seed if car % 2 == 0 else random_seed / levels.size()
+	return levels[posmod(turn + car / 2, levels.size())]
 
 
 func _make_race() -> Race:

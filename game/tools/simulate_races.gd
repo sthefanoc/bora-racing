@@ -8,7 +8,7 @@ extends SceneTree
 const RaceSimulation := preload("res://tools/race_simulation.gd")
 const USAGE := """Options, with their defaults:
   --layout=all               name of a track scene, without its folder and .tscn
-  --levels=easy,normal,hard  levels of the cars, handed out in turn
+  --levels=easy,normal,hard  levels of the cars, in every combination
   --cars=2                   cars in each race
   --races=10                 races on each layout
   --seed=1                   of the first race. Each race after it adds 1"""
@@ -143,16 +143,18 @@ func _print_rows(layout: String, outcomes: Array[RaceSimulation.Outcome]) -> voi
 				laps.append_array(entry.lap_times.slice(1))
 		if cars == 0:
 			continue
-		var times: Array[String] = ["–", "–", "–"]
-		if not laps.is_empty():
-			var sum := 0.0
-			for lap: float in laps:
-				sum += lap
-			times.clear()
-			for time: float in [laps.min(), sum / laps.size(), laps.max()]:
-				times.append("%.2f s" % time)
 		print("| %s | %s | %d of %d | %s | %d | %d | %d |" % [layout, level.title, finished,
-				cars, " | ".join(times), wall_hits, reversed, put_back])
+				cars, " | ".join(describe_laps(laps)), wall_hits, reversed, put_back])
+
+
+## Returns the best, the average and the slowest of [param laps].
+static func describe_laps(laps: Array[float]) -> Array[String]:
+	if laps.is_empty():
+		return ["–", "–", "–"]
+	var sum := 0.0
+	for lap: float in laps:
+		sum += lap
+	return ["%.2f s" % laps.min(), "%.2f s" % (sum / laps.size()), "%.2f s" % laps.max()]
 
 
 ## Returns what is wrong with [param arguments], or an empty text.
@@ -181,7 +183,12 @@ func _read_options(arguments: PackedStringArray) -> String:
 						_first_seed = value.to_int()
 			_:
 				return "Unknown option %s" % argument
-	_layouts = RaceSimulation.find_layouts()
+	var paths := RaceSimulation.find_layouts()
+	var clash := RaceSimulation.find_name_clash(paths)
+	if clash != "":
+		return clash
+	for path: String in paths:
+		_layouts[RaceSimulation.get_layout_name(path)] = load(path)
 	if wanted != "all":
 		if not _layouts.has(wanted):
 			return "Unknown layout %s. There are: %s" % [wanted, ", ".join(_layouts.keys())]

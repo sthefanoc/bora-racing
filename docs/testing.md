@@ -118,8 +118,8 @@ GODOT=/Applications/Godot.app/Contents/MacOS/Godot game/tools/simulate.sh --layo
 ```
 
 - **The same options give the same races.** The seed decides how each driver differs from its level and how it gets away when it is stuck. Race 7 of a long run is the same race as `--races=1 --seed=7`, so one that went wrong can be looked at alone. Only the last line of the output, the time it took, changes. Another version of Godot or another kind of computer may give slightly different races.
-- **Levels** are handed out in turn, and each race begins with the next one. So with two cars all three pairs come up.
-- **New layouts join by themselves**: every scene in `tracks/` or `tests/` with a `Track` at its root. With more cars than start markers, the others line up behind them.
+- **Levels** change from race to race. Within nine races, two cars meet at every pair of levels, also at the same one, and in both orders on the grid. `--levels=normal` lets only normal cars race. Equally fast cars stay together for longer, so they touch more often.
+- **New layouts join by themselves**: every scene in `tracks/` or `tests/` with a `Track` at its root. Two of them must not have the same file name. With more cars than start markers, the others line up behind them.
 
 | Column | Meaning |
 | --- | --- |

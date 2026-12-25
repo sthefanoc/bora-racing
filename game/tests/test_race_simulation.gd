@@ -16,11 +16,16 @@ var _simulation: RaceSimulation
 class SleepingDriver extends RaceSimulation.WatchedDriver:
 	## Where the cars start. Outlives the driver.
 	var starts: Array[Vector2] = []
+	## What the drivers were given. Outlives them as well.
+	var skills: Array[Vector2] = []
+	var seeds: Array[int] = []
 	var _is_first := true
 
 	func drive(car: Car) -> void:
 		if _is_first:
 			starts.append(car.global_position)
+			skills.append(Vector2(cornering, braking))
+			seeds.append(random_seed)
 		_is_first = false
 
 
@@ -46,7 +51,7 @@ class StraightDriver extends RaceSimulation.WatchedDriver:
 
 ## Falls asleep on the way once, until the car is put back.
 class SleepyDriver extends RaceSimulation.WatchedDriver:
-	## Where the car is put back. Outlives the driver.
+	## Where the car slept, and where it was put back. Outlives the driver.
 	var places: Array[Vector2] = []
 	var _is_awake := false
 
@@ -57,6 +62,7 @@ class SleepyDriver extends RaceSimulation.WatchedDriver:
 			car.brake = 0.0
 
 	func _put_back(car: Car) -> bool:
+		places.append(car.global_position)
 		_is_awake = super(car)
 		places.append(car.global_position)
 		return _is_awake
@@ -69,10 +75,11 @@ func before_each() -> void:
 
 func test_two_cars_race_on_every_layout() -> void:
 	var layouts := RaceSimulation.find_layouts()
-	assert_has(layouts, "test_oval")
-	assert_has(layouts, "switchback_track")
+	assert_has(layouts, "res://tracks/test_oval.tscn")
+	assert_has(layouts, "res://tests/switchback_track.tscn")
+	assert_eq(RaceSimulation.find_name_clash(layouts), "")
 	for layout: String in layouts:
-		_simulation.layout = layouts[layout]
+		_simulation.layout = load(layout)
 		var outcome := await _simulation.run(self)
 		assert_eq(outcome.troubles, [] as Array[String], layout)
 		assert_eq(SimulateRaces.judge([outcome]), SimulateRaces.Result.CLEAN, layout)
@@ -103,6 +110,14 @@ func test_stuck_cars_do_the_same_with_the_same_seed() -> void:
 	assert_ne(troubles[0], troubles[2], "another seed, other times")
 
 
+func test_two_cars_meet_at_every_pair_of_levels_in_both_orders() -> void:
+	var pairs: Dictionary[String, bool] = {}
+	for random_seed: int in range(1, 10):
+		_simulation.random_seed = random_seed
+		pairs["%s %s" % [_simulation._get_level(0).id, _simulation._get_level(1).id]] = true
+	assert_eq(pairs.size(), 9)
+
+
 # --- What it has to notice
 
 
@@ -110,17 +125,26 @@ func test_stuck_cars_do_the_same_with_the_same_seed() -> void:
 # limit ends the race.
 func test_a_race_that_never_ends_is_stopped() -> void:
 	var starts: Array[Vector2] = []
+	var skills: Array[Vector2] = []
+	var seeds: Array[int] = []
 	_simulation.car_count = 5
 	_simulation.random_seed = 4
 	_simulation.make_driver = func() -> SleepingDriver:
 		var driver := SleepingDriver.new()
 		driver.starts = starts
+		driver.skills = skills
+		driver.seeds = seeds
 		return driver
 	var outcome := await _simulation.run(self)
 	assert_eq(starts, [Vector2(400, 630), Vector2(400, 665), Vector2(350, 630),
 			Vector2(350, 665), Vector2(300, 630)] as Array[Vector2], "in rows on the grid")
 	assert_eq(outcome.entries.map(func(entry: RaceSimulation.Entry) -> StringName:
-		return entry.level.id), [&"normal", &"hard", &"easy", &"normal", &"hard"])
+		return entry.level.id), [&"normal", &"normal", &"hard", &"hard", &"easy"])
+	for i: int in 5:
+		var level := outcome.entries[i].level
+		assert_almost_eq(skills[i], Vector2(level.cornering, level.braking),
+				Vector2(level.variation + 0.001, 0.001), "drives at its level")
+		assert_eq(seeds.count(seeds[i]), 1, "a seed of its own")
 	assert_eq(outcome.troubles.size(), 5)
 	assert_eq(SimulateRaces.judge([outcome]), SimulateRaces.Result.FAILED)
 
@@ -135,7 +159,7 @@ func test_a_car_that_never_finishes_is_reported() -> void:
 	assert_false(outcome.entries[1].has_finished)
 	assert_eq(outcome.entries[1].lap_times.size(), 0)
 	assert_eq(outcome.troubles.size(), 1)
-	assert_string_contains(outcome.troubles[0], "seed 1: Car2 (hard) did not finish")
+	assert_string_contains(outcome.troubles[0], "seed 1: Car2 (easy) did not finish")
 	assert_string_contains(outcome.troubles[0], "in lap 1 at (400")
 	assert_false(outcome.have_all_finished())
 	assert_eq(SimulateRaces.judge([outcome]), SimulateRaces.Result.FAILED)
@@ -165,11 +189,13 @@ func test_a_car_that_finishes_only_with_help_is_reported() -> void:
 	var outcome := await _simulation.run(self)
 	assert_true(outcome.have_all_finished())
 	assert_true(outcome.needed_help())
+	assert_eq(outcome.entries[0].reversed, 1, "tried that first")
 	assert_eq(outcome.entries[0].put_back, 1)
-	assert_eq(places.size(), 1)
-	assert_almost_eq(places[0], Vector2(410, 630), Vector2(1, 1), "just before the last gate")
+	assert_eq(places.size(), 2)
+	assert_almost_eq(places[1], Vector2(410, 630), Vector2(1, 1), "just before the last gate")
 	assert_eq(outcome.troubles.size(), 1)
 	assert_string_contains(outcome.troubles[0], "seed 1: Car1 (normal) was put back at ")
+	assert_string_contains(outcome.troubles[0], "in lap 1 at %s" % places[0].round())
 	var clean := RaceSimulation.Outcome.new()
 	assert_eq(SimulateRaces.judge([clean]), SimulateRaces.Result.CLEAN)
 	assert_eq(SimulateRaces.judge([outcome, clean]), SimulateRaces.Result.NEEDED_HELP)
@@ -233,6 +259,24 @@ func test_the_command_prints_a_report_and_returns_the_result() -> void:
 	assert_string_contains(str(output[0]), "1 of 1 races finished by all cars, 0 needed help")
 	assert_string_contains(str(output[0]), "SIMULATION OVER: ")
 	assert_false("Easy" in str(output[0]))
+
+
+# The level of a single car changes with the seed.
+func test_each_race_of_the_command_has_the_next_seed() -> void:
+	var output: Array = []
+	_run_command(["--races=2", "--layout=test_oval", "--cars=1", "--seed=4"], output)
+	assert_string_contains(str(output[0]), "| Normal | 1 of 1 |")
+	assert_string_contains(str(output[0]), "| Hard | 1 of 1 |")
+
+
+func test_describes_laps() -> void:
+	assert_eq(SimulateRaces.describe_laps([8.0, 7.0, 10.0]), ["7.00 s", "8.33 s", "10.00 s"] as Array[String])
+	assert_eq(SimulateRaces.describe_laps([]), ["–", "–", "–"] as Array[String])
+
+
+func test_two_layouts_with_the_same_name_are_an_error() -> void:
+	assert_eq(RaceSimulation.find_name_clash(["res://a/oval.tscn", "res://b.tscn", "res://c/oval.tscn"]),
+			"Two layouts have the same name: res://a/oval.tscn and res://c/oval.tscn")
 
 
 func test_the_command_refuses_wrong_options() -> void:
