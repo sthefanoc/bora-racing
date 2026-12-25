@@ -37,6 +37,12 @@ size_flags_horizontal = 4
 theme_override_constants/h_separation = 16
 theme_override_constants/v_separation = 2
 
+[node name="Level" type="Label" parent="Center/Panel/Rows" unique_id=1286350947]
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+
 [node name="BestTime" type="Label" parent="Center/Panel/Rows" unique_id=1093385714]
 layout_mode = 2
 theme_override_font_sizes/font_size = 24

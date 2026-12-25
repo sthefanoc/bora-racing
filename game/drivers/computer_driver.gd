@@ -79,6 +79,16 @@ const MOST_CORRECTION := 20.0
 ## The track's Gates. A stuck car is put back at the one it passed last. Without them, it
 ## is put back on the line where it is.
 @export var gates: Node2D
+## With the same number and the same other cars, it always drives the same way. Give each
+## driver in a race another number, or two that block each other make the same moves forever.
+## 0 makes every drive a little different.
+@export var random_seed := 0:
+	set(value):
+		random_seed = value
+		if value == 0:
+			_random.randomize()
+		else:
+			_random.seed = value
 
 ## Where the car is on the line, in px from its beginning. Read only.
 var place := 0.0

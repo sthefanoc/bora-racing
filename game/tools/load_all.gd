@@ -1,8 +1,11 @@
 extends SceneTree
 ## Loads every script, scene and resource outside addons, so a broken file fails
-## the check even when nothing uses it yet. Run by check.sh.
+## the check even when nothing uses it yet. Also finds files that share a UID. Run by
+## check.sh.
 
 const EXTENSIONS: Array[String] = ["gd", "tscn", "scn", "tres", "res"]
+## Files that hold a UID, their own or that of the file beside them.
+const UID_EXTENSIONS: Array[String] = ["tscn", "tres", "uid", "import"]
 const ProjectFiles := preload("res://tools/project_files.gd")
 
 var _dropped_nodes := DroppedNodeLogger.new()
@@ -33,6 +36,7 @@ func _initialize() -> void:
 		if problem != "":
 			broken += 1
 			printerr("ERROR: %s: %s" % [path, problem])
+	broken += _report_shared_uids()
 	if broken > 0 or paths.is_empty():
 		printerr("ERROR: %d of %d files are broken" % [broken, paths.size()])
 		quit(1)
@@ -40,6 +44,31 @@ func _initialize() -> void:
 	# check.sh requires this line, so stopping early never counts as success.
 	print("CHECK OK: loaded %d files" % paths.size())
 	quit(0)
+
+
+# Godot then takes one file for the other, for example after saving one in the editor.
+# Copying a file by hand does this. Returns the number of files with a used UID.
+func _report_shared_uids() -> int:
+	var owners: Dictionary[String, String] = {}
+	var shared := 0
+	for path in ProjectFiles.find("res://", UID_EXTENSIONS):
+		var uid := _read_uid(path)
+		if owners.has(uid):
+			shared += 1
+			printerr("ERROR: %s has the same UID as %s: %s" % [path, owners[uid], uid])
+		elif uid != "":
+			owners[uid] = path
+	return shared
+
+
+# Scenes and resources have theirs in the first line, or none. Any other UID in them
+# belongs to a file that they use.
+func _read_uid(path: String) -> String:
+	var text := FileAccess.get_file_as_string(path)
+	if path.get_extension() in ["tscn", "tres"]:
+		text = text.get_slice("\n", 0)
+	var found := RegEx.create_from_string("uid://\\w+").search(text)
+	return found.get_string() if found != null else ""
 
 
 func _find_problem(path: String) -> String:

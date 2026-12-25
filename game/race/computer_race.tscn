@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" uid="uid://c87dw2s3qxx6i" path="res://car/car.tscn" id="3_car"]
 [ext_resource type="Resource" uid="uid://cnel27mcqdvbl" path="res://race/computer.tres" id="4_computer"]
 [ext_resource type="Script" uid="uid://j8x3imasox77" path="res://drivers/computer_driver.gd" id="5_driver"]
+[ext_resource type="Script" uid="uid://dfkim406qgmsd" path="res://race/computer_skill.gd" id="6_skill"]
 
 [node name="Race" unique_id=1311418207 instance=ExtResource("1_race")]
 
@@ -22,9 +23,16 @@ script = ExtResource("5_driver")
 racing_line = NodePath("../../../Track/RacingLine")
 gates = NodePath("../../../Track/Gates")
 
+[node name="ComputerSkill" type="Node" parent="." index="2" unique_id=1360482915 node_paths=PackedStringArray("cars")]
+script = ExtResource("6_skill")
+cars = NodePath("../Cars")
+
 [node name="Player1" parent="HUD" parent_id_path=PackedInt32Array(843878269) index="2" unique_id=1167818314]
 offset_left = 575.0
 offset_right = 775.0
+
+[node name="ResultsScreen" parent="." index="6" unique_id=1637769782 node_paths=PackedStringArray("computer_skill")]
+computer_skill = NodePath("../ComputerSkill")
 
 [editable path="Cars/Car"]
 [editable path="Cars/Car2"]

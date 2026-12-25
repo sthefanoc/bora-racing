@@ -26,7 +26,6 @@ const CHANGE_SPEED := 130.0
 const BRAKE_SHARE := 0.7
 ## Distance to a car that it cannot pass, in px between the bumpers.
 const FOLLOW_GAP := 10.0
-
 ## It drives at least this fast while there is a way past, in px/s. A car that stands still
 ## cannot steer around anything.
 const CRAWL_SPEED := 60.0
@@ -65,6 +64,8 @@ func update(me: Sighting, others: Array[Sighting], slowing: float, delta: float)
 	side = move_toward(side, _goal, CHANGE_SPEED * delta)
 
 
+## Returns whether to think of [param other] at all. One that is just as fast does not matter
+## while it is ahead, and none does once it is behind.
 func _matters(me: Sighting, other: Sighting) -> bool:
 	var length := me.half_length + other.half_length
 	if other.gap < 0.0:
