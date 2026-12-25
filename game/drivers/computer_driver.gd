@@ -35,7 +35,9 @@ const SEARCH_STEP := 10.0
 ## the last place means nothing.
 const PUSH_OUT := 1.0
 
-## After getting nowhere for this many seconds, the car reverses. See [Headway].
+## After getting nowhere for this many seconds, the car reverses. See [Headway]. A car that
+## accelerates by 30 px/s² or less needs longer for the first 20 px, so it would never get
+## going. For such a car, raise this.
 const PATIENCE := 1.0
 ## How long it reverses, in seconds. It picks a new time for each try, so that two cars
 ## that block each other do not do the same forever.
@@ -73,6 +75,16 @@ const CLEAR_TIME := 0.5
 ## The track's Gates. A stuck car is put back at the one it passed last. Without them, it
 ## is put back on the line where it is.
 @export var gates: Node2D
+## The same number gives the same driving, as long as the other cars also drive the same. Give
+## each driver in a race another one, or two that block each other make the same moves
+## forever. 0 makes every drive a little different.
+@export var random_seed := 0:
+	set(value):
+		random_seed = value
+		if value == 0:
+			_random.randomize()
+		else:
+			_random.seed = value
 
 ## Where the car is on the line, in px from its beginning. Read only.
 var place := 0.0

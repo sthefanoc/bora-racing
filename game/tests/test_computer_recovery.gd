@@ -78,6 +78,19 @@ func test_reverses_first_and_is_put_back_at_the_last_gate_after_three_seconds() 
 	assert_eq(laps.laps, 1, "the lap still counts")
 
 
+func test_is_put_back_at_whichever_gate_it_passed_last() -> void:
+	await _add_track(OVAL)
+	for gate: int in [1, 2] as Array[int]:
+		var car := _add_car(_on_line(_gate_place(gate) - 60.0))
+		await _drive_to(car, _gate_place(gate) + 80.0)
+		var box := _trap(car)
+		assert_true(await _wait_for_reset(car))
+		var spot := _on_line(_gate_place(gate) - 20.0)
+		assert_almost_eq(car.global_position, spot.origin, Vector2.ONE, "gate %d" % gate)
+		box.free()
+		car.free()
+
+
 # How long it reverses and to which side it drives then is random.
 func test_is_never_put_back_much_before_or_after_three_seconds() -> void:
 	await _add_track(OVAL)
@@ -173,6 +186,11 @@ func test_waits_while_there_is_no_free_place() -> void:
 		blockers.append(_add_car(_on_line(gate - 40.0 * i), STARTER, null))
 		blockers[-1].add_to_group(&"cars")
 	assert_false(await _wait_for_reset(car), "nowhere to go")
+	var reversing := 0
+	for tick: int in 180:
+		await _run_ticks(1)
+		reversing += int(car.brake > 0.0)
+	assert_gt(reversing, 20, "still tries to get out by itself")
 	for blocker: Car in blockers:
 		blocker.free()
 	assert_true(await _wait_for_reset(car), "goes as soon as there is room")
@@ -303,6 +321,28 @@ func test_does_not_always_reverse_for_the_same_time() -> void:
 		different[count] = true
 	assert_gt(ticks.values().min(), 0, "all reversed")
 	assert_gt(different.size(), 2, "times in ticks: %s" % [ticks.values()])
+
+
+# The race simulations need this to repeat a race.
+func test_the_same_seed_makes_the_same_moves() -> void:
+	await _add_track(OVAL)
+	var cars: Array[Car] = []
+	for random_seed: int in [5, 5, 6, 0, 0] as Array[int]:
+		cars.append(_add_car(_on_line(300.0)))
+		_pilot(cars[-1]).random_seed = random_seed
+	await _run_ticks(1)
+	_trap(cars[0])
+	# How much the first car drives differently from the second and the third one, and the
+	# last two from each other.
+	var differences: Array[float] = [0.0, 0.0, 0.0]
+	for tick: int in 170:
+		await _run_ticks(1)
+		differences[0] += absf(cars[0].speed - cars[1].speed) + absf(cars[0].steer - cars[1].steer)
+		differences[1] += absf(cars[0].speed - cars[2].speed) + absf(cars[0].steer - cars[2].steer)
+		differences[2] += absf(cars[3].speed - cars[4].speed) + absf(cars[3].steer - cars[4].steer)
+	assert_eq(differences[0], 0.0, "same seed")
+	assert_gt(differences[1], 1.0, "another seed")
+	assert_gt(differences[2], 1.0, "0 is random")
 
 
 # Turning around takes a while, and leads backward at first.
@@ -459,7 +499,7 @@ func test_finishes_a_race_against_a_player_who_blocks_it() -> void:
 	rival.driver = pusher
 	add_child_autofree(race)
 	_use_track(race.get_node(^"Track"))
-	_pilot(car)._random.seed = 57
+	_pilot(car).random_seed = 57
 	var standings: Standings = race.get_node(^"Standings")
 	await _run_ticks(200)
 	get_tree().paused = true
@@ -566,7 +606,7 @@ func _make_pilot(car: Car, pilot: ComputerDriver) -> ComputerDriver:
 	pilot.gates = _track.get_node(^"Gates")
 	# The same in every run of the tests, but different for each car.
 	_seed += 1
-	pilot._random.seed = _seed
+	pilot.random_seed = _seed
 	car.add_child(pilot)
 	return pilot
 
@@ -602,7 +642,8 @@ func _count_laps(car: Car) -> LapProgress:
 	return laps
 
 
-## Lets the cars drive until each has a lap, and checks every time one is put back.
+## Lets the cars drive until each has a lap, and checks every time one is put back. A car
+## that nobody can touch is switched off after its lap, to save time.
 func _check_first_laps(counts: Dictionary[Car, LapProgress], seconds: float) -> void:
 	var resets := 0
 	var most_gained := 0.0
@@ -613,6 +654,8 @@ func _check_first_laps(counts: Dictionary[Car, LapProgress], seconds: float) -> 
 			positions[car] = car.global_position
 		await _run_ticks(1)
 		for car: Car in counts:
+			if counts[car].laps > 0 and not car.is_in_group(&"cars"):
+				car.process_mode = Node.PROCESS_MODE_DISABLED
 			if car.global_position.distance_to(positions[car]) < 25.0:
 				continue
 			resets += 1

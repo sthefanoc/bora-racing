@@ -88,6 +88,7 @@ Checked on Godot 4.8.
 - **Signal parameter types are not checked by `emit()`.** The error appears only when a typed handler receives the wrong type, so type the handlers too.
 - **A new `class_name` needs an import.** On a fresh clone, scripts that use it fail to parse until you open the editor or run Godot with `--headless --import`.
 - **Scripts have a `.uid` file.** Importing creates it. Commit it, and move or delete it with its script.
+- **Every UID is used once.** Duplicate a scene or resource in the Godot editor, which gives the copy a new one. With the same UID in two files Godot takes one for the other, and saving either can break the game.
 
 ## Tests
 

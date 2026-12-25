@@ -42,6 +42,7 @@ Race (Node2D)                    race/race.tscn, owns race state, clock and resu
       PlayerMarker (Node2D)      tag with the player's mark, hidden without a player, see Players
       Bumper (Node)              car/car_bumper.gd, collisions with other cars
       HumanDriver (Node)         keyboard and controller, added in the race scenes and not in car.tscn. ComputerDriver in the computer's car
+  ComputerSkill (Node)           race/computer_skill.gd, only in computer_race.tscn: applies the chosen level
   Standings (Node)               race/standings.gd, who is ahead
   HUD (CanvasLayer)              ui/hud.tscn, countdown, race time, laps, positions; later charge
   ResultsScreen (CanvasLayer)    ui/results_screen.tscn, hidden until the race ends
@@ -277,13 +278,14 @@ To use it, set its `racing_line` to the track's `RacingLine` and its `gates` to 
 5. **Slow down to turn around.** If the point ahead is more than 30° off the nose, the speed goes down further, until at 90° it is the highest at which the car still makes its tightest turn.
 
 - **Another line** on the same road works too: draw a second closed `Path2D` and set `racing_line` to it. No track needs one yet. With such a line the whole-line search after a reset can pick a neighboring road if its line is closer, so put cars down near their own line.
-- **Skill** `cornering` and `braking`, in the inspector group of that name, make a driver slower or more reckless without touching the car. `cornering` is the share of the possible speed in bends: 0.8 costs the starter car 0.5 seconds per lap on the oval, and above 1 there is little effect on roads as wide as here, while on narrower ones the car hits walls. `braking` is the share of the brakes it plans to use: with less it slows down earlier. They are for the difficulty levels of BR-059.
-- **Bends that are too tight** for a car, tighter than its tightest turn, still end at the wall. It then gets around with the help described below. The starter car can turn with a radius of 29 px, and the tightest hairpin of the test layouts has 65.
+- **Skill** `cornering` and `braking`, in the inspector group of that name, make a driver slower or more reckless without touching the car. `cornering` is the share of the possible speed in bends: 0.8 costs the starter car 0.5 seconds per lap on the oval, and above 1 it runs wide. `braking` is the share of the brakes it plans to use: with less it slows down earlier. The [difficulty levels](#difficulty) set both.
+- **Bends that are too tight** for a car, tighter than its tightest turn, still end at the wall. It then gets around with the help described below, unless the bend is far too tight: a car whose tightest turn has a radius of 140 px or more never gets through a corner of about 20 px and is put back there again and again. The starter car can turn with a radius of 29 px, and the tightest hairpin of the test layouts has 65.
 - **Other cars** are ignored until BR-060.
+- **Chance** plays a part only in getting unstuck. With the same `random_seed`, in the same race against the same drivers, it makes the same moves. 0, the default, makes every race different. Give each driver in a race another number.
 
 #### Getting unstuck
 
-A computer car is stuck when it gets nowhere: neither 20 px farther along the line than before, nor 15° closer to race direction. Speed does not count, because a car can also push against a wall or drive in circles. A car that is only slow, or that turns around, does get somewhere. The driver is not asked during the countdown, a pause or after the finish, so that time does not count either.
+A computer car is stuck when it gets nowhere: neither 20 px farther along the line than before, nor 15° closer to race direction. Speed does not count, because a car can also push against a wall or drive in circles. A car that is only slow, or that turns around, does get somewhere. The driver is not asked during the countdown, a pause or after the finish, so that time does not count either. A car with very little acceleration, 30 px/s² or less, takes too long for the first 20 px and keeps reversing. The starter car has 240.
 
 1. **After one second** it reverses for 0.4 to 0.9 seconds. Then it drives on 35 px beside the line for a while, on the left or on the right, to get past whatever was in the way. Time and side are random, so that two cars that block each other do not repeat the same moves forever.
 2. **After three seconds** it is put back at the gate it passed last, on the line and facing forward, if it still has not come past the place where it got stuck. If it is still on its way there after reversing, it gets the time to try.
@@ -396,6 +398,30 @@ When the car finishes, Race passes the total to `BestTimes.record()` and puts th
 - Like versus it never saves a best time, and the first button in the results is Rematch.
 - If the track is replaced in code, set `racing_line` and `gates` of the computer driver again.
 
+#### Difficulty
+
+The player chooses easy, normal or hard on the start screen. Each level is a `Difficulty` resource in `race/difficulty/`: `easy.tres`, `normal.tres` and `hard.tres`. It only sets the "Skill" of the [computer driver](#computer-drivers). The car, its stats and the rules are the same at every level, and the computer never waits for a player or catches up by itself.
+
+| Level | Cornering | Braking | Variation | Lap on the test oval | On the switchback |
+| --- | --- | --- | --- | --- | --- |
+| Easy | 0.62 | 0.5 | 0.02 | 9.84–10.34 s | 17.45–18.21 s |
+| Normal | 0.80 | 0.7 | 0.02 | 8.20–8.47 s | 14.89–15.29 s |
+| Hard | 1.00 | 0.9 | 0.03 | 7.82–7.85 s | 13.61–13.75 s |
+
+For comparison, the flat-out autopilot of the lap test takes 8.11 seconds and scrapes through the hairpin. Over three laps on the oval it beats easy by 5.2 to 6.7 seconds and normal by 0.3 to 1.1, and loses to hard by 0.8. Easy is also meant for a cautious beginner: the same autopilot, braking for the hairpin and never above 80% throttle, beats it by 1.2 to 2.7 seconds. These times are without collisions.
+
+- **To change a level**, open its file in the Godot editor and change the values in the inspector. These are starting values, and the owner chooses the final ones in a playtest. `cornering` does most of the work. Then run the [project check](testing.md#automated-check). `test_difficulty.gd` prints the new times and fails if they left the limits at the top of that file. If the new times are what you want, change the ones that failed:
+  - `LAP_RANGES`: the lap times of each level on each layout
+  - `BEHIND_FLAT_OUT`: how far each level finishes behind the flat-out autopilot
+  - `EASY_BEHIND_CAUTIOUS`: the same for easy and the cautious one. Below 0 a beginner loses
+  - `LEAST_GAP`: how far apart the levels are at least. Lower it only if they should be closer together
+
+  Also update the table and the times above.
+- **Races differ a little.** In every race the cornering is up to `variation` higher or lower. `ComputerSkill` in `computer_race.tscn` draws it once, when the race opens. Its `random_seed` makes a race repeatable. 0, the default, does not.
+- **The choice is kept** by `DifficultySettings` in `difficulty.json`, as the `id` of the level. A missing or damaged file means normal. If saving fails, the choice still counts until the game closes, but the screen does not say so. Do not change an `id`: whoever chose that level would be back at normal.
+- **The results show the level**, below the table.
+- For another level, add a file and put it into `DifficultySettings.LEVELS`.
+
 ### Players
 
 A `Player` (`race/player.gd`) is a number and a color, one file per player: `race/player_1.tres` is orange, `race/player_2.tres` blue. The computer has one too, `race/computer.tres`, with the number `Player.COMPUTER` and purple. These files are the only place for these colors. `Player.of(car)` returns the player of a car, or null in the time trial, where a single car needs no marker.
@@ -419,6 +445,7 @@ The colors of the players and the computer differ from each other, the road, the
 
 For both:
 
+- Against the computer, the line `Level` below the table says how good it was. It takes the place of `BestTime`, which such a race does not have.
 - For half a second after opening, `GUARD_SECONDS`, it ignores new presses of Enter, Space, Tab, Up, Down, the mouse, and the A button, D-pad and stick of a controller. The guard counts race ticks, so it waits during a pause.
 - The first button has the focus. One press starts a fresh race of the same mode, also while the players still hold their driving keys. The focus comes back to it when the pause panel closes.
 - Each time is rounded on its own, so it reads the same as on the HUD, and the total is the finish time. The laps shown can add up to a millisecond or two more or less.
@@ -427,11 +454,12 @@ For both:
 
 ### Start screen
 
-`ui/start_screen.tscn` offers Race, Time trial, Versus, Controls and Quit and shows the keys of both players. Race comes first and has the focus, because it is the main game for one person: one press of Enter starts a race against the computer. Then comes the other mode for one, then the one for two. Up and Down go through all buttons in this order. It is a placeholder until the menu of M8.
+`ui/start_screen.tscn` offers Race with its level, Time trial, Versus, Controls and Quit and shows the keys of both players. Race comes first and has the focus, because it is the main game for one person: one press of Enter starts a race against the computer. Then comes the other mode for one, then the one for two. The buttons are a grid of three rows with two columns. Left and Right move within a row, Up and Down within a column, and Tab goes through all six row by row. It is a placeholder until the menu of M8.
 
 - Choosing a mode opens its race scene. For another mode, add a button and the path of its scene. A fourth row of buttons does not fit, because it would lie where the Menu buttons are, so Time trial and Versus share one.
 - Menu in the pause panel and in the results calls `StartScreen.open(tree)`, which unpauses the tree and replaces the race. Use it wherever something leads back. Nothing of the race is kept, and the mode is not remembered.
 - Quit is only on the start screen. Pause and results keep three and two buttons that way, the results have no room for another line, and nobody closes the game by accident during a race.
+- The button beside Race shows the [level](#difficulty) of the computer. Each press goes on to the next one: normal, hard, easy. It has a fixed width, so the menu does not jump.
 - Escape does nothing on the start screen.
 - The Menu buttons and those of the start screen do not overlap, because the second click of a double click on Menu lands on the start screen. A test checks it, so mind it when moving a panel.
 - The key list shows the current [keys](#keys). "or controller" appears after them while the player has one.

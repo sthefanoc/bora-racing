@@ -8,7 +8,7 @@ Each course has a painted charging strip on the longer route around one bend. Cr
 
 ## Modes
 
-- Race is one player against one computer car with the same car, over three laps. It ends when the player finishes, however long that takes. No best time.
+- Race is one player against one computer car with the same car, over three laps. It ends when the player finishes, however long that takes. The computer drives at one of three levels, easy, normal or hard, which change only how well it drives. No best time.
 - Time trial uses one car, three laps and a local best time. Disable weapons and use stock stats so runs are comparable.
 - Local versus uses two players, one fixed overhead view and identical equipment chosen before the race. No career rewards. Players share one keyboard or use up to two controllers.
 - Career uses one human and initially one computer car. Finish a race to earn credits, visit the garage and replay or advance. Everything runs locally.

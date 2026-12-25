@@ -18,11 +18,14 @@ const NOTHING := "–"
 
 @export var race: Race
 @export var standings: Standings
+## Only in races against the computer, to show the level.
+@export var computer_skill: ComputerSkill
 
 var _guard_left := 0.0
 
 @onready var _title: Label = $Center/Panel/Rows/Title
 @onready var _times: GridContainer = $Center/Panel/Rows/Times
+@onready var _level: Label = $Center/Panel/Rows/Level
 @onready var _best_time: Label = $Center/Panel/Rows/BestTime
 @onready var _race_again: Button = $Center/Panel/Rows/RaceAgain
 @onready var _menu: Button = $Center/Panel/Rows/Menu
@@ -62,6 +65,9 @@ func _on_results_ready(results: Array[CarResult]) -> void:
 		_race_again.text = "Rematch"
 	else:
 		_fill_lap_times(results)
+	if computer_skill != null:
+		_level.text = "Level: %s" % computer_skill.level.title
+		_level.show()
 	_fill_best_time(race.best_time_attempt)
 	_guard_left = GUARD_SECONDS
 	show()
