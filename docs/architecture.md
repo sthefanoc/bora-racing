@@ -279,9 +279,9 @@ To use it, set its `racing_line` to the track's `RacingLine` and its `gates` to 
 5. **Slow down to turn around.** If the point ahead is more than 30° off the nose, the speed goes down further, until at 90° it is the highest at which the car still makes its tightest turn.
 
 - **Another line** on the same road works too: draw a second closed `Path2D` and set `racing_line` to it. No track needs one yet. With such a line the whole-line search after a reset can pick a neighboring road if its line is closer, so put cars down near their own line.
-- **Skill** `cornering` and `braking`, in the inspector group of that name, make a driver slower or more reckless without touching the car. `cornering` is the share of the possible speed in bends: 0.8 costs the starter car 0.5 seconds per lap on the oval, and above 1 it runs wide. `braking` is the share of the brakes it plans to use: with less it slows down earlier. The [difficulty levels](#difficulty) set both.
-- **Bends that are too tight** for a car, tighter than its tightest turn, still end at the wall. It then gets around with the help described below, unless the bend is far too tight: a car whose tightest turn has a radius of 140 px or more never gets through a corner of about 20 px and is put back there again and again. The starter car can turn with a radius of 29 px, and the tightest hairpin of the test layouts has 65.
-- **Chance** plays a part only in getting unstuck. With the same `random_seed`, in the same race against the same drivers, it makes the same moves. 0, the default, makes every race different. Give each driver in a race another number.
+- **Skill** `cornering` and `braking`, in the inspector group of that name, make a driver slower or more reckless without touching the car. `cornering` is the share of the possible speed in bends: 0.8 costs the starter car 0.5 seconds per lap on the oval, and above 1 there is little effect on roads as wide as here, while on narrower ones the car hits walls. `braking` is the share of the brakes it plans to use: with less it slows down earlier. The [difficulty levels](#difficulty) set both.
+- **Bends that are too tight** for a car, tighter than its tightest turn, still end at the wall. It then gets around with the help described below, but not always: a car that hardly turns, with a tightest turn of 140 px radius or more, can fail to get through a very tight S-bend and is put back there again and again. The starter car can turn with a radius of 29 px, and the tightest hairpin of the test layouts has 65.
+- **Chance** plays a part only in getting unstuck. With the same `random_seed`, in the same race against the same drivers, it makes the same moves. 0, the default, makes every race different. Give each driver in a race another number. In the race against the computer, `ComputerSkill` can do that, see [Difficulty](#difficulty).
 
 #### Getting around other cars
 
@@ -436,7 +436,7 @@ For comparison, the flat-out autopilot of the lap test takes 8.11 seconds and sc
   - `LEAST_GAP`: how far apart the levels are at least. Lower it only if they should be closer together
 
   Also update the table and the times above.
-- **Races differ a little.** In every race the cornering is up to `variation` higher or lower. `ComputerSkill` in `computer_race.tscn` draws it once, when the race opens. Its `random_seed` makes a race repeatable. 0, the default, does not.
+- **Races differ a little.** In every race the cornering is up to `variation` higher or lower. `ComputerSkill` in `computer_race.tscn` draws it once, when the race opens. Its `random_seed` makes the computer drivers repeatable, with one number for the whole race: it also gives each of them a `random_seed` of its own, unless that is already set. 0, the default, does not.
 - **The choice is kept** by `DifficultySettings` in `difficulty.json`, as the `id` of the level. A missing or damaged file means normal. If saving fails, the choice still counts until the game closes, but the screen does not say so. Do not change an `id`: whoever chose that level would be back at normal.
 - **The results show the level**, below the table.
 - For another level, add a file and put it into `DifficultySettings.LEVELS`.
