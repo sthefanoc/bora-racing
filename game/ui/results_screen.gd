@@ -117,8 +117,11 @@ func _fill_ranking(results: Array[CarResult]) -> void:
 		unfinished.erase(result.car)
 	unfinished.sort_custom(func(a: Car, b: Car) -> bool:
 		return standings.get_position(a) < standings.get_position(b))
+	# If the race ended before the time limit, nothing went wrong for the others: the
+	# players had finished and did not wait. A race without a finish has no limit.
+	var was_cut_off := is_finite(race.finish_deadline) and race.race_time < race.finish_deadline
 	for car: Car in unfinished:
-		_add_car(car, NOTHING, "Not finished")
+		_add_car(car, NOTHING, "Still racing" if was_cut_off else "Not finished")
 
 
 func _add_car(car: Car, position: String, total: String) -> void:

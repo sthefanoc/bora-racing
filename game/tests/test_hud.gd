@@ -335,6 +335,10 @@ func _check_two_cars(names: Array[String], time_left: String) -> void:
 		for other: Rect2 in labels:
 			assert_false(rect.intersects(other), "%s overlaps another text" % path)
 		labels.append(rect)
+	var titles: Array[Rect2] = []
+	for i: int in [1, 2]:
+		titles.append((_race.get_node("HUD/Player%d/Title" % i) as Label).get_global_rect())
+	assert_gt(titles[1].position.x - titles[0].end.x, 20.0, "gap between the two names, in px")
 
 
 ## Shows [param texts], the longest ones possible, and checks where they are.

@@ -157,10 +157,11 @@ func end_race() -> void:
 
 
 ## Returns the cars that decide when the race ends: those of the players, or all of them
-## if only computers drive.
+## if only computers drive. A car without a driver counts as a player's.
 func _get_awaited_cars() -> Array[Car]:
 	var players := get_cars().filter(func(car: Car) -> bool:
-		return not car.driver is ComputerDriver)
+		# The type of a driver that has been freed cannot be asked for.
+		return not (is_instance_valid(car.driver) and car.driver is ComputerDriver))
 	return players if not players.is_empty() else get_cars()
 
 

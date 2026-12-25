@@ -52,7 +52,7 @@ func _physics_process(delta: float) -> void:
 	speed = _next_speed(delta)
 	# Turn with the new speed and before setting velocity, so the car both turns
 	# and moves at the same speed, and always travels along its nose.
-	rotation += _turn_rate() * delta
+	rotation += stats.get_turn_rate(speed, steer) * delta
 	velocity = Vector2.from_angle(global_rotation) * speed
 	tick_start = global_position
 	# This applies delta itself, so velocity stays in px/s.
@@ -120,19 +120,6 @@ func _next_speed(delta: float) -> float:
 			rate = stats.acceleration
 	# move_toward stops exactly at the target, so speed never overshoots it.
 	return move_toward(speed, target, rate * delta)
-
-
-## Returns how fast the car turns now, in rad/s. Positive is clockwise on screen.
-func _turn_rate() -> float:
-	# A parked car does not turn. This also keeps speed out of the division below.
-	if speed == 0.0:
-		return 0.0
-	# Sideways acceleration is speed * turn rate, so grip allows less at high speed.
-	var fastest := minf(stats.steer_rate, stats.lateral_grip / absf(speed))
-	# Steering builds up as the car gets moving. In reverse this is negative, which
-	# swings the nose the other way, like a real car backing up.
-	var strength := clampf(speed / stats.steer_full_speed, -1.0, 1.0)
-	return clampf(steer, -1.0, 1.0) * fastest * strength
 
 
 ## Caps the speed while the car pushes against a wall, and reports new hits.

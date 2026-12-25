@@ -137,7 +137,7 @@ func test_a_race_against_the_computer_names_it() -> void:
 			["2.", "Player 1", "3/3", "0:02.000", "0:00.000"],
 		] if computer_wins else [
 			["1.", "Player 1", "3/3", "0:02.000", "0:00.000"],
-			["–", "Computer", "2/3", "Not finished", "0:00.000"],
+			["–", "Computer", "2/3", "Still racing", "0:00.000"],
 		])
 		_assert_row_color(1, Player.of(winner).color)
 		await _assert_fits()

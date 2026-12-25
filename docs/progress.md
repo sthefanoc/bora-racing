@@ -60,10 +60,11 @@ M3 tasks merged to `staging`:
 M4 tasks merged to `staging`:
 
 - BR-052 + BR-053 + BR-054 + BR-055 · Computer driver that follows any track's racing line ([#115](https://github.com/sthefanoc/bora-racing/pull/115))
+- BR-056 · Brake for corners, in the same computer driver ([#117](https://github.com/sthefanoc/bora-racing/pull/117))
 
 ## Active tasks
 
-- BR-056 · Brake for corners, in the same computer driver ([#108](https://github.com/sthefanoc/bora-racing/issues/108))
+- BR-057 · Recover stuck cars ([#109](https://github.com/sthefanoc/bora-racing/issues/109))
 - BR-058 · Race against the computer, from the start screen ([#110](https://github.com/sthefanoc/bora-racing/issues/110))
 
 ## Blockers
@@ -91,9 +92,9 @@ The second playtest, on 2026-12-24, led to no changes. The owner found the count
 
 ## Next recommended tasks
 
-1. After the active tasks: BR-057 · Recover stuck cars ([#109](https://github.com/sthefanoc/bora-racing/issues/109)), then BR-059 · Difficulty ([#111](https://github.com/sthefanoc/bora-racing/issues/111)) and BR-060 · Avoid other cars ([#112](https://github.com/sthefanoc/bora-racing/issues/112)).
-2. As soon as the owner has a computer: BR-051 · Playtest with two people ([#90](https://github.com/sthefanoc/bora-racing/issues/90)), on `087725f`. The automated versus race it asks for came with BR-048. Ask whether 30 seconds is the right time to wait for the second player.
-3. At the same time, try a real controller with the [controller test](playtests/README.md#5-controller-test), and step 10 of the [playtest instructions](playtests/README.md#3-what-to-try) on a Mac: are the key names right, and are new keys kept after a relaunch?
+1. After the active tasks: BR-059 · Difficulty ([#111](https://github.com/sthefanoc/bora-racing/issues/111)) and BR-060 · Avoid other cars ([#112](https://github.com/sthefanoc/bora-racing/issues/112)).
+2. As soon as the owner has a computer: BR-051 · Playtest with two people ([#90](https://github.com/sthefanoc/bora-racing/issues/90)), on `087725f`. The automated versus race it asks for came with BR-048. Ask whether 30 seconds is the right time to wait for the second player. Use the [playtest page of that commit](https://github.com/sthefanoc/bora-racing/blob/087725f/docs/playtests/README.md), not the newest one, but skip its commands for getting the newest version. Instead, with Godot closed, run `git fetch` and `git switch --detach 087725f` in the project folder, and afterwards `git switch staging`.
+3. On the newest `staging`, try a real controller with the [controller test](playtests/README.md#5-controller-test), and step 10 of the [playtest instructions](playtests/README.md#3-what-to-try) on a Mac: are the key names right, and are new keys kept after a relaunch?
 4. Play against the computer, step 8 of the same instructions. The owner decides whether the end of the race feels right: it ends with the player's finish, without a time limit.
 5. After the playtest: collisions that cost speed depending on where a car was hit ([#92](https://github.com/sthefanoc/bora-racing/issues/92)).
 

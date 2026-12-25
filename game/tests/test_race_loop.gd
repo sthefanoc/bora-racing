@@ -82,7 +82,7 @@ func test_winning_and_losing_against_the_computer_with_only_the_keyboard() -> vo
 				"Player 1 wins!" if wins else "Computer wins!")
 		var cells := rows.get_node(^"Times").get_children()
 		assert_eq((cells[11] as Label).text, "Computer" if wins else "Player 1")
-		assert_eq((cells[13] as Label).text, "Not finished" if wins
+		assert_eq((cells[13] as Label).text, "Still racing" if wins
 				else TimeFormat.format_time(results[1].total_time))
 		await _run_ticks(32)
 		if wins:

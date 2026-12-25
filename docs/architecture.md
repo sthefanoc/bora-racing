@@ -169,6 +169,8 @@ turn_rate = min(steer_rate, lateral_grip / abs(speed))
 rotation += steer * turn_rate * clamp(speed / steer_full_speed, -1, 1) * delta
 ```
 
+`CarStats.get_turn_rate()` is this rule. It is the only place that has it: cars turn by it and computer drivers plan with it. `get_bend_speed()` and `get_tightest_turn_speed()` beside it answer the opposite question, how fast a car can take a bend, so change them along with it. A test compares them.
+
 Use the speed after this tick's change, and turn before setting velocity, so the car travels along its nose. Limit `steer` to −1 to 1 here, where it is used. Handle zero speed separately; a stationary car does not turn. With the starting values, grip takes over above 200 px/s, so braking for a corner lets the car turn tighter. The turn radius is about 43 px at 150 px/s and 185 px at 360 px/s.
 
 Set velocity to the car's right vector (its nose, +X) times speed. Call `move_and_slide()` once without multiplying velocity by time again. Use floating motion mode. See [Godot's 2D movement guide](https://docs.godotengine.org/en/stable/tutorials/2d/2d_movement.html).
@@ -253,7 +255,7 @@ The automated tests measure these in the game, with Godot 4.8. The movement, ste
 - **Starting grid:** both places on the test oval take the same time for the first lap, within 0.03 seconds.
 - **Laps:** an autopilot drives the starter car for three laps in the race. Braking for the hairpin takes about 7.9 seconds per lap without touching a wall, and flat-out about 8.1. The [lap test](testing.md#lap-test) has the details.
 - **Whole loop:** two time trials from launch with only key presses: countdown, three laps, results, saved best time, Race again. The same for two versus races, with both players on their own keys, Rematch and the way back to the menu, and for winning and losing against the computer. In another race a car tries every cheat, and still gets three laps and the right total.
-- **Computer driver:** three laps without help with five kinds of cars, on the test oval and on `tests/switchback_track.tscn`, a layout only for tests with bends both ways and 10 px between two roads. The starter car takes 8.02 seconds per lap on the oval and touches no wall on either. Lap times at 30 and 120 ticks per second are within 2%. Laps also count from random places and directions, and after spins, resets and pushes. On a straight the steering turns back at most twice.
+- **Computer driver:** three laps without help and without touching a wall with five kinds of cars, on the test oval and on `tests/switchback_track.tscn`, a layout only for tests with bends both ways and 10 px between two roads. The starter car takes 7.83 seconds per lap on the oval, 0.19 less than if it never slowed down. Lap times at 30 and 120 ticks per second are within 2%. Laps also count from random places and directions, and after spins, resets and pushes. On a straight the steering turns back at most twice, and there are at least 0.4 seconds between letting go of the brake and pressing it again.
 - **Standings:** six races of four cars that drive at random, in reverse and the wrong way included, on the test oval and on a road with 10 px between its two straights. The positions match a second calculation from the cars' places alone.
 - **Results:** an autopilot's total and lap times match its crossings, worked out from its positions and the number of ticks, within 0.0005 seconds. Two cars that finish 2 px apart in the same tick get the right winner in either node order.
 
@@ -268,13 +270,14 @@ The owner approved the starting values in a handling drive on 2026-12-23, on mac
 To use it, set its `racing_line` to the track's `RacingLine`, add it to the scene and assign it to `car.driver`. It needs nothing else from the track, and takes the rest from `car.stats` and the car's position, direction and speed. In each tick it does this:
 
 1. **Find its place on the line.** `place` is the way from the beginning of the line, in px. It looks only 60 px each way from the last place. After a move that the car cannot have driven, such as a reset, it searches the whole line.
-2. **Look ahead.** It aims at the point on the line that the car reaches in 0.25 seconds, but at least twice the radius of its tightest turn away.
-3. **Steer.** It works out the arc that starts along the nose and ends at that point, and steers by the share of the car's tightest turn at this speed that the arc needs. On a steady bend that is the bend itself, so the car holds it without correcting back and forth.
-4. **Choose a speed.** Full speed, unless the point ahead is more than 30° off the nose. From there the speed goes down, until at 90° it is the highest at which the car still makes its tightest turn. That is also how it turns around when it faces the wrong way.
+2. **Look ahead.** It aims at the point on the line that the car reaches in 0.38 seconds, but at least twice the radius of its tightest turn away.
+3. **Steer.** It works out the arc that starts along the nose and ends at that point, and steers by the share of the car's tightest turn at this speed that the arc needs. On a steady bend that is the bend itself, so the car holds it without correcting back and forth. Before a bend the point ahead is already around the corner, so the car cuts it a little.
+4. **Choose a speed** for the bends ahead. For each bit of the line it asks `CarStats` how fast the car can take that bend, and works back from there how fast it may be now and still slow down in time with 90% of its brakes. The lowest answer counts. Because the car cuts corners, it takes a bend as gentle as the line is on average over the distance it looks ahead. It plans for where it will be 0.1 seconds later, so that the brake comes on smoothly and in time.
+5. **Slow down to turn around.** If the point ahead is more than 30° off the nose, the speed goes down further, until at 90° it is the highest at which the car still makes its tightest turn.
 
 - **Another line** on the same road works too: draw a second closed `Path2D` and set `racing_line` to it. No track needs one yet. With such a line the whole-line search after a reset can pick a neighboring road if its line is closer, so put cars down near their own line.
-- **Copied rule** `_get_turn_radius()` repeats the turning rule from [Movement](#movement), because `Car` keeps it to itself. Change both together. A test on a bend with four kinds of cars fails if they differ.
-- **Braking for corners** is not there yet, only the slowdown for a point far off to the side. BR-056 adds a limit for the bend ahead in `_get_target_speed()`, where the lowest limit counts. `_hold_speed()` already brakes for it.
+- **Skill** `cornering` and `braking`, in the inspector group of that name, make a driver slower or more reckless without touching the car. `cornering` is the share of the possible speed in bends: 0.8 costs the starter car 0.5 seconds per lap on the oval, and above 1 it runs wide. `braking` is the share of the brakes it plans to use: with less it slows down earlier. They are for the difficulty levels of BR-059.
+- **Bends that are too tight** for a car, tighter than its tightest turn, still end at the wall. The starter car can turn with a radius of 29 px, and the tightest hairpin of the test layouts has 65.
 - **Getting unstuck** follows with BR-057: if stuck for three seconds, reset to the last valid checkpoint facing forward. Until then nothing helps a car that another one pins.
 - **Other cars** are ignored until BR-060.
 
@@ -372,7 +375,7 @@ When the car finishes, Race passes the total to `BestTimes.record()` and puts th
 
 `race/computer_race.tscn` is "Race" on the start screen: player 1 against one computer car, with the same car, stats and laps. Like versus it is an inherited scene of `race.tscn`. `Car2` has a [`ComputerDriver`](#computer-drivers), with the track's `RacingLine`, instead of a `HumanDriver`.
 
-- **The race ends for the player.** A player who finishes first has won, and the results open at once. A computer that is still on its way is listed as "Not finished", with its laps.
+- **The race ends for the player.** A player who finishes first has won, and the results open at once. A computer that is still on its way is listed as "Still racing", with its laps.
 - **There is no time limit.** If the computer finishes first, it has won and rolls to a stop, and the player can finish in their own time. The 30 seconds of versus keep a person from waiting for another one. A computer does not mind waiting, and a newcomer should see their own time. Who does not want to finish can restart or leave from the pause panel.
 - The parked computer car stays on the road a little beyond the finish line. There is room on both sides.
 - Like versus it never saves a best time, and the first button in the results is Rematch.
@@ -396,7 +399,7 @@ The colors of the players and the computer differ from each other, the road, the
 
 - **One car** gets the title "Results", its lap times with the best lap marked, the total, and the buttons Race again and Menu. If it did not finish, only the buttons.
 - **Several cars** get the winner as the title, in its color, or "Draw!". If nobody finished, because something called `end_race()` early, it says "No winner". The first button is called Rematch. The table has one row per car in its color: position, name, laps, total time and best lap. Cars without a player go by the name of their node.
-- A car that did not finish comes after those that did. It has "Not finished" instead of a total, and a dash instead of a position, although `Standings` still has one. Several such cars are listed in the order of the standings.
+- A car that did not finish comes after those that did. Instead of a total it has "Still racing" if the race ended before the time limit, because the players had finished, and otherwise "Not finished". It has a dash instead of a position, although `Standings` still has one. Several such cars are listed in the order of the standings.
 - Four cars still fit above the straight of the test oval.
 
 For both:

@@ -183,6 +183,19 @@ func test_a_race_among_computers_waits_for_all_of_them() -> void:
 	assert_eq(_race.state, Race.State.RESULTS)
 
 
+# Car goes on without its driver too. The car then counts as a player's.
+func test_a_freed_driver_does_not_break_the_race() -> void:
+	await _add_race()
+	_computer.driver.free()
+	await _run_ticks(60)
+	_report_laps(_player, 3)
+	await _run_ticks(1)
+	assert_eq(_race.state, Race.State.RUNNING)
+	_report_laps(_computer, 3)
+	await _run_ticks(1)
+	assert_eq(_race.state, Race.State.RESULTS)
+
+
 func _assert_nothing_saved() -> void:
 	assert_null(_race.best_time_attempt)
 	assert_false((_race.get_node(^"ResultsScreen/Center/Panel/Rows/BestTime") as Label)
