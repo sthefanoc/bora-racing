@@ -86,15 +86,22 @@ func _run() -> void:
 		var unfinished := 0
 		var helped := 0
 		var car_hits := 0
+		var late_car_hits := 0
+		var late_wall_hits := 0
 		for outcome: RaceSimulation.Outcome in outcomes:
 			unfinished += 0 if outcome.have_all_finished() else 1
 			helped += 1 if outcome.needed_help() else 0
 			car_hits += outcome.car_hits
+			late_car_hits += outcome.car_hits_after_finish
+			for entry: RaceSimulation.Entry in outcome.entries:
+				late_wall_hits += entry.wall_hits_after_finish
 			for trouble: String in outcome.troubles:
 				troubles.append("- %s, %s" % [layout, trouble])
 		summaries.append(("- %s: %d of %d races finished by all cars, %d needed help, "
-				+ "%d hits between cars") % [
+				+ "%d hits between cars. Not counted, because a car had already finished: "
+				+ "%d wall hits, %d hits between cars") % [
 			layout, _race_count - unfinished, _race_count, helped, car_hits,
+			late_wall_hits, late_car_hits,
 		])
 	print("\n%s" % "\n".join(summaries))
 	if not troubles.is_empty():

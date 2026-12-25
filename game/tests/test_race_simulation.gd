@@ -24,6 +24,19 @@ class SleepingDriver extends RaceSimulation.WatchedDriver:
 		_is_first = false
 
 
+## Never drives off. Reports a wall hit of the first car after each lap that one completes.
+class ReportingDriver extends SleepingDriver:
+	var _laps := 0
+
+	func drive(car: Car) -> void:
+		super(car)
+		var race: Race = car.get_node(^"../..")
+		var other := race.get_cars()[0]
+		if race.get_laps(other) > _laps:
+			_laps += 1
+			other.wall_hit.emit(100.0)
+
+
 ## Cannot steer, so being put back does not help either.
 class StraightDriver extends RaceSimulation.WatchedDriver:
 	func drive(car: Car) -> void:
@@ -184,7 +197,25 @@ func test_hits_between_cars_count_once_each() -> void:
 		await _run_ticks(80)
 		assert_eq(counter.count, expected)
 		assert_gt(cars[1].position.x, 101.0, "was pushed")
+		assert_eq(counter.count_after_finish, 0)
 		cars[1].reset_to(Transform2D(0.0, Vector2(100, 0)))
+	counter.finished.append(cars[1])
+	cars[0].reset_to(Transform2D(0.0, Vector2.ZERO))
+	await _run_ticks(80)
+	assert_eq(counter.count, 2)
+	assert_eq(counter.count_after_finish, 1)
+
+
+# The second car never starts, so the race goes on after the first one has finished.
+func test_wall_hits_after_the_finish_are_counted_apart() -> void:
+	var count: Array[int] = [0]
+	_simulation.make_driver = func() -> RaceSimulation.WatchedDriver:
+		count[0] += 1
+		return ReportingDriver.new() if count[0] == 2 else RaceSimulation.WatchedDriver.new()
+	var outcome := await _simulation.run(self)
+	assert_true(outcome.entries[0].has_finished)
+	assert_eq(outcome.entries[0].wall_hits, 2, "after the laps 1 and 2")
+	assert_eq(outcome.entries[0].wall_hits_after_finish, 1)
 
 
 # --- The command

@@ -125,11 +125,13 @@ GODOT=/Applications/Godot.app/Contents/MacOS/Godot game/tools/simulate.sh --layo
 | --- | --- |
 | Finished | Cars that completed all laps. The race ends 30 seconds after the first car finished, so a slow one can miss it |
 | Best, average and slowest lap | Without the first lap of each race, which begins from a standstill |
-| Wall hits | New hits, not the time spent along a wall |
+| Wall hits | New hits until the car finished, not the time spent along a wall |
 | Reversed | How often a car got nowhere and reversed. That is normal after a bump and no fault by itself |
 | Put back | How often reversing was not enough and the car was put back at a gate. Such a race "needed help" |
 
-Below the table is a line per layout, also with the hits between cars, and then one for each car that was put back or did not finish: which race, when, where, and how far away the nearest car was.
+Below the table is a line per layout, also with the hits between cars. After its last lap a car rolls to a stop without steering, so what it hits then says nothing about the driver. The same line gives those hits apart.
+
+Then comes a line for each car that was put back or did not finish: which race, when, where, and how far away the nearest car was.
 
 | Exit code | Meaning |
 | --- | --- |
@@ -137,6 +139,8 @@ Below the table is a line per layout, also with the hits between cars, and then 
 | 1 | A car did not finish, or the simulation itself had an error |
 | 2 | Wrong options, or it could not start |
 | 3 | All cars finished, but some had to be put back |
+
+Results worth keeping go into `docs/simulations/`, with the command and the commit. The latest are from [2026-12-25](simulations/2026-12-25-computer-races.md).
 
 The project check does not run it. Instead, `test_race_simulation.gd` runs one race on every layout, new ones included, and makes sure that the tool notices broken drivers.
 

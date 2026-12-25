@@ -59,7 +59,9 @@ class Entry:
 	var has_finished := false
 	## Seconds for each completed lap.
 	var lap_times: Array[float] = []
+	## Only until it finished. After that the car rolls to a stop without steering.
 	var wall_hits := 0
+	var wall_hits_after_finish := 0
 	var reversed := 0
 	var put_back := 0
 
@@ -68,8 +70,10 @@ class Entry:
 class Outcome:
 	var random_seed: int
 	var entries: Array[Entry] = []
-	## How often two cars touched.
+	## How often two cars touched while both were still racing.
 	var car_hits := 0
+	## The same, but one of them had already finished and rolled to a stop.
+	var car_hits_after_finish := 0
 	## One line for each time a car was put back, and for each car that did not finish.
 	var troubles: Array[String] = []
 
@@ -87,7 +91,10 @@ class ContactCounter extends Node:
 	const CLEAR_TIME := 0.2
 
 	var cars: Array[Car] = []
+	## The cars that no longer race. Their hits are counted apart.
+	var finished: Array[Car] = []
 	var count := 0
+	var count_after_finish := 0
 
 	var _time := 0.0
 	# When each pair touched last.
@@ -104,7 +111,10 @@ class ContactCounter extends Node:
 					continue
 				var pair := Vector2i(i, j)
 				if _time - _last_touch.get(pair, -INF) > CLEAR_TIME:
-					count += 1
+					if cars[i] in finished or cars[j] in finished:
+						count_after_finish += 1
+					else:
+						count += 1
 				_last_touch[pair] = _time
 
 
@@ -141,6 +151,9 @@ func run(parent: Node) -> Outcome:
 		outcome.entries.append(entry)
 		cars.append(_add_car(race, entry, random, outcome))
 	counter.cars = cars
+	race.lap_completed.connect(func(car: Car, laps: int, _time: float) -> void:
+		if laps == Race.LAP_COUNT:
+			counter.finished.append(car))
 
 	# Always between two ticks, so that every race begins the same way.
 	await tree.physics_frame
@@ -150,6 +163,7 @@ func run(parent: Node) -> Outcome:
 		await tree.physics_frame
 
 	outcome.car_hits = counter.count
+	outcome.car_hits_after_finish = counter.count_after_finish
 	for i: int in car_count:
 		var entry := outcome.entries[i]
 		entry.lap_times = race.get_lap_times(cars[i])
@@ -174,6 +188,8 @@ func _make_race() -> Race:
 	old.free()
 	var track: Track = layout.instantiate()
 	track.name = &"Track"
+	# A race with a single car counts as a time trial, which saves its best time.
+	track.id = &"simulation"
 	race.add_child(track)
 	race.move_child(track, index)
 	(race.get_node(^"Standings") as Standings).track = track
@@ -211,7 +227,11 @@ func _add_car(race: Race, entry: Entry, random: RandomNumberGenerator, outcome: 
 	car.driver = driver
 	race.get_node(^"Cars").add_child(car)
 
-	car.wall_hit.connect(func(_strength: float) -> void: entry.wall_hits += 1)
+	car.wall_hit.connect(func(_strength: float) -> void:
+		if race.get_laps(car) < Race.LAP_COUNT:
+			entry.wall_hits += 1
+		else:
+			entry.wall_hits_after_finish += 1)
 	driver.reversed.connect(func() -> void: entry.reversed += 1)
 	driver.put_back.connect(func(place: Vector2) -> void:
 		entry.put_back += 1
