@@ -175,8 +175,11 @@ func test_a_slow_car_gets_the_time_to_drive_on_after_reversing() -> void:
 	var car := _add_car(_on_line(300.0), _make_stats(360.0, 40.0, 3.5, 100.0, 700.0))
 	await _run_ticks(1)
 	var box := _trap(car)
-	while car.brake == 0.0:
+	for tick: int in 120:
+		if car.brake == 1.0:
+			break
 		await _run_ticks(1)
+	assert_eq(car.brake, 1.0, "reverses")
 	box.free()
 	assert_false(await _wait_for_reset(car))
 	assert_gt(_pilot(car).place, 350.0)

@@ -203,7 +203,9 @@ func test_sees_a_bend_in_time_that_it_has_to_crawl_through() -> void:
 	stats.coast_drag = 50.0
 	var run := _add_run(stats, Transform2D(0.0, Vector2(100, 0)))
 	run.car.speed = 400.0
-	while run.car.position.x < 1000.0:
+	for tick: int in 600:
+		if run.car.position.x >= 1000.0:
+			break
 		await _run_ticks(1)
 	# sqrt(grip * radius) = 100 px/s in the bend, a little more before it.
 	gut.p("%.0f px/s at the bend" % run.car.speed)
