@@ -85,8 +85,46 @@ func test_does_not_change_its_mind_over_a_little_movement() -> void:
 func test_does_not_change_sides_through_a_car_beside_it() -> void:
 	var traffic := Traffic.new()
 	# The other side has more room.
-	_update(traffic, _see(0.0, -30.0, 300.0), [_see(5.0, -10.0, 300.0)], 60)
-	assert_almost_eq(traffic.side, -32.0, 0.1)
+	_update(traffic, _see(0.0, -47.0, 300.0), [_see(5.0, -25.0, 300.0)], 60)
+	assert_almost_eq(traffic.side, -47.0, 0.1)
+
+
+func test_stays_beside_a_car_until_it_is_past() -> void:
+	var traffic := Traffic.new()
+	var me := _see(0.0, 22.0, 300.0)
+	_update(traffic, me, [_see(5.0, 0.0, 100.0)], 60)
+	_update(traffic, me, [_see(-32.0, 0.0, 100.0)], 60)
+	assert_almost_eq(traffic.side, 22.0, 0.1, "4 px between the bumpers")
+	_update(traffic, me, [_see(-40.0, 0.0, 100.0)], 60)
+	assert_eq(traffic.side, 0.0, "past it")
+
+
+func test_goes_where_a_moving_car_will_not_be() -> void:
+	var traffic := Traffic.new()
+	var other := _see(150.0, 0.0, 0.0)
+	# 20 px farther to the left when this car gets there.
+	other.side_speed = 50.0
+	_update(traffic, _see(0.0, 0.0, 300.0), [other], 60)
+	assert_almost_eq(traffic.side, -2.0, 0.1)
+
+
+func test_only_slows_down_for_a_car_that_is_in_the_way() -> void:
+	for side: float in [15.0, 17.0] as Array[float]:
+		var traffic := Traffic.new()
+		_update(traffic, _see(0.0, 0.0, 300.0), [_see(100.0, side, 0.0)])
+		assert_eq(is_inf(traffic.speed_limit), side == 17.0, "%d px to the side" % side)
+
+
+# While passing, a small advantage is enough. It would not start to pass with it.
+func test_finishes_passing_a_car_that_gets_faster() -> void:
+	var traffic := Traffic.new()
+	var me := _see(0.0, 0.0, 300.0)
+	_update(traffic, me, [_see(40.0, 0.0, 200.0)], 60)
+	_update(traffic, me, [_see(40.0, 0.0, 290.0)], 60)
+	assert_almost_eq(absf(traffic.side), 22.0, 0.1)
+	traffic.clear()
+	_update(traffic, me, [_see(40.0, 0.0, 290.0)], 60)
+	assert_eq(traffic.side, 0.0, "starts afresh")
 
 
 func test_slows_down_for_a_car_it_cannot_pass() -> void:
@@ -108,7 +146,7 @@ func test_slows_down_for_a_car_it_cannot_pass() -> void:
 func test_keeps_moving_while_there_is_a_way_past() -> void:
 	var traffic := Traffic.new()
 	_update(traffic, _see(0.0, 0.0, 0.0), [_see(32.0, 0.0, 0.0)])
-	assert_eq(traffic.speed_limit, Traffic.CRAWL_SPEED)
+	assert_between(traffic.speed_limit, 30.0, 100.0)
 
 
 func test_an_equally_fast_car_ahead_is_no_reason_to_swing_out() -> void:
@@ -149,7 +187,8 @@ func test_sees_ahead_across_the_beginning_of_the_line() -> void:
 
 func test_drives_the_same_whether_others_are_far_away_or_not_there() -> void:
 	await _add_track(OVAL)
-	var alone := _add_car(_on_line(300.0), Blind.new())
+	# It drives through others, so it does not have to care about them.
+	var alone := _add_car(_on_line(300.0))
 	alone.remove_from_group(&"cars")
 	alone.collision_layer = 0
 	var car := _add_car(_on_line(300.0))
@@ -160,6 +199,26 @@ func test_drives_the_same_whether_others_are_far_away_or_not_there() -> void:
 		await _run_ticks(1)
 		most_apart = maxf(most_apart, alone.global_position.distance_to(car.global_position))
 	assert_eq(most_apart, 0.0)
+
+
+func test_begins_on_the_line_again_after_a_reset() -> void:
+	await _add_track(OVAL)
+	_add_car(_on_line(400.0), null)
+	var car := _add_car(_on_line(300.0))
+	await _run_ticks(30)
+	var pilot: ComputerDriver = car.driver
+	assert_gt(absf(pilot._side), 15.0, "passes the parked car")
+	car.reset_to(_on_line(700.0))
+	await _run_ticks(2)
+	assert_eq(pilot._side, 0.0)
+
+
+# So it has to be slower on the inside of a bend, and may be faster on the outside.
+func test_a_bend_is_tighter_on_the_inside() -> void:
+	var pilot: ComputerDriver = autofree(ComputerDriver.new())
+	pilot._side = -40.0
+	assert_almost_eq(1.0 / pilot._get_bend_beside(0.01), 60.0, 0.1, "right of a bend to the right")
+	assert_almost_eq(1.0 / pilot._get_bend_beside(-0.01), 140.0, 0.1, "right of a bend to the left")
 
 
 # At every level, on straights, in bends and in the hairpin, left, right and in the middle.

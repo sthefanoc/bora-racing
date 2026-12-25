@@ -175,6 +175,17 @@ func test_is_not_put_back_onto_or_in_front_of_another_car() -> void:
 		other.free()
 
 
+# Also not on a road right next to this one.
+func test_a_car_far_beside_the_place_does_not_matter() -> void:
+	await _add_track(OVAL)
+	var car := _add_car(_on_line(300.0))
+	var other := _add_car(_on_line(600.0), STARTER, null)
+	other.add_to_group(&"cars")
+	for side: float in [25.0, 40.0] as Array[float]:
+		other.transform = _on_line(600.0) * Transform2D(0.0, Vector2(0, side))
+		assert_eq(_pilot(car)._is_free(600.0, car), side == 40.0, "%d px beside it" % side)
+
+
 func test_waits_while_there_is_no_free_place() -> void:
 	await _add_track(OVAL)
 	var gate := _gate_place(0)
