@@ -72,7 +72,10 @@ func test_reverses_first_and_is_put_back_at_the_last_gate_after_three_seconds() 
 func test_is_never_put_behind_the_place_where_it_started() -> void:
 	await _add_track(OVAL)
 	var start := (_track.get_node(^"Starts/Start2") as Marker2D).global_transform
-	var car := _add_car(start)
+	# Where it was before does not matter.
+	var car := _add_car(_on_line(900.0))
+	await _run_ticks(180)
+	car.reset_to(start)
 	await _run_ticks(1)
 	_trap(car)
 	assert_true(await _wait_for_reset(car))
@@ -146,18 +149,44 @@ func test_waits_while_there_is_no_free_place() -> void:
 	assert_true(await _wait_for_reset(car), "goes as soon as there is room")
 
 
-# It moves all the time.
+# It moves all the time. Rolling backward it steers the wrong way, which ends the circle.
 func test_a_car_that_drives_in_circles_is_stuck() -> void:
 	await _add_track(OVAL)
-	var car := _add_car(_on_line(_gate_place(0) - 200.0), STARTER, Circling.new())
-	assert_true(await _wait_for_reset(car))
+	var car := _add_car(_on_line(300.0), STARTER, Circling.new())
+	await _run_ticks(60)
+	var slowest := INF
+	var tries := 0
+	var last_try := -INF
+	for tick: int in 600:
+		if car.brake == 1.0 and tick > last_try + 60.0:
+			tries += 1
+			last_try = tick
+		elif tries == 0:
+			slowest = minf(slowest, car.speed)
+		await _run_ticks(1)
+	assert_gt(slowest, 50.0, "was moving when it noticed")
+	# It gets a bit farther each time, so each time it is stuck anew.
+	assert_gte(tries, 4, "reverses after a second each time")
+
+
+# It needs more than three seconds to come back to where it got stuck.
+func test_a_slow_car_gets_the_time_to_drive_on_after_reversing() -> void:
+	await _add_track(OVAL)
+	var car := _add_car(_on_line(300.0), _make_stats(360.0, 40.0, 3.5, 100.0, 700.0))
+	await _run_ticks(1)
+	var box := _trap(car)
+	while car.brake == 0.0:
+		await _run_ticks(1)
+	box.free()
+	assert_false(await _wait_for_reset(car))
+	assert_gt(_pilot(car).place, 350.0)
 
 
 func test_without_gates_it_is_put_back_on_the_line_where_it_is() -> void:
 	await _add_track(OVAL)
-	var car := _add_car(_on_line(600.0) * Transform2D(0.0, Vector2(0, 40)))
+	var car := _add_car(_on_line(600.0) * Transform2D(0.0, Vector2(0, 50)))
 	_pilot(car).gates = null
-	await _run_ticks(30)
+	await _run_ticks(1)
 	_trap(car)
 	var place := _pilot(car).place
 	assert_true(await _wait_for_reset(car, 5.0))
@@ -181,6 +210,37 @@ func test_starts_afresh_after_a_reset_by_the_race() -> void:
 		assert_eq(braked, 0, "drives off at once")
 		assert_gt(car.speed, 100.0)
 		car.free()
+
+
+# It gets the full three seconds again, also after a long way before the reset.
+func test_counts_anew_after_a_reset_by_the_race() -> void:
+	await _add_track(OVAL)
+	var car := _add_car(_on_line(300.0))
+	await _run_ticks(240)
+	car.reset_to(_on_line(300.0))
+	await _run_ticks(90)
+	_trap(car)
+	await _run_ticks(170)
+	assert_almost_eq(_pilot(car).place, _place_of(car.position), 1.0)
+	assert_gt(_pilot(car).place, 350.0, "not put back yet")
+	assert_true(await _wait_for_reset(car))
+
+
+# Being put back changes nothing there, but must not be the last thing it tries.
+func test_goes_on_reversing_if_it_is_stuck_right_where_it_is_put_back() -> void:
+	await _add_track(OVAL)
+	var car := _add_car(_on_line(300.0))
+	car.add_to_group(&"cars")
+	await _run_ticks(1)
+	_trap(car)
+	var tries := 0
+	var was_reversing := false
+	for tick: int in 600:
+		await _run_ticks(1)
+		tries += int(car.brake == 1.0 and not was_reversing)
+		was_reversing = car.brake == 1.0
+	assert_between(tries, 3, 4, "once every three seconds")
+	assert_almost_eq(_pilot(car).place, 300.0, 12.0, "not in its own way")
 
 
 # Else two cars that block each other could repeat the same moves forever.
@@ -400,13 +460,13 @@ func _pilot(car: Car) -> ComputerDriver:
 	return car.driver
 
 
-## Builds walls around the car, with 2 to 6 px of room on each side.
+## Builds walls around the car, with 6 px of room on each side.
 func _trap(car: Car) -> StaticBody2D:
 	var box := StaticBody2D.new()
 	box.transform = car.transform
-	for side: Vector2 in [Vector2(30, 0), Vector2(-30, 0), Vector2(0, 24), Vector2(0, -24)]:
+	for side: Vector2 in [Vector2(25, 0), Vector2(-25, 0), Vector2(0, 19), Vector2(0, -19)]:
 		var shape := RectangleShape2D.new()
-		shape.size = Vector2(20, 80) if side.y == 0.0 else Vector2(80, 20)
+		shape.size = Vector2(10, 48) if side.y == 0.0 else Vector2(60, 10)
 		var wall := CollisionShape2D.new()
 		wall.shape = shape
 		wall.position = side

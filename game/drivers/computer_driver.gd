@@ -22,6 +22,9 @@ const SLOW_ANGLE := deg_to_rad(90.0)
 const BRAKE_TIME := 0.1
 ## The distance that it looks ahead is divided into this many steps to measure bends.
 const BEND_STEPS := 8
+## The least that counts for [member cornering] and [member braking]. The inspector allows
+## no less, but code can set 0, and then the car would never drive off.
+const LEAST_SKILL := 0.1
 
 ## How far from the last place it looks for the new one, each way along the line and in
 ## px. A car moves 6 px per tick, but on the inside of a bend its place moves faster.
@@ -53,7 +56,7 @@ const CLEAR_TIME := 0.5
 
 @export_group("Skill")
 ## Speed in bends, as a share of the highest one at which the car can still follow them.
-## Above 1 it runs wide.
+## Above 1 changes little on a wide road, but on a narrow one the car hits the wall.
 @export_range(0.5, 1.5, 0.05) var cornering := 1.0
 ## How late it brakes: the share of the brakes that it plans to use. The closer to 1, the
 ## later, and the less is left to correct a mistake.
@@ -141,7 +144,6 @@ func _begin_at(offset: float) -> void:
 	place = offset
 	_way = 0.0
 	_reverse_left = 0.0
-	_has_reversed = false
 	_overall.begin()
 	_attempt.begin()
 
@@ -178,7 +180,6 @@ func _put_back(car: Car) -> bool:
 		var spot := racing_line.global_transform * curve.sample_baked_with_rotation(offset)
 		if _is_free(spot.origin, car):
 			car.reset_to(spot)
-			_last_position = spot.origin
 			_begin_at(offset)
 			return true
 	return false
@@ -251,7 +252,8 @@ func _get_speed_for_angle(stats: CarStats, angle: float) -> float:
 func _get_speed_for_bends(car: Car, look_ahead: float) -> float:
 	var stats := car.stats
 	var speed := maxf(car.speed, 0.0)
-	var slowing := braking * stats.brake_deceleration
+	# At least 1, for a car without brakes.
+	var slowing := maxf(maxf(braking, LEAST_SKILL) * stats.brake_deceleration, 1.0)
 	var rolling := speed * BRAKE_TIME
 	# What lies beyond the way to a standstill can wait. The line is closed, so one lap is
 	# always enough, even for a car that hardly brakes.
@@ -274,7 +276,7 @@ func _get_speed_for_bends(car: Car, look_ahead: float) -> float:
 		if turns.size() < BEND_STEPS:
 			continue
 		var room := maxf(end - look_ahead / 2.0 - place - rolling, 0.0)
-		var limit := cornering * stats.get_bend_speed(absf(turned) / look_ahead)
+		var limit := maxf(cornering, LEAST_SKILL) * stats.get_bend_speed(absf(turned) / look_ahead)
 		fastest = minf(fastest, sqrt(limit * limit + 2.0 * slowing * room))
 		turned -= turns[turns.size() - BEND_STEPS]
 	return fastest
