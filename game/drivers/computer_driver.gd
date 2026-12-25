@@ -3,19 +3,23 @@ class_name ComputerDriver extends Driver
 ##
 ## It gives the same three commands as a player and knows only the line, the car's
 ## stats and how the car is moving. In each tick it finds its place on the line,
-## steers along the arc that leads to a point farther ahead and chooses a speed.
+## steers along the arc that leads to a point farther ahead and chooses a speed, with the
+## bends in mind that it still has to brake for.
 
 ## It looks ahead at least this many times the radius of the car's tightest turn. With a
 ## closer point, a slow car beside the line would drive across it instead of joining it.
 const LOOK_AHEAD_RADII := 2.0
-## At speed it looks this many seconds ahead.
-const LOOK_AHEAD_TIME := 0.25
+## At speed it looks this many seconds ahead. More cuts corners more, which is faster
+## until the car touches the wall on the inside.
+const LOOK_AHEAD_TIME := 0.38
 ## Up to this angle between the nose and the point ahead it drives at full speed.
 const FULL_SPEED_ANGLE := deg_to_rad(30.0)
 ## From this angle on it drives at the speed of its tightest turn.
 const SLOW_ANGLE := deg_to_rad(90.0)
-## It brakes so hard that a speed that is too high would be gone after this time.
+## It brakes so hard that it has the right speed for where it will be after this time.
 const BRAKE_TIME := 0.1
+## The distance that it looks ahead is divided into this many steps to measure bends.
+const BEND_STEPS := 8
 
 ## How far from the last place it looks for the new one, each way along the line and in
 ## px. A car moves 6 px per tick, but on the inside of a bend its place moves faster.
@@ -25,6 +29,15 @@ const SEARCH_STEP := 10.0
 ## pushed out of a wall by a fraction of a px. After a longer move, which is a reset,
 ## the last place means nothing.
 const PUSH_OUT := 1.0
+
+@export_group("Skill")
+## Speed in bends, as a share of the highest one at which the car can still follow them.
+## Above 1 it runs wide.
+@export_range(0.5, 1.5, 0.05) var cornering := 1.0
+## How late it brakes: the share of the brakes that it plans to use. The closer to 1, the
+## later, and the less is left to correct a mistake.
+@export_range(0.1, 1.0, 0.05) var braking := 0.9
+@export_group("")
 
 ## The line to follow, closed and drawn in race direction. Every track has one, called
 ## RacingLine. Another line on the same road works too.
@@ -39,12 +52,13 @@ var _last_position := Vector2.INF
 
 func drive(car: Car) -> void:
 	_update_place(car)
-	var ahead := maxf(LOOK_AHEAD_RADII * _get_tightest_radius(car.stats),
+	var ahead := maxf(LOOK_AHEAD_RADII * _get_turn_radius(car.stats, 0.0),
 			LOOK_AHEAD_TIME * absf(car.speed))
 	var aim := racing_line.to_global(_sample(place + ahead)) - car.global_position
 	var angle := angle_difference(car.global_rotation, aim.angle())
 	car.steer = _get_steer(car, angle, aim.length())
-	_hold_speed(car, _get_target_speed(car.stats, angle))
+	_hold_speed(car, minf(
+			_get_speed_for_angle(car.stats, angle), _get_speed_for_bends(car, ahead)))
 
 
 ## Follows the car along the line. Only the line around the last place counts: if it
@@ -85,6 +99,12 @@ func _sample(offset: float) -> Vector2:
 	return curve.sample_baked(fposmod(offset, curve.get_baked_length()))
 
 
+## Returns the direction of the line at [param offset], see [method _sample].
+func _sample_direction(offset: float) -> Vector2:
+	var curve := racing_line.curve
+	return curve.sample_baked_with_rotation(fposmod(offset, curve.get_baked_length())).x
+
+
 ## Returns the steering for the arc that starts along the nose and ends at a point
 ## [param distance] px away, at [param angle] from the nose.
 func _get_steer(car: Car, angle: float, distance: float) -> float:
@@ -95,16 +115,47 @@ func _get_steer(car: Car, angle: float, distance: float) -> float:
 	return -steer if car.speed < 0.0 else steer
 
 
-## Returns the speed to drive at, in px/s. The lowest limit counts.
-func _get_target_speed(stats: CarStats, angle: float) -> float:
-	# BR-056 adds the limit for the bend ahead here.
-	return _get_speed_for_angle(stats, angle)
-
-
 ## Slows down for a point far off to the side or behind, to turn on the spot.
 func _get_speed_for_angle(stats: CarStats, angle: float) -> float:
 	var slowdown := clampf(inverse_lerp(FULL_SPEED_ANGLE, SLOW_ANGLE, absf(angle)), 0.0, 1.0)
-	return lerpf(stats.max_speed, minf(_get_tight_turn_speed(stats), stats.max_speed), slowdown)
+	return lerpf(stats.max_speed, minf(stats.get_tightest_turn_speed(), stats.max_speed), slowdown)
+
+
+## Returns the highest speed, in px/s, that the car may have after [constant BRAKE_TIME] and
+## still slow down in time for every bend ahead.
+##
+## Steering toward a point [param look_ahead] px away cuts corners, so the car drives a
+## gentler bend than the line. The bend is therefore averaged over the same distance.
+func _get_speed_for_bends(car: Car, look_ahead: float) -> float:
+	var stats := car.stats
+	var speed := maxf(car.speed, 0.0)
+	var slowing := maxf(braking * stats.brake_deceleration, 1.0)
+	var rolling := speed * BRAKE_TIME
+	# What lies beyond the way to a standstill can wait. The line is closed, so after one
+	# lap everything has been seen.
+	var reach := minf(rolling + speed * speed / (2.0 * slowing),
+			racing_line.curve.get_baked_length())
+
+	var step := look_ahead / BEND_STEPS
+	var fastest := stats.max_speed
+	var turns: Array[float] = []
+	var turned := 0.0
+	var end := place - look_ahead / 2.0
+	var direction := _sample_direction(end)
+	# Each turn adds the next step of the line, and drops the first one again.
+	while end <= place + reach + look_ahead / 2.0:
+		end += step
+		var next := _sample_direction(end)
+		turns.append(direction.angle_to(next))
+		turned += turns[-1]
+		direction = next
+		if turns.size() < BEND_STEPS:
+			continue
+		var room := maxf(end - look_ahead / 2.0 - place - rolling, 0.0)
+		var limit := cornering * stats.get_bend_speed(absf(turned) / look_ahead)
+		fastest = minf(fastest, sqrt(limit * limit + 2.0 * slowing * room))
+		turned -= turns[turns.size() - BEND_STEPS]
+	return fastest
 
 
 ## Sets the pedals to reach [param target] px/s and stay there.
@@ -118,17 +169,8 @@ func _hold_speed(car: Car, target: float) -> void:
 	car.brake = clampf((wanted - stats.coast_drag) / most, 0.0, 1.0)
 
 
-## Returns the radius of the tightest turn at [param speed], in px. It is the car's own
-## turning rule from docs/architecture.md, as a radius.
+## Returns the radius of the tightest turn at [param speed], in px.
 static func _get_turn_radius(stats: CarStats, speed: float) -> float:
+	# A parked car cannot turn, so this uses how it turns once it rolls.
 	var pace := maxf(absf(speed), 1.0)
-	return maxf(pace, stats.steer_full_speed) / minf(stats.steer_rate, stats.lateral_grip / pace)
-
-
-## Returns the highest speed at which the car still turns as tightly as it can.
-static func _get_tight_turn_speed(stats: CarStats) -> float:
-	return minf(stats.steer_full_speed, stats.lateral_grip / stats.steer_rate)
-
-
-static func _get_tightest_radius(stats: CarStats) -> float:
-	return _get_turn_radius(stats, _get_tight_turn_speed(stats))
+	return pace / stats.get_turn_rate(pace, 1.0)

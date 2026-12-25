@@ -39,7 +39,7 @@ class Run:
 
 	var label: String
 	var car: Car
-	var pilot := ComputerDriver.new()
+	var pilot: ComputerDriver
 	var progress: LapProgress
 	var lap_times: Array[float] = []
 	var hits := 0
@@ -49,12 +49,15 @@ class Run:
 	var straight_ticks := 0
 	## Fastest change of the steering, per second.
 	var fastest_steering := 0.0
+	## Shortest time between letting go of the brake and pressing it again, in seconds.
+	var shortest_pause := INF
 
 	var _last_finish := 0.0
 	var _last_steer := NAN
 	var _swings := 0
 	var _extreme := NAN
 	var _direction := 0.0
+	var _brake_free_for := INF
 
 	func watch_steering(on_straight: bool, delta: float) -> void:
 		if not is_nan(_last_steer):
@@ -78,9 +81,23 @@ class Run:
 			_extreme = car.steer
 		most_swings = maxi(most_swings, _swings)
 
+	func watch_brake(delta: float) -> void:
+		if car.brake == 0.0:
+			_brake_free_for += delta
+		else:
+			if _brake_free_for > 0.0:
+				shortest_pause = minf(shortest_pause, _brake_free_for)
+			_brake_free_for = 0.0
+
 	func finish_lap(time: float) -> void:
 		lap_times.append(time - _last_finish)
 		_last_finish = time
+
+
+## Never slows down, except for what the car itself loses in walls.
+class Heedless extends ComputerDriver:
+	func _hold_speed(car: Car, _target: float) -> void:
+		super(car, car.stats.max_speed)
 
 
 func after_each() -> void:
@@ -93,24 +110,26 @@ func test_three_laps_with_several_cars_at_any_tick_rate() -> void:
 		var normal: Array[float] = []
 		for ticks: int in [60, 30, 120] as Array[int]:
 			await _add_track(path, ticks)
-			# Three cars are enough to compare the tick rates.
+			# Three cars and two laps are enough to compare the tick rates.
+			var laps := LAPS if ticks == 60 else 2
 			for stats: CarStats in _get_cars().slice(0, 5 if ticks == 60 else 3):
 				_add_run(stats, (_track.get_node(^"Starts/Start1") as Marker2D).transform)
-			await _drive(LAPS * _length / (250.0 * LEAST_PACE), LAPS)
+			await _drive(laps * _length / (250.0 * LEAST_PACE), laps)
 			for i: int in _runs.size():
 				var run := _runs[i]
 				var label := "%s, %s, %d ticks" % [path.get_file(), run.label, ticks]
-				gut.p("%s: laps %s, wall hits %d, steering back %d times, up to %.1f per second" % [
-					label, run.lap_times, run.hits, run.most_swings, run.fastest_steering,
-				])
-				assert_eq(run.lap_times.size(), LAPS, "laps, " + label)
+				gut.p("%s: laps %s, wall hits %d, steering back %d times, up to %.1f per second, "
+						% [label, run.lap_times, run.hits, run.most_swings, run.fastest_steering]
+						+ "%.2f s between brakings" % run.shortest_pause)
+				assert_eq(run.lap_times.size(), laps, "laps, " + label)
 				assert_gt(run.straight_ticks, ticks, "drove on straights, " + label)
 				assert_lte(run.most_swings, Run.MOST_SWINGS, "no jitter, " + label)
 				# Never from one side to the other in less than a tenth of a second.
 				assert_lt(run.fastest_steering, 20.0, "smooth steering, " + label)
-			if _runs.any(func(run: Run) -> bool: return run.lap_times.size() < LAPS):
+				assert_gt(run.shortest_pause, 0.4, "does not pump the brake, " + label)
+				assert_eq(run.hits, 0, "wall hits, " + label)
+			if _runs.any(func(run: Run) -> bool: return run.lap_times.size() < laps):
 				return
-			assert_eq(_runs[0].hits, 0, "wall hits of the starter car, " + path.get_file())
 			for i: int in _runs.size():
 				var time := _runs[i].lap_times[-1]
 				if ticks == 60:
@@ -119,6 +138,80 @@ func test_three_laps_with_several_cars_at_any_tick_rate() -> void:
 			assert_gt(normal[1], normal[0] * 1.1, "the slower car takes longer")
 			assert_lt(normal[2], normal[0] * 0.9, "the faster car uses its speed")
 			_track.free()
+
+
+func test_braking_for_bends_is_faster_than_never_slowing_down() -> void:
+	for path: String in LAYOUTS:
+		await _add_track(path)
+		var start := (_track.get_node(^"Starts/Start1") as Marker2D).transform
+		var normal := _add_run(STARTER, start)
+		var heedless := _add_run(STARTER, start, Heedless.new())
+		# What difficulty levels can change later.
+		var careful := _add_run(STARTER, start)
+		careful.pilot.cornering = 0.8
+		var early := _add_run(STARTER, start)
+		early.pilot.braking = 0.4
+		await _drive(2 * _length / (250.0 * LEAST_PACE), 2)
+		if _runs.any(func(run: Run) -> bool: return run.lap_times.size() < 2):
+			fail_test("a car did not finish")
+			return
+		var times := _runs.map(func(run: Run) -> float: return run.lap_times[-1])
+		gut.p("%s: %s" % [path.get_file(), times])
+		assert_gt(heedless.hits, 0, "without slowing down it hits walls")
+		assert_gt(times[1] - times[0], 0.1, "seconds gained by slowing down")
+		assert_gt(times[2] - times[0], 0.2, "seconds lost by slower bends")
+		assert_gt(times[3] - times[0], 0.05, "seconds lost by braking early")
+		assert_eq(normal.hits + careful.hits + early.hits, 0, "wall hits")
+		_track.free()
+
+
+# A half circle after a straight, at top speed.
+func test_brakes_as_late_as_the_brakes_allow() -> void:
+	const RADIUS := 100.0
+	const HANDLE := RADIUS * 0.5523
+	var last_way := INF
+	for strength: float in [250.0, 480.0, 960.0] as Array[float]:
+		_line = add_child_autofree(Path2D.new())
+		_line.curve = Curve2D.new()
+		_line.curve.add_point(Vector2.ZERO)
+		_line.curve.add_point(Vector2(1000, 0), Vector2.ZERO, Vector2(HANDLE, 0))
+		_line.curve.add_point(
+				Vector2(1000 + RADIUS, RADIUS), Vector2(0, -HANDLE), Vector2(0, HANDLE))
+		_line.curve.add_point(Vector2(1000, 2 * RADIUS), Vector2(HANDLE, 0))
+		_line.curve.add_point(Vector2(0, 2 * RADIUS))
+		_line.curve.add_point(Vector2.ZERO)
+		var stats := _make_stats(400.0, 240.0, 3.5, 100.0, 700.0)
+		stats.brake_deceleration = strength
+		var run := _add_run(stats, Transform2D(0.0, Vector2(100, 0)))
+		run.car.speed = stats.max_speed
+		var slowest := INF
+		var slows_at := 0.0
+		for tick: int in 220:
+			await _run_ticks(1)
+			if run.car.speed == stats.max_speed:
+				slows_at = run.car.position.x
+			slowest = minf(slowest, run.car.speed)
+		# The bend begins at 1000 px and can be driven at sqrt(700 * 100) = 265 px/s.
+		assert_almost_eq(slowest, 265.0, 8.0, "speed in the bend, brakes of %d" % strength)
+		var way := 1000.0 - slows_at
+		# Cutting the corner gives it a little more room than the line has.
+		var needed := (400.0 * 400.0 - 265.0 * 265.0) / (2.0 * strength)
+		gut.p("brakes of %d: slows down %.0f px before the bend, needs %.0f"
+				% [strength, way, needed])
+		assert_between(way, needed - 40.0, needed + 25.0, "brakes of %d" % strength)
+		assert_lt(way, last_way - 15.0, "better brakes, later braking")
+		last_way = way
+
+
+# Nobody makes such a car, but the game must not hang.
+func test_a_car_without_brakes_still_gets_commands() -> void:
+	await _add_track(OVAL)
+	var stats: CarStats = STARTER.duplicate()
+	stats.brake_deceleration = 0.0
+	var car := _add_run(stats, Transform2D(0.0, Vector2(600, 630))).car
+	car.speed = stats.max_speed
+	_ask(car)
+	assert_almost_eq(car.steer, 0.0, 0.001)
 
 
 func test_laps_count_from_any_place_and_direction() -> void:
@@ -233,7 +326,7 @@ func test_holds_a_bend_with_any_stats() -> void:
 	await _run_ticks(180)
 	for run: Run in _runs:
 		assert_almost_eq(run.car.speed, run.car.stats.max_speed, 1.0, run.label)
-		assert_almost_eq(run.car.position.distance_to(_line.position), RADIUS, 2.0, run.label)
+		assert_almost_eq(run.car.position.distance_to(_line.position), RADIUS, 4.0, run.label)
 
 
 func test_commands_on_a_straight() -> void:
@@ -359,8 +452,9 @@ func _is_straight(from: float) -> bool:
 
 
 ## Adds a car to the track, or to the test if there is none.
-func _add_run(stats: CarStats, start: Transform2D) -> Run:
+func _add_run(stats: CarStats, start: Transform2D, pilot := ComputerDriver.new()) -> Run:
 	var run := Run.new()
+	run.pilot = pilot
 	run.car = CAR_SCENE.instantiate()
 	run.car.remove_from_group(&"cars")
 	run.car.stats = stats
@@ -404,6 +498,7 @@ func _drive(seconds: float, laps: int) -> void:
 			for run: Run in _runs:
 				var on_straight := _straights[int(run.pilot.place / STRAIGHT_STEP)]
 				run.watch_steering(on_straight, 1.0 / ticks_per_second)
+				run.watch_brake(1.0 / ticks_per_second)
 		if _runs.all(func(run: Run) -> bool: return run.lap_times.size() >= laps):
 			return
 
@@ -419,9 +514,11 @@ func _make_race(scene: PackedScene, track_path: String) -> Race:
 	var old := race.get_node(^"Track")
 	if old.scene_file_path != track_path:
 		var track: Track = (load(track_path) as PackedScene).instantiate()
-		old.replace_by(track)
+		var index := old.get_index()
+		# Not replace_by(), which would move the old track's children to the new one.
 		old.free()
-		track.name = &"Track"
+		race.add_child(track)
+		race.move_child(track, index)
 		(race.get_node(^"Standings") as Standings).track = track
 	return race
 
