@@ -306,16 +306,7 @@ func test_is_not_misled_by_a_closer_line_on_the_next_road() -> void:
 # With the wrong idea of how a car turns it would run beside the circle.
 func test_holds_a_bend_with_any_stats() -> void:
 	const RADIUS := 250.0
-	const HANDLE := RADIUS * 0.5523
-	_line = add_child_autofree(Path2D.new())
-	# Away from the origin and turned, because a track may be placed like that.
-	_line.transform = Transform2D(1.0, Vector2(500, 300))
-	_line.curve = Curve2D.new()
-	for i: int in 5:
-		var out := Vector2.RIGHT.rotated(i * PI / 2.0)
-		var along := out.orthogonal() * -HANDLE
-		_line.curve.add_point(out * RADIUS, -along, along)
-	_length = _line.curve.get_baked_length()
+	_add_circle(RADIUS)
 	var cars: Array[CarStats] = [
 		STARTER, _get_cars()[1], _get_cars()[2],
 		# Grip does not matter for this one, only how quickly it steers.
@@ -327,6 +318,18 @@ func test_holds_a_bend_with_any_stats() -> void:
 	for run: Run in _runs:
 		assert_almost_eq(run.car.speed, run.car.stats.max_speed, 1.0, run.label)
 		assert_almost_eq(run.car.position.distance_to(_line.position), RADIUS, 4.0, run.label)
+
+
+# The line begins and ends somewhere in the bend, which must make no difference.
+func test_holds_its_speed_all_the_way_around_a_circle() -> void:
+	const RADIUS := 100.0
+	_add_circle(RADIUS)
+	var car := _add_run(STARTER, _line.transform * Transform2D(PI / 2.0, Vector2(RADIUS, 0))).car
+	await _run_ticks(120)
+	for tick: int in 180:
+		await _run_ticks(1)
+		# sqrt(grip * radius)
+		assert_almost_eq(car.speed, 265.0, 6.0, "tick %d" % tick)
 
 
 func test_commands_on_a_straight() -> void:
@@ -438,6 +441,19 @@ func _add_track(path: String, ticks := 60) -> void:
 	_straights.clear()
 	for i: int in ceili(_length / STRAIGHT_STEP):
 		_straights.append(_is_straight(i * STRAIGHT_STEP))
+
+
+## Makes a circle the line to follow, without a track.
+func _add_circle(radius: float) -> void:
+	_line = add_child_autofree(Path2D.new())
+	# Away from the origin and turned, because a track may be placed like that.
+	_line.transform = Transform2D(1.0, Vector2(500, 300))
+	_line.curve = Curve2D.new()
+	for i: int in 5:
+		var out := Vector2.RIGHT.rotated(i * PI / 2.0)
+		var along := out.orthogonal() * -radius * 0.5523
+		_line.curve.add_point(out * radius, -along, along)
+	_length = _line.curve.get_baked_length()
 
 
 func _is_straight(from: float) -> bool:

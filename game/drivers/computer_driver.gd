@@ -129,10 +129,10 @@ func _get_speed_for_angle(stats: CarStats, angle: float) -> float:
 func _get_speed_for_bends(car: Car, look_ahead: float) -> float:
 	var stats := car.stats
 	var speed := maxf(car.speed, 0.0)
-	var slowing := maxf(braking * stats.brake_deceleration, 1.0)
+	var slowing := braking * stats.brake_deceleration
 	var rolling := speed * BRAKE_TIME
-	# What lies beyond the way to a standstill can wait. The line is closed, so after one
-	# lap everything has been seen.
+	# What lies beyond the way to a standstill can wait. The line is closed, so one lap is
+	# always enough, even for a car that hardly brakes.
 	var reach := minf(rolling + speed * speed / (2.0 * slowing),
 			racing_line.curve.get_baked_length())
 
