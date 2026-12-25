@@ -7,7 +7,7 @@ extends GutTest
 const OVAL := "res://tracks/test_oval.tscn"
 const SWITCHBACK := "res://tests/switchback_track.tscn"
 const LAYOUTS: Array[String] = [OVAL, SWITCHBACK]
-const VERSUS_SCENE := preload("res://race/versus.tscn")
+const RACE_SCENE := preload("res://race/computer_race.tscn")
 const CAR_SCENE := preload("res://car/car.tscn")
 const STARTER := preload("res://car/starter_stats.tres")
 ## Longer than it can take from getting stuck to being put back, in ticks.
@@ -336,20 +336,20 @@ func test_cars_that_block_each_other_all_get_away() -> void:
 		_track.free()
 
 
-# In a real race. It waits through a long countdown and a pause, and then somebody pushes
-# against its nose all the time.
-func test_finishes_a_race_against_somebody_who_blocks_it() -> void:
-	var race: Race = VERSUS_SCENE.instantiate()
+# The race against the computer as people play it. It waits through a long countdown and a
+# pause, and then the player pushes against its nose all the time.
+func test_finishes_a_race_against_a_player_who_blocks_it() -> void:
+	var race: Race = RACE_SCENE.instantiate()
 	race.countdown_seconds = 4.0
-	var car: Car = race.get_node(^"Cars/Car")
-	var rival: Car = race.get_node(^"Cars/Car2")
+	var car: Car = race.get_node(^"Cars/Car2")
+	var rival: Car = race.get_node(^"Cars/Car")
 	var pusher := Pusher.new()
 	pusher.target = car
 	rival.add_child(pusher)
 	rival.driver = pusher
 	add_child_autofree(race)
 	_use_track(race.get_node(^"Track"))
-	car.driver = _make_pilot(car, ComputerDriver.new())
+	_pilot(car)._random.seed = 57
 	var standings: Standings = race.get_node(^"Standings")
 	await _run_ticks(200)
 	get_tree().paused = true
@@ -357,6 +357,8 @@ func test_finishes_a_race_against_somebody_who_blocks_it() -> void:
 	get_tree().paused = false
 	while race.state == Race.State.COUNTDOWN:
 		await _run_ticks(1)
+	# Nose to nose on the line, so that it cannot slip by.
+	car.reset_to(_on_line(_place_of(car.global_position)))
 	rival.reset_to(car.global_transform * Transform2D(PI, Vector2(32, 0)))
 
 	var resets := 0

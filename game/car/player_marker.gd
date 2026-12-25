@@ -1,6 +1,6 @@
 class_name PlayerMarker extends Node2D
 ## Shows whose car this is: paints the car in the player's color with a thin dark
-## outline, and shows a tag with the player's number above it. Without a [Player] the
+## outline, and shows a tag with the player's mark above it. Without a [Player] the
 ## car keeps its own color and has neither.
 ##
 ## The scene sets top_level, so the tag does not turn with the car. It moves in the
@@ -15,7 +15,7 @@ const OUTLINE_COLOR := Color(0.05, 0.06, 0.08)
 ## In px. Half of it lies under the car.
 const OUTLINE_WIDTH := 3.0
 
-## Whose number and color to show. Null shows nothing. Set it before the car enters
+## Whose mark and color to show. Null shows nothing. Set it before the car enters
 ## the scene tree, and read it with [method Player.of].
 @export var player: Player
 @export var car: Car
@@ -35,9 +35,9 @@ func _ready() -> void:
 		(car.get_node(^"Body") as Polygon2D).color = player.color
 		outline.default_color = OUTLINE_COLOR
 		outline.width = OUTLINE_WIDTH
-		# Colors the circle below, but not the number, which is a child.
+		# Colors the circle below, but not the mark, which is a child.
 		self_modulate = player.color
-		_number.text = str(player.number)
+		_number.text = player.get_mark()
 		_follow()
 
 

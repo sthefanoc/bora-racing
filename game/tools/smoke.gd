@@ -1,12 +1,12 @@
 extends SceneTree
-## Opens the main scene and goes through both modes with the keyboard: a race in the
-## time trial, back to the start screen, then a versus race. Run by check.sh.
+## Opens the main scene and goes through all modes with the keyboard: a race against the
+## computer, a time trial and a versus race, each from the start screen. Run by check.sh.
 
 # Long enough to get through the three-second countdown and race for a second.
 const RACE_FRAMES := 240
 # More than everything below takes. A script error ends a function that awaits
 # without a word, and the run would go on until check.sh stops it.
-const FRAME_LIMIT := 1000
+const FRAME_LIMIT := 1300
 
 var _frames := 0
 
@@ -45,21 +45,26 @@ func _play() -> void:
 		printerr("ERROR: the main scene is not the start screen")
 		quit(1)
 		return
-	# The start screen has the focus on the time trial.
-	if not await _race([KEY_ENTER], 1):
+	# The start screen has the focus on its first button.
+	if not await _race([KEY_ENTER], StartScreen.RACE_PATH):
 		return
-	# Menu in the pause panel, then the second button of the start screen.
-	if not await _race([KEY_ESCAPE, KEY_UP, KEY_ENTER, KEY_DOWN, KEY_ENTER], 2):
+	# Menu in the pause panel, then the second and the third button.
+	if not await _race([KEY_ESCAPE, KEY_UP, KEY_ENTER, KEY_DOWN, KEY_ENTER],
+			StartScreen.TIME_TRIAL_PATH):
+		return
+	if not await _race([KEY_ESCAPE, KEY_UP, KEY_ENTER, KEY_DOWN, KEY_DOWN, KEY_ENTER],
+			StartScreen.VERSUS_PATH):
 		return
 	# check.sh requires this line, so stopping early never counts as success.
-	print("CHECK OK: ran both modes for %d frames each" % RACE_FRAMES)
+	print("CHECK OK: ran all three modes for %d frames each" % RACE_FRAMES)
 	quit(0)
 
 
 ## Presses [param keys] one after the other and lets the race that follows run.
-## Returns whether a race with [param car_count] cars was really running at the end.
-## Without that, a run that never leaves the start screen would look fine.
-func _race(keys: Array[Key], car_count: int) -> bool:
+## Returns whether the mode at [param path] was really running at the end, with every
+## computer car on its way. Without that, a run that never leaves the start screen would
+## look fine.
+func _race(keys: Array[Key], path: String) -> bool:
 	for key: Key in keys:
 		await _run_frames(5)
 		_send_key(key, true)
@@ -68,9 +73,10 @@ func _race(keys: Array[Key], car_count: int) -> bool:
 	await _run_frames(RACE_FRAMES)
 	var race := current_scene as Race
 	if race != null and race.state == Race.State.RUNNING and race.race_time > 0.9 \
-			and race.get_node(^"Cars").get_child_count() == car_count:
+			and race.scene_file_path == path and race.get_cars().all(func(car: Car) -> bool:
+				return not car.driver is ComputerDriver or car.speed > 0.0):
 		return true
-	printerr("ERROR: no race with %d cars was running after %d frames" % [car_count, RACE_FRAMES])
+	printerr("ERROR: %s was not running after %d frames" % [path, RACE_FRAMES])
 	quit(1)
 	return false
 

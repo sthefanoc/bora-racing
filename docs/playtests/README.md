@@ -32,7 +32,7 @@ git rev-parse --short HEAD
 2. Write down the Godot version, shown in the bar at the bottom of the window. It should start with `4.8`.
 3. Press the Play button, the triangle at the top right.
 
-You should see a small menu with **Time trial**, **Versus**, **Controls** and **Quit**. Press Return for the time trial. A small yellow car appears on a track with a countdown: 3, 2, 1, Go! If the keys do nothing, click on the game first. To stop, choose **Quit** in the menu or press the square beside the Play button.
+You should see a small menu with **Race**, **Time trial**, **Versus**, **Controls** and **Quit**. For the first steps choose **Time trial**: press the Down arrow, then Return. A small yellow car appears on a track with a countdown: 3, 2, 1, Go! If the keys do nothing, click on the game first. To stop, choose **Quit** in the menu or press the square beside the Play button.
 
 | Key | What it does |
 | --- | --- |
@@ -51,7 +51,7 @@ W, A, S and D belong to player 1. **Controls** in the menu shows and changes the
 
 A race is three laps. The car starts facing right. Follow the road from there: right, up, and back along the top. The **hairpin** is the tight U-turn at the left end, just before you are back at the start.
 
-If you only have a few minutes, do steps 1, 2 and 6.
+If you only have a few minutes, do steps 1, 2, 6 and 8.
 
 1. **Countdown** Hold W before "Go!" appears. The car should wait, then drive off at once.
 2. **A whole race** Drive three laps. Watch the lap counter, the clock and the time of your last lap in the middle of the screen. After the third lap the car rolls to a stop and the results open. Write down your total time and the line about your best time, then press Return to race again.
@@ -68,8 +68,9 @@ If you only have a few minutes, do steps 1, 2 and 6.
 
    Then check where it is kept: in Finder, choose **Go > Go to Folder** and paste `~/Library/Application Support/Godot/app_userdata/Bora Racing/`. The folder should exist and contain `best_times.json`. Do not change it.
 7. **Driving values** Turn them on with F3, drive a lap and turn them off.
-8. **Two players** Go back to the menu: press Esc and choose **Menu**. Then choose **Versus**. Player 1 is orange and drives with W/A/S/D, player 2 is blue and uses the arrow keys. The cars bump into each other. The screen shows the laps and the position of each of you, and R moves both cars. Can you both find your car at any moment? Is the position right when you overtake each other? Finish a race and let one player stop on the way: after the other one wins, the race ends within 30 seconds. Is that too long or too short? The results should name the winner, and show the other player as not finished with the laps they did. Can you tell at a glance who won? Press Return once for a rematch, while the other player still holds a driving key, and race again. Then go back to the menu and finish a time trial: the results should still know your best time from before.
-9. **Your own keys** Go back to the menu and open **Controls**. Press the button of a key, then the new key. Try one that the other player has: the two are swapped. Try R: the game says that it needs it. Are the names those printed on your keyboard? Race with the new keys, quit, open the game again and check that they are still there. Then choose **Reset to defaults**.
+8. **Against the computer** Go back to the menu: press Esc and choose **Menu**. Then choose **Race**. You are the orange car with the 1, the computer is the purple one with the C. Race it three times and write down who won, with both times. If you win, the race ends at once, and the computer is listed as "Still racing" if it was behind you. If the computer wins, you can finish your laps, however long that takes. Is that clear on the screen, and does it feel right, or would you rather have it end sooner? Is the computer too slow, too fast or about right? Does it get in your way, also when it is parked after its finish? Can you tell the two cars apart at a glance?
+9. **Two players** Go back to the menu: press Esc and choose **Menu**. Then choose **Versus**. Player 1 is orange and drives with W/A/S/D, player 2 is blue and uses the arrow keys. The cars bump into each other. The screen shows the laps and the position of each of you, and R moves both cars. Can you both find your car at any moment? Is the position right when you overtake each other? Finish a race and let one player stop on the way: after the other one wins, the race ends within 30 seconds. Is that too long or too short? The results should name the winner, and show the other player as not finished with the laps they did. Can you tell at a glance who won? Press Return once for a rematch, while the other player still holds a driving key, and race again. Then go back to the menu and finish a time trial: the results should still know your best time from before.
+10. **Your own keys** Go back to the menu and open **Controls**. Press the button of a key, then the new key. Try one that the other player has: the two are swapped. Try R: the game says that it needs it. Are the names those printed on your keyboard? Race with the new keys, quit, open the game again and check that they are still there. Then choose **Reset to defaults**.
 
 If you are watching someone else, do not help. Note where they first lose control and what they say.
 
@@ -110,6 +111,7 @@ Copy this report into a new file here named after the date and subject, such as 
 - Best time before quitting, and after opening the game again:
 - `best_times.json` is in the folder from step 6: yes / no
 - F3 (needed Fn?):
+- Against the computer (who won, times, too slow or too fast, what happened at the end):
 - Two players (keys that did not work together, losing sight of your car, positions, waiting after the first finish, results and rematch):
 - Your own keys (names wrong, keys that did not work or were not kept):
 - [Controller test](#5-controller-test), steps that failed:
@@ -151,7 +153,7 @@ If something broke, also open a [bug report](https://github.com/sthefanoc/bora-r
 
 Turn the controller on, start the game and leave the keyboard alone until step 6, except for F3.
 
-1. **Menu** The start screen should say "W A S D or controller" for player 1. If it does not, or if it says so with nothing connected, write that down with the names of what is plugged in. Push the left stick down and hold it: the yellow frame moves by one button. Try the D-pad too. Press A on **Time trial**.
+1. **Menu** The start screen should say "W A S D or controller" for player 1. If it does not, or if it says so with nothing connected, write that down with the names of what is plugged in. Push the left stick down and hold it: the yellow frame moves by one button. Try the D-pad too. Press A on **Time trial**, the second button.
 2. **Driving** Right trigger accelerates, left trigger brakes and reverses, and the left stick or the D-pad steers.
 3. **Full strength** Press F3 on the keyboard. With the trigger fully pressed, `throttle` should read 1.00. With the stick fully to one side, `steer` should read +1.00 or -1.00. Let go of everything: `steer`, `throttle` and `brake` should all be 0. Write down anything else.
 4. **Pause** Press the Menu button, the right one of the two small buttons in the middle (three lines). It pauses, and pressing it again resumes. Pause again and press B: that resumes too.
@@ -159,7 +161,7 @@ Turn the controller on, start the game and leave the keyboard alone until step 6
 6. **Against the keyboard** Choose **Menu**, then **Versus**. You are player 1, and someone else drives with the arrow keys. Player 1's keys should work too.
 7. **Disconnect** While driving, turn the controller off by holding the Xbox button for several seconds, or pull the cable. The game should pause and say "Player 1's controller disconnected". Turn it on again: the message disappears, and A resumes. Can you drive?
 8. **Other connection** Do steps 1 to 3 again with USB if you used Bluetooth, or the other way around. If the controller stops driving after you switch, go back to the menu, which assigns it again.
-9. **Player 2** Go back to the menu, open **Controls** and give the single controller to player 2: it is the button below the keys. In **Versus** it should drive the blue car, and in the time trial still your car. Quit and open the game again: the choice should still be there. Then give it back to player 1, because step 10 depends on it.
+9. **Player 2** Go back to the menu, open **Controls** and give the single controller to player 2: it is the button below the keys. In **Versus** it should drive the blue car, and in the other two modes still your car. Quit and open the game again: the choice should still be there. Then give it back to player 1, because step 10 depends on it.
 10. **Two controllers**, if you have a second one: the first to connect is player 1, the other player 2.
 
 Write down the controller model, the macOS version, Bluetooth or USB, and which steps failed.

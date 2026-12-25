@@ -53,8 +53,8 @@ func after_each() -> void:
 func test_opens_from_the_start_screen_and_goes_back() -> void:
 	for way: String in ["button", "escape", "b"]:
 		await _open(StartScreen.PATH)
-		_tap(KEY_DOWN)
-		_tap(KEY_DOWN)
+		for i: int in 3:
+			_tap(KEY_DOWN)
 		_tap(KEY_ENTER)
 		await _expect_scene(SCREEN)
 		assert_eq(_shown_keys(), DEFAULTS.map(OS.get_keycode_string))
@@ -295,10 +295,10 @@ func test_the_start_screen_still_works_with_any_keys() -> void:
 		ControlSettings.change_key(ControlSettings.ACTIONS[0][i] as StringName, DEFAULTS[4 + i])
 	await _open(StartScreen.PATH)
 	_tap(KEY_DOWN)
-	assert_eq(_focused(), "Versus")
+	assert_eq(_focused(), "TimeTrial")
 	_tap(KEY_UP)
 	_tap(KEY_ENTER)
-	await _expect_scene(StartScreen.TIME_TRIAL_PATH)
+	await _expect_scene(StartScreen.RACE_PATH)
 	_tap(KEY_ESCAPE)
 	assert_true(get_tree().paused)
 

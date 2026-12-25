@@ -100,8 +100,8 @@ func _show_winner(results: Array[CarResult]) -> void:
 	elif results[0].is_draw:
 		_title.text = "Draw!"
 	else:
-		_title.text = "%s wins!" % _get_name(results[0].car)
-		_title.modulate = _get_color(results[0].car)
+		_title.text = "%s wins!" % Player.get_name_of(results[0].car)
+		_title.modulate = Player.get_color_of(results[0].car)
 
 
 # One row per car, in its player's color: first those that finished, winner first, then
@@ -117,8 +117,11 @@ func _fill_ranking(results: Array[CarResult]) -> void:
 		unfinished.erase(result.car)
 	unfinished.sort_custom(func(a: Car, b: Car) -> bool:
 		return standings.get_position(a) < standings.get_position(b))
+	# If the race ended before the time limit, nothing went wrong for the others: the
+	# players had finished and did not wait. A race without a finish has no limit.
+	var was_cut_off := is_finite(race.finish_deadline) and race.race_time < race.finish_deadline
 	for car: Car in unfinished:
-		_add_car(car, NOTHING, "Not finished")
+		_add_car(car, NOTHING, "Still racing" if was_cut_off else "Not finished")
 
 
 func _add_car(car: Car, position: String, total: String) -> void:
@@ -126,18 +129,8 @@ func _add_car(car: Car, position: String, total: String) -> void:
 	var best_lap := NOTHING if lap_times.is_empty() \
 			else TimeFormat.format_time(lap_times.min() as float)
 	var laps := "%d/%d" % [race.get_laps(car), Race.LAP_COUNT]
-	for text: String in [position, _get_name(car), laps, total, best_lap]:
-		_add_cell(text).modulate = _get_color(car)
-
-
-func _get_name(car: Car) -> String:
-	var player := Player.of(car)
-	return "Player %d" % player.number if player != null else str(car.name)
-
-
-func _get_color(car: Car) -> Color:
-	var player := Player.of(car)
-	return player.color if player != null else Color.WHITE
+	for text: String in [position, Player.get_name_of(car), laps, total, best_lap]:
+		_add_cell(text).modulate = Player.get_color_of(car)
 
 
 func _fill_best_time(attempt: BestTimes.Attempt) -> void:

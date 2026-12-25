@@ -3,6 +3,7 @@ extends GutTest
 ## hand, see the controller test in docs/playtests/README.md.
 
 const RACE_SCENE := preload("res://race/race.tscn")
+const COMPUTER_SCENE := preload("res://race/computer_race.tscn")
 const VERSUS_SCENE := preload("res://race/versus.tscn")
 ## The results screen ignores new presses for this many ticks after opening.
 const GUARD_TICKS := 32
@@ -127,6 +128,7 @@ func test_player_2_can_have_the_only_controller() -> void:
 	await _open_start_screen()
 	assert_eq(_shown_controls(), ["W A S D", "Arrow keys or controller"])
 	_tap_button(0, JOY_BUTTON_DPAD_DOWN)
+	_tap_button(0, JOY_BUTTON_DPAD_DOWN)
 	_tap_button(0, JOY_BUTTON_A)
 	await _expect_race()
 	_push(0, JOY_AXIS_TRIGGER_RIGHT, 1.0)
@@ -143,19 +145,24 @@ func test_player_2_can_have_the_only_controller() -> void:
 
 
 # Whatever the players chose for versus. Otherwise it would drive nothing.
-func test_the_only_controller_drives_the_time_trial() -> void:
+func test_the_only_controller_drives_whoever_plays_alone() -> void:
 	ControlSettings.set_single_controller_player(2)
 	_plug_in(0)
-	await _open_start_screen()
-	_tap_button(0, JOY_BUTTON_A)
-	await _expect_race()
-	assert_eq(_race.scene_file_path, StartScreen.TIME_TRIAL_PATH)
-	_unplug(0)
-	assert_eq(_note(), "Player 1's controller disconnected" + NOTE_HINT, "A counted as using it")
-	_plug_in(2)
-	assert_eq(_note(), "")
-	_push(2, JOY_AXIS_TRIGGER_RIGHT, 1.0)
-	assert_eq(_all_commands(), [[0.0, 1.0, 0.0]])
+	for mode: String in [StartScreen.RACE_PATH, StartScreen.TIME_TRIAL_PATH]:
+		await _open_start_screen()
+		assert_eq(_shown_controls(), ["W A S D", "Arrow keys or controller"])
+		if mode == StartScreen.TIME_TRIAL_PATH:
+			_tap_button(0, JOY_BUTTON_DPAD_DOWN)
+		_tap_button(0, JOY_BUTTON_A)
+		await _expect_race()
+		assert_eq(_race.scene_file_path, mode)
+		_unplug(0)
+		assert_eq(_note(), "Player 1's controller disconnected" + NOTE_HINT, "A counted as using it")
+		_plug_in(0)
+		assert_eq(_note(), "")
+		_push(0, JOY_AXIS_TRIGGER_RIGHT, 1.0)
+		assert_eq(_all_commands()[0], [0.0, 1.0, 0.0])
+		_push(0, JOY_AXIS_TRIGGER_RIGHT, 0.0)
 	await _open_start_screen()
 	assert_eq(_shown_controls(), ["W A S D", "Arrow keys or controller"])
 
@@ -273,7 +280,7 @@ func test_full_tilt_drives_exactly_like_the_keys() -> void:
 func test_the_stick_moves_the_focus_one_step_per_push() -> void:
 	_plug_in(0)
 	await _open_start_screen()
-	for expected: String in ["Versus", "Controls", "Quit", "TimeTrial"]:
+	for expected: String in ["TimeTrial", "Versus", "Controls", "Quit", "Race"]:
 		# Trembling around the limit is still one push.
 		for value: float in [0.3, 0.5, 0.7, 0.55, 0.62, 1.0, 0.58, 0.61, 0.45, 0.65]:
 			await get_tree().process_frame
@@ -300,9 +307,9 @@ func test_any_controller_moves_the_focus_with_the_d_pad() -> void:
 	for device: int in 3:
 		_plug_in(device)
 		_tap_button(device, JOY_BUTTON_DPAD_DOWN)
-		assert_eq(_focused(), "Versus")
-		_tap_button(device, JOY_BUTTON_DPAD_UP)
 		assert_eq(_focused(), "TimeTrial")
+		_tap_button(device, JOY_BUTTON_DPAD_UP)
+		assert_eq(_focused(), "Race")
 
 
 func test_other_controls_do_nothing_on_the_start_screen() -> void:
@@ -315,13 +322,14 @@ func test_other_controls_do_nothing_on_the_start_screen() -> void:
 		_push(0, axis, 1.0)
 	await _run_ticks(3)
 	assert_is(get_tree().current_scene, StartScreen)
-	assert_eq(_focused(), "TimeTrial")
+	assert_eq(_focused(), "Race")
 	assert_false(get_tree().paused)
 
 
 func test_a_whole_visit_with_only_the_controller() -> void:
 	_plug_in(0)
 	await _open_start_screen()
+	_tap_button(0, JOY_BUTTON_DPAD_DOWN)
 	_tap_button(0, JOY_BUTTON_DPAD_DOWN)
 	_tap_button(0, JOY_BUTTON_A)
 	await _expect_race()
@@ -440,7 +448,7 @@ func test_controls_held_through_a_scene_change_do_nothing() -> void:
 		_button(0, button, false)
 	await _run_ticks(3)
 	assert_is(get_tree().current_scene, StartScreen)
-	assert_eq(_focused(), "TimeTrial")
+	assert_eq(_focused(), "Race")
 
 
 func test_a_stick_held_while_pausing_does_not_move_the_focus() -> void:
@@ -479,7 +487,7 @@ func test_a_stick_pushed_during_the_pause_does_not_move_the_results() -> void:
 
 
 func test_unplugging_pauses_says_why_and_lets_go() -> void:
-	for scene: PackedScene in [RACE_SCENE, VERSUS_SCENE]:
+	for scene: PackedScene in [RACE_SCENE, COMPUTER_SCENE, VERSUS_SCENE]:
 		await _open(scene)
 		_plug_in(0)
 		_push(0, JOY_AXIS_TRIGGER_RIGHT, 1.0)
@@ -665,7 +673,7 @@ func _open_start_screen() -> void:
 	get_tree().change_scene_to_file(StartScreen.PATH)
 	await _run_ticks(3)
 	assert_is(get_tree().current_scene, StartScreen)
-	assert_eq(_focused(), "TimeTrial")
+	assert_eq(_focused(), "Race")
 
 
 func _close() -> void:
