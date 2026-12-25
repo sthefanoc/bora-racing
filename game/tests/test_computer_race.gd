@@ -53,6 +53,7 @@ func test_one_player_and_one_computer_with_the_same_car() -> void:
 	assert_eq((_player.driver as HumanDriver).action_prefix, "p1")
 	assert_eq((_computer.driver as ComputerDriver).racing_line,
 			_race.get_node(^"Track/RacingLine") as Path2D)
+	assert_eq((_computer.driver as ComputerDriver).gates, _race.get_node(^"Track/Gates") as Node2D)
 	assert_eq(Player.get_name_of(_player), "Player 1")
 	assert_eq(Player.get_name_of(_computer), "Computer")
 	assert_eq(Player.of(_computer), COMPUTER)

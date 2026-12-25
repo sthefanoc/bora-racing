@@ -5,6 +5,8 @@ class_name ComputerDriver extends Driver
 ## stats and how the car is moving. In each tick it finds its place on the line,
 ## steers along the arc that leads to a point farther ahead and chooses a speed, with the
 ## bends in mind that it still has to brake for.
+##
+## A car that gets nowhere reverses, and if that does not help it is put back on the road.
 
 ## It looks ahead at least this many times the radius of the car's tightest turn. With a
 ## closer point, a slow car beside the line would drive across it instead of joining it.
@@ -20,6 +22,9 @@ const SLOW_ANGLE := deg_to_rad(90.0)
 const BRAKE_TIME := 0.1
 ## The distance that it looks ahead is divided into this many steps to measure bends.
 const BEND_STEPS := 8
+## The least that counts for [member cornering]. Code can set less than the inspector
+## allows, and with 0 the car would never drive off.
+const LEAST_CORNERING := 0.1
 
 ## How far from the last place it looks for the new one, each way along the line and in
 ## px. A car moves 6 px per tick, but on the inside of a bend its place moves faster.
@@ -30,9 +35,34 @@ const SEARCH_STEP := 10.0
 ## the last place means nothing.
 const PUSH_OUT := 1.0
 
+## After getting nowhere for this many seconds, the car reverses. See [Headway]. A car that
+## accelerates by 30 px/s² or less needs longer for the first 20 px, so it would never get
+## going. For such a car, raise this.
+const PATIENCE := 1.0
+## How long it reverses, in seconds. It picks a new time for each try, so that two cars
+## that block each other do not do the same forever.
+const SHORTEST_REVERSE := 0.4
+const LONGEST_REVERSE := 0.9
+## After reversing it drives this many px beside the line, on a random side, until it has
+## come this many px farther. Two cars that meet nose to nose get past each other that way.
+const ASIDE := 35.0
+const ASIDE_WAY := 150.0
+## If reversing did not get it past the place where it got stuck, it is put back on the
+## road, but not before this many seconds have passed since then.
+const RESET_TIME := 3.0
+## It is put back this far before the gate it passed last, in px. If it stood right on the
+## line and the gate has not counted it yet, it still gets the chance to pass.
+const GATE_DISTANCE := 20.0
+## If another car is in the way there, it tries this many places, each this many px
+## farther back.
+const SPOT_COUNT := 10
+const SPOT_STEP := 40.0
+## A place is free if no car gets there within this many seconds.
+const CLEAR_TIME := 0.5
+
 @export_group("Skill")
 ## Speed in bends, as a share of the highest one at which the car can still follow them.
-## Above 1 it runs wide.
+## Above 1 changes little on a wide road, but on a narrow one the car hits the wall.
 @export_range(0.5, 1.5, 0.05) var cornering := 1.0
 ## How late it brakes: the share of the brakes that it plans to use. The closer to 1, the
 ## later, and the less is left to correct a mistake.
@@ -42,6 +72,19 @@ const PUSH_OUT := 1.0
 ## The line to follow, closed and drawn in race direction. Every track has one, called
 ## RacingLine. Another line on the same road works too.
 @export var racing_line: Path2D
+## The track's Gates. A stuck car is put back at the one it passed last. Without them, it
+## is put back on the line where it is.
+@export var gates: Node2D
+## The same number gives the same driving, as long as the other cars also drive the same. Give
+## each driver in a race another one, or two that block each other make the same moves
+## forever. 0 makes every drive a little different.
+@export var random_seed := 0:
+	set(value):
+		random_seed = value
+		if value == 0:
+			_random.randomize()
+		else:
+			_random.seed = value
 
 ## Where the car is on the line, in px from its beginning. Read only.
 var place := 0.0
@@ -49,16 +92,42 @@ var place := 0.0
 # Where the car was at the last call, in global coordinates. INF before the first.
 var _last_position := Vector2.INF
 
+# How far the car has come since it was last put down, in px along the line. Driving the
+# wrong way takes some off again.
+var _way := 0.0
+# How it gets on since it was put down, and since it last stopped reversing.
+var _overall := Headway.new()
+var _attempt := Headway.new()
+# Whether reversing has been tried since the car got stuck.
+var _has_reversed := false
+# Seconds left to reverse.
+var _reverse_left := 0.0
+# Seconds that the car then still needs to come to a stop and roll forward again. Not
+# read from its speed, because another car could be pushing it backward all the time.
+var _roll_left := 0.0
+# How far beside the line it drives, in px, and up to which _way.
+var _aside := 0.0
+var _aside_until := -INF
+var _random := RandomNumberGenerator.new()
+
 
 func drive(car: Car) -> void:
 	_update_place(car)
+	_get_unstuck(car)
 	var ahead := maxf(LOOK_AHEAD_RADII * _get_turn_radius(car.stats, 0.0),
 			LOOK_AHEAD_TIME * absf(car.speed))
-	var aim := racing_line.to_global(_sample(place + ahead)) - car.global_position
+	var target := _sample(place + ahead)
+	if _way < _aside_until:
+		target += _aside * _sample_direction(place + ahead).orthogonal()
+	var aim := racing_line.to_global(target) - car.global_position
 	var angle := angle_difference(car.global_rotation, aim.angle())
 	car.steer = _get_steer(car, angle, aim.length())
-	_hold_speed(car, minf(
-			_get_speed_for_angle(car.stats, angle), _get_speed_for_bends(car, ahead)))
+	if _reverse_left > 0.0:
+		car.throttle = 0.0
+		car.brake = 1.0
+	else:
+		_hold_speed(car, minf(
+				_get_speed_for_angle(car.stats, angle), _get_speed_for_bends(car, ahead)))
 
 
 ## Follows the car along the line. Only the line around the last place counts: if it
@@ -69,9 +138,12 @@ func _update_place(car: Car) -> void:
 	var local := racing_line.to_local(position)
 	# The first call is a jump too, because INF is farther than any move.
 	if _last_position.distance_to(position) <= longest_move:
+		var half := racing_line.curve.get_baked_length() / 2.0
+		var last_place := place
 		place = _find_place_nearby(local)
+		_way += wrapf(place - last_place, -half, half)
 	else:
-		place = racing_line.curve.get_closest_offset(local)
+		_begin_at(racing_line.curve.get_closest_offset(local))
 	_last_position = position
 
 
@@ -90,6 +162,90 @@ func _find_place_nearby(point: Vector2) -> float:
 		offset += SEARCH_STEP
 		start = end
 	return fposmod(nearest, racing_line.curve.get_baked_length())
+
+
+## Forgets everything about the way so far, for a car that was just put down.
+func _begin_at(offset: float) -> void:
+	place = offset
+	_way = 0.0
+	_reverse_left = 0.0
+	_roll_left = 0.0
+	_aside_until = -INF
+	_overall.begin()
+	_attempt.begin()
+
+
+## Notices when the car is stuck, and then lets it reverse or puts it back.
+func _get_unstuck(car: Car) -> void:
+	var delta := car.get_physics_process_delta_time()
+	var direction := racing_line.global_rotation + _sample_direction(place).angle()
+	var off_course := absf(angle_difference(car.global_rotation, direction))
+	_overall.update(_way, off_course, delta)
+	if _overall.idle_for == 0.0:
+		_has_reversed = false
+	if _reverse_left > 0.0:
+		_reverse_left -= delta
+		_roll_left = maxf(-car.speed, 0.0) / maxf(car.stats.acceleration, 1.0)
+		_attempt.begin()
+		return
+	if _roll_left > 0.0:
+		_roll_left -= delta
+		return
+	_attempt.update(_way, off_course, delta)
+	if _attempt.idle_for < PATIENCE:
+		return
+	if _has_reversed:
+		if _overall.idle_for < RESET_TIME or _put_back(car):
+			return
+	_has_reversed = true
+	_aside = ASIDE if _random.randf() < 0.5 else -ASIDE
+	_aside_until = _way + ASIDE_WAY
+	_reverse_left = _random.randf_range(SHORTEST_REVERSE, LONGEST_REVERSE)
+
+
+## Puts the car on the line at the gate it passed last, facing forward. Returns false if
+## other cars are in the way everywhere.
+func _put_back(car: Car) -> bool:
+	var curve := racing_line.curve
+	for i: int in SPOT_COUNT:
+		var offset := fposmod(
+				place - _get_way_back() - i * SPOT_STEP, curve.get_baked_length())
+		var spot := racing_line.global_transform * curve.sample_baked_with_rotation(offset)
+		if _is_free(spot.origin, car):
+			car.reset_to(spot)
+			_begin_at(offset)
+			return true
+	return false
+
+
+## Returns how far back along the line to put the car, in px.
+##
+## Never forward, and never behind a gate that it has not passed since it was last put
+## down, for example on the grid. So it gains nothing, and the gate it has to pass next is
+## still ahead. That is why this does not have to ask the race.
+func _get_way_back() -> float:
+	if gates == null:
+		return 0.0
+	var curve := racing_line.curve
+	var way_back := INF
+	for gate: Node2D in gates.get_children():
+		var offset := curve.get_closest_offset(racing_line.to_local(gate.global_position))
+		way_back = minf(
+				way_back, fposmod(place - offset, curve.get_baked_length()) + GATE_DISTANCE)
+	return clampf(_way, 0.0, way_back)
+
+
+## Returns whether [param car] would touch no other car at [param spot], also not one that
+## is just coming.
+func _is_free(spot: Vector2, car: Car) -> bool:
+	for other: Car in car.get_tree().get_nodes_in_group(&"cars"):
+		if other == car:
+			continue
+		var there := Geometry2D.get_closest_point_to_segment(spot, other.global_position,
+				other.global_position + other.velocity * CLEAR_TIME)
+		if there.distance_to(spot) < (car.get_half_size() + other.get_half_size()).length():
+			return false
+	return true
 
 
 ## Returns the point of the line at [param offset], which may lie before its beginning
@@ -129,7 +285,8 @@ func _get_speed_for_angle(stats: CarStats, angle: float) -> float:
 func _get_speed_for_bends(car: Car, look_ahead: float) -> float:
 	var stats := car.stats
 	var speed := maxf(car.speed, 0.0)
-	var slowing := braking * stats.brake_deceleration
+	# At least 1, for a car without brakes or a driver who does not use them.
+	var slowing := maxf(braking * stats.brake_deceleration, 1.0)
 	var rolling := speed * BRAKE_TIME
 	# What lies beyond the way to a standstill can wait. The line is closed, so one lap is
 	# always enough, even for a car that hardly brakes.
@@ -152,7 +309,8 @@ func _get_speed_for_bends(car: Car, look_ahead: float) -> float:
 		if turns.size() < BEND_STEPS:
 			continue
 		var room := maxf(end - look_ahead / 2.0 - place - rolling, 0.0)
-		var limit := cornering * stats.get_bend_speed(absf(turned) / look_ahead)
+		var limit := (maxf(cornering, LEAST_CORNERING)
+				* stats.get_bend_speed(absf(turned) / look_ahead))
 		fastest = minf(fastest, sqrt(limit * limit + 2.0 * slowing * room))
 		turned -= turns[turns.size() - BEND_STEPS]
 	return fastest
@@ -174,3 +332,36 @@ static func _get_turn_radius(stats: CarStats, speed: float) -> float:
 	# A parked car cannot turn, so this uses how it turns once it rolls.
 	var pace := maxf(absf(speed), 1.0)
 	return pace / stats.get_turn_rate(pace, 1.0)
+
+
+## Tells for how long a car has been getting nowhere.
+##
+## Speed does not tell: a car can spin its wheels against a wall or drive in circles. So
+## this looks at how far it gets along the line, and at how far it has turned toward race
+## direction, because a car that turns around drives backward for a while.
+class Headway:
+	## The car gets somewhere when it comes this many px farther than ever before, ...
+	const LEAST_WAY := 20.0
+	## ... or this much closer to race direction.
+	const LEAST_TURN := deg_to_rad(15.0)
+
+	## Seconds since the car last got somewhere.
+	var idle_for := 0.0
+
+	# NAN before the first update.
+	var _farthest := NAN
+	var _closest := NAN
+
+	func begin() -> void:
+		_farthest = NAN
+
+	## [param way] is how far the car has come, in px along the line, and
+	## [param off_course] the angle between its nose and the race direction.
+	func update(way: float, off_course: float, delta: float) -> void:
+		var is_farther := is_nan(_farthest) or way >= _farthest + LEAST_WAY
+		if is_farther or off_course <= _closest - LEAST_TURN:
+			_farthest = way if is_farther else _farthest
+			_closest = off_course
+			idle_for = 0.0
+		else:
+			idle_for += delta

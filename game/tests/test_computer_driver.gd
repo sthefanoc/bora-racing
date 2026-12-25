@@ -168,18 +168,9 @@ func test_braking_for_bends_is_faster_than_never_slowing_down() -> void:
 # A half circle after a straight, at top speed.
 func test_brakes_as_late_as_the_brakes_allow() -> void:
 	const RADIUS := 100.0
-	const HANDLE := RADIUS * 0.5523
 	var last_way := INF
 	for strength: float in [250.0, 480.0, 960.0] as Array[float]:
-		_line = add_child_autofree(Path2D.new())
-		_line.curve = Curve2D.new()
-		_line.curve.add_point(Vector2.ZERO)
-		_line.curve.add_point(Vector2(1000, 0), Vector2.ZERO, Vector2(HANDLE, 0))
-		_line.curve.add_point(
-				Vector2(1000 + RADIUS, RADIUS), Vector2(0, -HANDLE), Vector2(0, HANDLE))
-		_line.curve.add_point(Vector2(1000, 2 * RADIUS), Vector2(HANDLE, 0))
-		_line.curve.add_point(Vector2(0, 2 * RADIUS))
-		_line.curve.add_point(Vector2.ZERO)
+		_add_half_circle_after_straight(RADIUS)
 		var stats := _make_stats(400.0, 240.0, 3.5, 100.0, 700.0)
 		stats.brake_deceleration = strength
 		var run := _add_run(stats, Transform2D(0.0, Vector2(100, 0)))
@@ -203,6 +194,24 @@ func test_brakes_as_late_as_the_brakes_allow() -> void:
 		last_way = way
 
 
+# With little grip and weak brakes it has to begin more than 500 px before the bend.
+func test_sees_a_bend_in_time_that_it_has_to_crawl_through() -> void:
+	_add_half_circle_after_straight(100.0)
+	var stats := _make_stats(400.0, 240.0, 3.5, 100.0, 100.0)
+	stats.brake_deceleration = 150.0
+	# Coasting must not slow it down more than braking.
+	stats.coast_drag = 50.0
+	var run := _add_run(stats, Transform2D(0.0, Vector2(100, 0)))
+	run.car.speed = 400.0
+	for tick: int in 600:
+		if run.car.position.x >= 1000.0:
+			break
+		await _run_ticks(1)
+	# sqrt(grip * radius) = 100 px/s in the bend, a little more before it.
+	gut.p("%.0f px/s at the bend" % run.car.speed)
+	assert_between(run.car.speed, 90.0, 150.0)
+
+
 # Nobody makes such a car, but the game must not hang.
 func test_a_car_without_brakes_still_gets_commands() -> void:
 	await _add_track(OVAL)
@@ -212,6 +221,19 @@ func test_a_car_without_brakes_still_gets_commands() -> void:
 	car.speed = stats.max_speed
 	_ask(car)
 	assert_almost_eq(car.steer, 0.0, 0.001)
+	car.speed = 0.0
+	_ask(car)
+	assert_gt(car.throttle, 0.9, "drives off")
+
+
+# The inspector does not allow it, but code can set any number.
+func test_drives_even_without_any_skill() -> void:
+	await _add_track(OVAL)
+	var run := _add_run(STARTER, Transform2D(0.0, Vector2(600, 630)))
+	run.pilot.cornering = 0.0
+	run.pilot.braking = 0.0
+	await _run_ticks(120)
+	assert_gt(run.car.speed, 10.0)
 
 
 func test_laps_count_from_any_place_and_direction() -> void:
@@ -454,6 +476,20 @@ func _add_circle(radius: float) -> void:
 		var along := out.orthogonal() * -radius * 0.5523
 		_line.curve.add_point(out * radius, -along, along)
 	_length = _line.curve.get_baked_length()
+
+
+## Makes a line to follow, without a track: 1000 px to the right, then a half circle and
+## back again.
+func _add_half_circle_after_straight(radius: float) -> void:
+	var handle := radius * 0.5523
+	_line = add_child_autofree(Path2D.new())
+	_line.curve = Curve2D.new()
+	_line.curve.add_point(Vector2.ZERO)
+	_line.curve.add_point(Vector2(1000, 0), Vector2.ZERO, Vector2(handle, 0))
+	_line.curve.add_point(Vector2(1000 + radius, radius), Vector2(0, -handle), Vector2(0, handle))
+	_line.curve.add_point(Vector2(1000, 2 * radius), Vector2(handle, 0))
+	_line.curve.add_point(Vector2(0, 2 * radius))
+	_line.curve.add_point(Vector2.ZERO)
 
 
 func _is_straight(from: float) -> bool:
