@@ -4,7 +4,7 @@
 #   GODOT=/path/to/godot game/tools/check.sh
 #
 # Exit codes: 0 everything passed, 1 a step failed, 2 the check could not start.
-# Optional: CHECK_TIMEOUT=seconds per step (default 180)
+# Optional: CHECK_TIMEOUT=seconds per step (default 600)
 #           CHECK_LOG_DIR=folder to keep the full logs in
 #
 # Godot 4.8 exits 0 for most script errors, so each step also has to print no
@@ -13,12 +13,14 @@
 set -uo pipefail
 
 GODOT_VERSION=4.8
-CHECK_TIMEOUT="${CHECK_TIMEOUT:-180}"
+CHECK_TIMEOUT="${CHECK_TIMEOUT:-600}"
+# The test files are shared by this many Godot processes, which run at the same time.
+TEST_PARTS=4
 # Two files with one UID are only a warning, until somebody saves one in the editor.
 # Godot gives it when it imports them for the first time. load_all.gd always looks.
 ERROR_PATTERN='ERROR:|UID duplicate detected'
 
-step_pid=""
+step_pids=""
 temp_dir=""
 failed=0
 
@@ -27,16 +29,18 @@ die() {
   exit 2
 }
 
+# Stops everything that start_command started.
 stop_step() {
-  [ -n "$step_pid" ] || return 0
-  kill -TERM -- "-$step_pid" 2>/dev/null
-  local tries=0
-  while kill -0 -- "-$step_pid" 2>/dev/null && [ "$tries" -lt 20 ]; do
-    sleep 0.1
-    tries=$((tries + 1))
+  local pid tries=0
+  for pid in $step_pids; do kill -TERM -- "-$pid" 2>/dev/null; done
+  for pid in $step_pids; do
+    while kill -0 -- "-$pid" 2>/dev/null && [ "$tries" -lt 20 ]; do
+      sleep 0.1
+      tries=$((tries + 1))
+    done
+    kill -KILL -- "-$pid" 2>/dev/null
   done
-  kill -KILL -- "-$step_pid" 2>/dev/null
-  step_pid=""
+  step_pids=""
 }
 
 clean_up() {
@@ -47,32 +51,44 @@ trap clean_up EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM HUP
 
-# run_with_timeout LOG COMMAND...: returns the exit code of the command, or 124
-# after CHECK_TIMEOUT seconds. macOS has no `timeout` command.
-run_with_timeout() {
-  local log=$1 pid status deadline
+# start_command LOG COMMAND...: runs it in the background and adds it to step_pids.
+start_command() {
+  local log=$1
   shift
-  # Job control gives the step its own process group, so stop_step also stops
+  # Job control gives the command its own process group, so stop_step also stops
   # child processes, for example when GODOT is a wrapper script. It is on only
   # here because it would keep Ctrl-C from reaching this script.
   set -m
   "$@" >"$log" 2>&1 </dev/null &
-  pid=$!
+  step_pids="$step_pids $!"
   set +m
-  step_pid=$pid
-  deadline=$((SECONDS + CHECK_TIMEOUT))
-  while kill -0 "$pid" 2>/dev/null; do
-    if [ "$SECONDS" -ge "$deadline" ]; then
-      stop_step
-      wait "$pid" 2>/dev/null
-      return 124
+}
+
+# finish_step: waits for all that was started and sets step_statuses to their exit
+# codes, in the same order. 124 is one that was stopped after CHECK_TIMEOUT seconds.
+# macOS has no `timeout` command, and bash 3.2 cannot wait for a limited time.
+finish_step() {
+  local pid status pids=$step_pids running=1 late="" deadline=$((SECONDS + CHECK_TIMEOUT))
+  while [ -n "$running" ]; do
+    running=""
+    for pid in $pids; do
+      if kill -0 "$pid" 2>/dev/null; then running="$running $pid "; fi
+    done
+    if [ -n "$running" ] && [ "$SECONDS" -ge "$deadline" ]; then
+      late=$running
+      break
     fi
-    sleep 0.1
+    [ -z "$running" ] || sleep 0.1
   done
-  wait "$pid" 2>/dev/null
-  status=$?
-  step_pid=""
-  return "$status"
+  # Also stops what a finished command left behind.
+  stop_step
+  step_statuses=""
+  for pid in $pids; do
+    wait "$pid" 2>/dev/null
+    status=$?
+    case "$late" in *" $pid "*) status=124 ;; esac
+    step_statuses="$step_statuses $status"
+  done
 }
 
 # report NAME STATUS LOG PROOF: decides whether a step passed. PROOF is the
@@ -85,7 +101,7 @@ report() {
     reason="stopped after $CHECK_TIMEOUT seconds"
   elif [ "$status" -ne 0 ]; then
     reason="exit code $status"
-  elif [ "$name" != tests ] && grep -Eq "$ERROR_PATTERN" "$log"; then
+  elif [ "${name#tests}" = "$name" ] && grep -Eq "$ERROR_PATTERN" "$log"; then
     # Tests may raise errors on purpose. There, GUT and gut_post_run.gd decide.
     reason="errors in the output"
   elif [ -n "$proof" ] && [ -z "$summary" ]; then
@@ -93,10 +109,12 @@ report() {
   fi
 
   if [ -z "$reason" ]; then
+    # run_tests prints one line for all parts.
+    [ "${name#tests}" = "$name" ] || return
     echo "ok    $name${summary:+ (${summary#"$proof"})}"
     return
   fi
-  failed=1
+  failed=$((failed + 1))
   echo "FAIL  $name: $reason"
   if grep -Eq "$ERROR_PATTERN" "$log"; then
     echo "----- errors"
@@ -109,11 +127,39 @@ report() {
 
 # step NAME PROOF GODOT_ARGUMENTS...
 step() {
-  local name=$1 proof=$2 status
+  local name=$1 proof=$2
   shift 2
-  run_with_timeout "$log_dir/$name.log" "$GODOT" --headless --path "$project" "$@"
-  status=$?
-  report "$name" "$status" "$log_dir/$name.log" "$proof"
+  start_command "$log_dir/$name.log" "$GODOT" --headless --path "$project" "$@"
+  finish_step
+  report "$name" "${step_statuses# }" "$log_dir/$name.log" "$proof"
+}
+
+# Runs all tests, shared by TEST_PARTS processes. gut_pre_run.gd deals out the files.
+run_tests() {
+  local part=1 status failed_before=$failed saves=$BORA_SAVE_DIR
+  while [ "$part" -le "$TEST_PARTS" ]; do
+    # Each has its own saves, so that they cannot disturb each other.
+    export BORA_TEST_PART="$part/$TEST_PARTS" BORA_SAVE_DIR="$saves-$part"
+    # "-gconfig=" ignores personal GUT settings, which could turn off error tracking.
+    start_command "$log_dir/tests-$part.log" "$GODOT" --headless --path "$project" \
+      --fixed-fps 60 -s res://addons/gut/gut_cmdln.gd \
+      -gconfig= -gdir=res://tests -ginclude_subdirs -gexit -gdisable_colors \
+      -gpre_run_script=res://tools/gut_pre_run.gd \
+      -gpost_run_script=res://tools/gut_post_run.gd
+    part=$((part + 1))
+  done
+  unset BORA_TEST_PART
+  export BORA_SAVE_DIR="$saves"
+  finish_step
+  part=1
+  for status in $step_statuses; do
+    report "tests, part $part of $TEST_PARTS" "$status" "$log_dir/tests-$part.log" "CHECK OK: "
+    part=$((part + 1))
+  done
+  [ "$failed" -eq "$failed_before" ] || return
+  # Each log ends with "CHECK OK: 150 tests passed, 2 pending or without asserts".
+  cat "$log_dir"/tests-[0-9].log | awk '/^CHECK OK: / { passed += $3; pending += $6 }
+    END { printf "ok    tests (%d tests passed, %d pending or without asserts)\n", passed, pending }'
 }
 
 case "$CHECK_TIMEOUT" in
@@ -134,7 +180,8 @@ if [ -n "${CHECK_LOG_DIR:-}" ]; then
     die "cannot create CHECK_LOG_DIR: $CHECK_LOG_DIR"
 fi
 
-run_with_timeout "$log_dir/version.log" "$GODOT" --version
+start_command "$log_dir/version.log" "$GODOT" --version
+finish_step
 version="$(tail -n 1 "$log_dir/version.log")"
 case "$version" in
   "$GODOT_VERSION".*) echo "Godot $version" ;;
@@ -149,18 +196,15 @@ export BORA_SAVE_DIR="$temp_dir/saves"
 step import "" --import
 step load "CHECK OK: " -s res://tools/load_all.gd
 step smoke "CHECK OK: " --fixed-fps 60 -s res://tools/smoke.gd
-# Both scripts preload project_files.gd, and without load_all.gd nothing has tried to
-# compile the other one. Any other broken script fails the load step.
-broken_tool='GDScript::reload \(res://tools/(gut_post_run|load_all)\.gd'
+# These scripts preload project_files.gd, and without load_all.gd nothing has tried to
+# compile the others. Any other broken script fails the load step.
+broken_tool='GDScript::reload \(res://tools/(gut_pre_run|gut_post_run|load_all)\.gd'
 if grep -Eq "$broken_tool" "$log_dir/load.log"; then
   # GUT would hang until the timeout if gut_post_run.gd did not compile.
-  failed=1
-  echo "FAIL  tests: not run, because gut_post_run.gd, load_all.gd or project_files.gd does not compile"
+  failed=$((failed + 1))
+  echo "FAIL  tests: not run, because gut_pre_run.gd, gut_post_run.gd, load_all.gd or project_files.gd does not compile"
 else
-  # "-gconfig=" ignores personal GUT settings, which could turn off error tracking.
-  step tests "CHECK OK: " --fixed-fps 60 -s res://addons/gut/gut_cmdln.gd \
-    -gconfig= -gdir=res://tests -ginclude_subdirs -gexit -gdisable_colors \
-    -gpost_run_script=res://tools/gut_post_run.gd
+  run_tests
 fi
 
 if [ "$failed" -ne 0 ]; then

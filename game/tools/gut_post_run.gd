@@ -5,6 +5,7 @@ extends GutHookScript
 const TEST_DIR := "res://tests"
 const TEST_PREFIX := "test_"
 const ProjectFiles := preload("res://tools/project_files.gd")
+const PreRun := preload("res://tools/gut_pre_run.gd")
 
 # Scripts whose tests GUT collected, and the scripts they extend.
 var _collected: Dictionary[Script, bool] = {}
@@ -34,7 +35,13 @@ func run() -> void:
 # at most prints a warning. Helpers are fine as long as they do not look like tests.
 func _find_uncollected_tests() -> Array[String]:
 	var files_with_tests: Dictionary[String, bool] = {}
-	for collected: Object in gut.get_test_collector().scripts:
+	var known_files: Dictionary[String, bool] = {}
+	var all_collected: Array = gut.get_test_collector().scripts.duplicate()
+	var pre_run := gut.get_pre_run_script_instance() as PreRun
+	if pre_run != null:
+		all_collected.append_array(pre_run.others)
+	for collected: Object in all_collected:
+		known_files[collected.path] = true
 		if not collected.tests.is_empty():
 			files_with_tests[collected.path] = true
 		var script: Script = collected.load_script()
@@ -46,7 +53,7 @@ func _find_uncollected_tests() -> Array[String]:
 	for path in ProjectFiles.find("res://", ["gd"]):
 		var in_test_dir := path.begins_with(TEST_DIR + "/")
 		var has_test_name := path.get_file().to_lower().begins_with(TEST_PREFIX)
-		if gut.get_test_collector().has_script(path):
+		if known_files.has(path):
 			if not files_with_tests.has(path):
 				problems.append("%s has no %s functions" % [path, TEST_PREFIX])
 		elif in_test_dir and path.get_file().begins_with(TEST_PREFIX):

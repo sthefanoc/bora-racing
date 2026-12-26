@@ -41,9 +41,11 @@ GODOT=/Applications/Godot.app/Contents/MacOS/Godot game/tools/check.sh
 | import | Assets import without errors |
 | load | Every script, scene and resource outside `addons` loads, even if nothing uses it yet, no scene loses nodes, and no two files share a UID |
 | smoke | The main scene opens, and key presses lead to the career, into its garage and back, and through a career race, a race against the computer, a time trial and a versus race. Each runs for 240 frames, which includes the countdown and a second of racing, without errors |
-| tests | Every GUT test runs and passes, and no test is left out because of its name or folder |
+| tests | Every GUT test runs and passes, and no test is left out because of its name or folder. Four processes share the test files, which saves more than half of the time |
 
-It exits 0 if everything passed, 1 if a step failed and 2 if it could not start. A step that takes longer than 180 seconds is stopped and fails. Set `CHECK_TIMEOUT` to change the limit, and `CHECK_LOG_DIR` to keep the full logs.
+It exits 0 if everything passed, 1 if a step failed and 2 if it could not start. It takes one to three minutes. If a test fails, the check says in which of the four parts, and prints the end of its log with the name of the test.
+
+A step that takes longer than ten minutes hangs, so it is stopped and fails. The last lines then name the test that was running. Set `CHECK_TIMEOUT` to another number of seconds to change the limit, and `CHECK_LOG_DIR` to keep the full logs. `gut_pre_run.gd` deals out the test files, the slowest first. If one part takes much longer than the others, update its list.
 
 ### CI
 

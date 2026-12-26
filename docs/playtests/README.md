@@ -81,7 +81,7 @@ If you are watching someone else, do not help. Note where they first lose contro
 GODOT=/Applications/Godot.app/Contents/MacOS/Godot game/tools/check.sh
 ```
 
-It takes two or three minutes, opens no window and does not touch your best times. The last line should be `Check passed`. If it is not, copy everything it printed into the report, but leave out your user name if it appears.
+It takes one to three minutes, opens no window and does not touch your best times. The last line should be `Check passed`. If it is not, copy everything it printed into the report, but leave out your user name if it appears.
 
 ## 4. Write it down
 
