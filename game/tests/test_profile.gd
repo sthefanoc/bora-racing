@@ -267,6 +267,18 @@ func test_starting_over_can_fail_and_be_tried_again() -> void:
 		assert_eq(_text_in("profile.kept-1.json") + _text_in("profile.kept-2.json"), "{{")
 
 
+# The old backup must not become the career without a word.
+func test_a_crash_while_starting_over() -> void:
+	_launch().add_credits(100)
+	_launch().add_credits(60)
+	_write("profile.json", NEWER)
+	var profile: FailingProfile = autofree(FailingProfile.new())
+	profile.load_saved()
+	profile.moves_left = 1
+	assert_false(profile.start_over())
+	assert_eq(_launch().load_result, Profile.LoadResult.UNUSABLE, "asks again")
+
+
 # The career in memory is the newest there is.
 func test_files_that_get_lost_while_playing() -> void:
 	for text: String in ["", "{"]:
@@ -282,6 +294,23 @@ func test_files_that_get_lost_while_playing() -> void:
 					_write(name, text)
 			assert_eq(profile.add_credits(1), Profile.ChangeResult.SAVED)
 			assert_eq(_launch().get_career().credits, 161, "%s: %s" % [names, text])
+
+
+# It may never have saved anything itself.
+func test_the_file_gets_lost_after_reading_it() -> void:
+	_launch().add_credits(100)
+	_launch().add_credits(60)
+	var profile := _launch()
+	DirAccess.remove_absolute(_path("profile.json"))
+	profile.add_credits(1)
+	assert_eq(_launch().get_career().credits, 161, "read at the start")
+
+	_launch().add_credits(1000)
+	assert_eq(profile.spend_credits(5000), Profile.ChangeResult.REFUSED)
+	assert_eq(profile.get_career().credits, 1161)
+	DirAccess.remove_absolute(_path("profile.json"))
+	profile.add_credits(1)
+	assert_eq(_launch().get_career().credits, 1162, "read for a change")
 
 
 # The other copy saved once, and crashed while it saved again. Its first save counts.
@@ -302,7 +331,9 @@ func test_a_newer_file_that_appears_while_playing_is_left_alone() -> void:
 	var profile := _launch()
 	profile.add_credits(100)
 	_write("profile.json", NEWER)
-	assert_eq(profile.add_credits(60), Profile.ChangeResult.NOT_SAVED)
+	assert_eq(profile.change(func(_career: Career) -> bool:
+		fail_test("nothing to decide, it cannot be saved")
+		return true), Profile.ChangeResult.NOT_SAVED)
 	assert_eq(profile.get_career().credits, 100)
 	assert_eq(_text_in("profile.json"), NEWER)
 

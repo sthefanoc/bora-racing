@@ -85,8 +85,11 @@ func test_impossible_values() -> void:
 			{"starter": ["not_owned"]}, {"starter": "grip_kit"}, {"starter": [1.0]},
 			{"starter": ["grip_kit", "grip_kit"]}]:
 		assert_false(Career.is_valid(_with("equipped_upgrades", value)), "equipped: %s" % [value])
-	assert_false(Career.is_valid(_with("owned_cars", ["light"])), "without the starter car")
 	assert_false(Career.is_valid(_with("owned_cars", [])))
+	var without_starter := _with("owned_cars", ["light"])
+	without_starter["selected_car"] = "light"
+	without_starter["equipped_upgrades"] = {}
+	assert_false(Career.is_valid(without_starter))
 
 
 func test_every_value_is_needed() -> void:
