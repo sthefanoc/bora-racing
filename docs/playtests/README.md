@@ -32,7 +32,7 @@ git rev-parse --short HEAD
 2. Write down the Godot version, shown in the bar at the bottom of the window. It should start with `4.8`.
 3. Press the Play button, the triangle at the top right.
 
-You should see a small menu with **Race**, **Time trial**, **Versus**, **Controls** and **Quit**. For the first steps choose **Time trial**: press the Down arrow, then Return. A small yellow car appears on a track with a countdown: 3, 2, 1, Go! If the keys do nothing, click on the game first. To stop, choose **Quit** in the menu or press the square beside the Play button.
+You should see a small menu with **Career**, **Race**, **Time trial**, **Versus**, **Controls** and **Quit**. For the first steps choose **Time trial**: press the Down arrow twice, then Return. A small yellow car appears on a track with a countdown: 3, 2, 1, Go! If the keys do nothing, click on the game first. To stop, choose **Quit** in the menu or press the square beside the Play button.
 
 | Key | What it does |
 | --- | --- |

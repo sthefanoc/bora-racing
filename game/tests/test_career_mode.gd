@@ -401,6 +401,26 @@ func test_two_copies_of_the_game_keep_both_prizes() -> void:
 	assert_eq(_career().unlocked_events, [&"practice_2"] as Array[StringName])
 
 
+# Another copy of the game had a career, whose file got damaged. This one had none yet.
+func test_a_prize_waits_until_a_damaged_career_is_repaired() -> void:
+	CareerRace.open(get_tree(), _event(1))
+	var race := await _expect_race(1)
+	var other: Profile = autofree(Profile.new())
+	other.load_saved()
+	other.add_credits(60)
+	var good := FileAccess.get_file_as_string(_path("profile.json"))
+	_write("{")
+	await _finish(race, true)
+	await _run_ticks(GUARD_TICKS)
+	_tap(KEY_ENTER)
+	assert_eq(_focused(), "Retry")
+	assert_eq(FileAccess.get_file_as_string(_path("profile.json")), "{", "not replaced")
+	_write(good)
+	await _run_ticks(GUARD_TICKS)
+	_tap(KEY_ENTER)
+	assert_eq(_result("Reward"), "Prize: 100 credits. Balance: 160\nUnlocked: Switchback")
+
+
 # --- The results
 
 

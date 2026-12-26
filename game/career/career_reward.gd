@@ -30,6 +30,9 @@ func _init(for_event: CareerEvent, finished_in: int) -> void:
 ## If not, nothing has changed, and it can be tried again.
 func pay() -> bool:
 	if not is_paid:
+		if Profile.current.load_result == Profile.LoadResult.UNUSABLE:
+			# It may have been repaired since.
+			Profile.current.load_saved()
 		is_paid = Profile.current.change(_add_to) == Profile.ChangeResult.SAVED
 		if is_paid:
 			balance = Profile.current.get_career().credits
