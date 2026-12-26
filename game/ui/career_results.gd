@@ -43,7 +43,9 @@ func _show_reward() -> void:
 	var is_paid := _reward != null and _reward.is_paid
 	_reward_text.visible = _reward != null
 	_retry.visible = _reward != null and not is_paid
-	_next.visible = is_paid and _get_next_event() != null
+	var next := _get_next_event()
+	_next.visible = is_paid and next != null \
+			and CareerEvents.is_open(next, Profile.current.get_career())
 	_link_buttons()
 	if _reward == null:
 		return
@@ -56,8 +58,8 @@ func _show_reward() -> void:
 	if _reward.unlocked != null:
 		_reward_text.text += "\nUnlocked: %s" % _reward.unlocked.title
 	_reward_text.modulate = BEST_COLOR
-	if _get_next_event() != null:
-		_next.text = "Next event: %s" % _get_next_event().title
+	if next != null:
+		_next.text = "Next event: %s" % next.title
 
 
 # Whoever lost probably wants another try, and whoever won goes on.

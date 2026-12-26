@@ -80,8 +80,8 @@ func test_two_copies_of_the_game_keep_what_both_did() -> void:
 	OS.execute(OS.get_executable_path(), ["--headless", "--path",
 			ProjectSettings.globalize_path("res://"), "-s", "res://tests/profile_tool.gd"],
 			output, true)
-	assert_string_contains(str(output[0]), 'BEFORE: {"credits":100,')
-	assert_string_contains(str(output[0]), 'AFTER: {"credits":160,')
+	assert_string_contains(str(output[0]), 'BEFORE: {"completed_cups":[],"credits":100,')
+	assert_string_contains(str(output[0]), 'AFTER: {"completed_cups":[],"credits":160,')
 	assert_eq(profile.get_career().credits, 100, "has not looked yet")
 	assert_eq(_buy(profile), Profile.ChangeResult.SAVED)
 	assert_eq(profile.get_career().credits, 100)

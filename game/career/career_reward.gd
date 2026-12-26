@@ -38,6 +38,8 @@ func pay() -> bool:
 
 func _add_to(career: Career) -> bool:
 	var next := CareerEvents.find_event(event.unlocks)
+	if position > 1 and CareerEvents.find_cup_decided_by(event) != null:
+		next = null
 	unlocked = null
 	if next != null and not CareerEvents.is_open(next, career):
 		unlocked = next

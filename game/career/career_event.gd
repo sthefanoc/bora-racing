@@ -15,7 +15,7 @@ class_name CareerEvent extends Resource
 ## Credits for each position, first place first. Later positions get nothing.
 @export var prizes: Array[int] = [100, 60]
 ## The [member id] of the event that opens once this one is finished, in this cup or
-## another. Empty if there is none.
+## another. The last event of a cup opens it only for the winner. Empty if there is none.
 @export var unlocks: StringName
 ## Whether everyone can drive it from the beginning, as with the first event.
 @export var is_open_from_start := false
