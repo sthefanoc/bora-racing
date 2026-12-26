@@ -11,6 +11,7 @@ Paths are inside `game/`, which is `res://` in Godot. Create a folder when its f
 | `race/` | Race scenes, race state, lap rule, clock, results and players |
 | `car/` | Car scene, `CarStats` and its `.tres` files |
 | `drivers/` | `Driver` and everything that drives a car: human, AI, autopilot |
+| `garage/` | What can be owned: cars and upgrades with their prices, and the `Catalog` that lists them |
 | `tracks/` | One scene per track layout, and the scripts they share |
 | `save/` | Where saves live and how files are written and read safely |
 | `ui/` | HUD, menus and the debug overlay |
