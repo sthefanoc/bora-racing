@@ -579,9 +579,9 @@ var result := Profile.current.change(func(career: Career) -> bool:
 | Result | Meaning |
 | --- | --- |
 | `SAVED` | Done |
-| `REFUSED` | `edit` returned false, or left an impossible career |
+| `REFUSED` | `edit` returned false, or left an impossible career. Also after a mistake in the code, which gives an error: `edit` returned no bool, or changed the profile instead of the career it got |
 | `NOT_SAVED` | The file could not be written. Offer to try again |
-| `UNUSABLE` | The career could not be loaded, see below |
+| `UNUSABLE` | The career could not be loaded, see below. This can also turn out during the change |
 
 After anything but `SAVED` the change did not happen, in memory as well, so the screen never shows credits that are gone after a relaunch. `get_career()` returns a copy to look at. The signal `changed` says when to look again.
 
@@ -589,12 +589,14 @@ After anything but `SAVED` the change did not happen, in memory as well, so the 
 
 | Result | Meaning |
 | --- | --- |
-| `NEW` | Nothing was saved yet |
-| `LOADED` | The usual case |
+| `NEW` | Nothing was saved yet, and there is no trace of a career |
+| `LOADED` | The usual case, also once a change has been saved |
 | `FROM_BACKUP` | The file was missing or damaged. The last change is lost, and the player should be told |
-| `UNUSABLE` | There is a career, but it cannot be used. If `is_protected` is true, it is from a newer version or cannot be opened right now, so it may be fine |
+| `UNUSABLE` | There is or was a career, but it cannot be used. If `is_protected` is true, it is from a newer version or it or the save folder cannot be opened right now, so it may be fine |
 
-An unusable career is never replaced by itself: `change()` refuses until the player retries with `load_saved()` or chooses `start_over()`, which renames the old files and keeps them. A file from a newer version makes the career unusable even beside a good backup, because nothing could be saved.
+An unusable career is never replaced by itself: `change()` refuses until the player retries with `load_saved()` or chooses `start_over()`, which renames the old files and keeps them. A file from a newer version makes the career unusable even beside a good backup, because nothing could be saved. If there is neither a file nor a backup, but a file that was set aside as damaged or kept, the career is unusable too: the game may have crashed before it saved a new one. After `start_over()` there is a file again, so the old ones do not matter any more.
+
+If the files get damaged while the game runs, the next change saves the career in memory again. A copy of the game that began as `NEW` has none, so for it the career becomes unusable.
 
 **Two copies of the game** can run at once. `change()` reads the file again first. If the other copy has changed the career, `edit` gets that newer one, so both changes count and the same credits cannot be spent twice. That is why `edit` has to check everything itself instead of relying on what the screen shows. There is no lock: if both save within the same few milliseconds, one change can still be lost.
 

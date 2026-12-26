@@ -12,12 +12,13 @@ class_name SaveFile extends RefCounted
 
 ## Where loaded data comes from.
 enum Source {
-	## There is neither a file nor a backup, so nothing was saved yet.
+	## There is no trace of a file, so nothing was saved yet.
 	NOTHING,
 	FILE,
 	## The file is missing, damaged or protected, but the backup is fine.
 	BACKUP,
-	## There is at least one file, but none that can be used.
+	## Something was saved, but nothing that can be used. That includes files that were
+	## only set aside, for example if the game crashed before it could save a new one.
 	UNUSABLE,
 }
 
@@ -94,6 +95,8 @@ func load_with_source() -> Loaded:
 		loaded.data = backup.data
 	elif current.state != _State.MISSING or backup.state != _State.MISSING:
 		loaded.source = Source.UNUSABLE
+	else:
+		_look_for_traces(loaded)
 	return loaded
 
 
@@ -128,6 +131,22 @@ func set_aside() -> bool:
 		if FileAccess.file_exists(path) and not _move(path, _find_free_path("kept")):
 			return _fail("cannot set aside %s" % path)
 	return true
+
+
+# With neither a file nor a backup, something may have been saved all the same.
+func _look_for_traces(loaded: Loaded) -> void:
+	var folder := _path.get_base_dir()
+	var dir := DirAccess.open(folder)
+	if dir == null:
+		# Without permission to open the folder, every file in it seems to be missing.
+		loaded.is_protected = DirAccess.dir_exists_absolute(folder)
+		if loaded.is_protected:
+			loaded.source = Source.UNUSABLE
+		return
+	var name := _path.get_file().get_basename()
+	for file: String in dir.get_files():
+		if file.begins_with(name + ".damaged-") or file.begins_with(name + ".kept-"):
+			loaded.source = Source.UNUSABLE
 
 
 func _read(path: String) -> _Content:
