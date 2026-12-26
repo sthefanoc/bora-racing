@@ -338,19 +338,21 @@ func test_does_not_always_reverse_for_the_same_time() -> void:
 func test_the_same_seed_makes_the_same_moves() -> void:
 	await _add_track(OVAL)
 	var cars: Array[Car] = []
-	for random_seed: int in [5, 5, 6, 0, 0] as Array[int]:
+	for random_seed: int in [5, 5, 6, 0, 0, 0, 0] as Array[int]:
 		cars.append(_add_car(_on_line(300.0)))
 		_pilot(cars[-1]).random_seed = random_seed
 	await _run_ticks(1)
 	_trap(cars[0])
 	# How much the first car drives differently from the second and the third one, and the
-	# last two from each other.
+	# others from each other. Two of those can make the same moves by chance, about once in 60
+	# times, because a move is one of two sides and one of 30 lengths in ticks. Not all four.
 	var differences: Array[float] = [0.0, 0.0, 0.0]
 	for tick: int in 170:
 		await _run_ticks(1)
 		differences[0] += absf(cars[0].speed - cars[1].speed) + absf(cars[0].steer - cars[1].steer)
 		differences[1] += absf(cars[0].speed - cars[2].speed) + absf(cars[0].steer - cars[2].steer)
-		differences[2] += absf(cars[3].speed - cars[4].speed) + absf(cars[3].steer - cars[4].steer)
+		for car: Car in cars.slice(4):
+			differences[2] += absf(cars[3].speed - car.speed) + absf(cars[3].steer - car.steer)
 	assert_eq(differences[0], 0.0, "same seed")
 	assert_gt(differences[1], 1.0, "another seed")
 	assert_gt(differences[2], 1.0, "0 is random")
