@@ -215,6 +215,8 @@ func test_unknown_items_are_ignored_but_kept() -> void:
 	# The starter already drives in its place, but now the player has chosen it.
 	assert_eq(Garage.select_car(STARTER, profile), Garage.Result.DONE)
 	_check(_launch(), 240, [STARTER, NEW_CAR], STARTER, [NEW_UPGRADE, KIT], [NEW_UPGRADE, KIT])
+	assert_eq(Garage.remove(KIT, profile), Garage.Result.DONE)
+	_check(_launch(), 240, [STARTER, NEW_CAR], STARTER, [NEW_UPGRADE, KIT], [NEW_UPGRADE])
 
 
 func _get_requests() -> Array[Callable]:
