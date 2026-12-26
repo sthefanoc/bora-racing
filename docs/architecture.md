@@ -528,7 +528,7 @@ Every connected controller works in menus. The D-pad and the left stick move the
 
 A push of the stick, up, down, left or right, moves the focus by one button. The next push counts only after the stick has come back most of the way. A stick that was already pushed when the menu opened has to come back first too. The panel turns each push into a `ui_` action, such as `ui_down`, which the guard of the results screen stops like a key.
 
-The start screen, the results screen and the pause panel share their look through `ui/panel_theme.tres`, and the script `ui/menu_panel.gd` on their `Center/Panel`. Use both for a new menu.
+The start screen, the garage, the results screen and the pause panel share their look through `ui/panel_theme.tres`, and the script `ui/menu_panel.gd` on their `Center/Panel`. Use both for a new menu.
 
 The arrow keys, with which player 2 drives by default, also move the focus. A key held since the race only sends repeats, and an open menu panel drops all repeats, so such a key neither moves the focus nor presses a button. Every new press works at once. Holding an arrow key in a menu therefore moves one button and not on through all of them. A new press right after Escape counts as meant for the menu, even if player 2 was still driving.
 
@@ -574,7 +574,7 @@ Before raising a version, teach `SaveFile` to convert older files. Until then th
 
 ## Career
 
-`Career` in `save/career.gd` is what the game remembers about a career. `Profile` in `save/profile.gd` loads it from `profile.json` when the game starts, and saves each change. It is an autoload, reached through `Profile.current`. The [career mode](#career-mode) and the [garage](#buying-and-choosing) change it, but no screen uses the garage yet.
+`Career` in `save/career.gd` is what the game remembers about a career. `Profile` in `save/profile.gd` loads it from `profile.json` when the game starts, and saves each change. It is an autoload, reached through `Profile.current`. The [career mode](#career-mode) and the [garage](#buying-and-choosing) change it.
 
 | Field | Meaning | Valid |
 | --- | --- | --- |
@@ -706,6 +706,27 @@ After anything but `DONE` the career is as before. The checks run on the saved c
 **For the garage screen** `Garage.get_offers(career)` returns every item, cars first, with its state: `TOO_EXPENSIVE` with the `missing_credits`, `AVAILABLE`, `OWNED` or `IN_USE`. It only looks, so drawing the screen never buys anything. Call it again when `Profile` emits `changed`. If the career is unusable, `get_career()` is a new one, so check `load_result` first.
 
 **For the race** `Loadout.from_career(career)` in `garage/loadout.gd` holds the selected car and the equipped upgrades. `apply_to(car)` turns a car into it, and `get_stats()` returns its numbers. Unknown IDs are left out, and the starter car replaces an unknown car. The career keeps them, except that choosing or buying another car replaces an unknown selected one. A loadout does not follow later changes, so a race keeps the one it began with.
+
+### Garage screen
+
+`ui/garage_screen.tscn` shows everything in the catalog, with the balance, the state of each item in words, and what the item in focus would change. `GarageScreen.open(tree)` opens it. No button leads there yet, and Back opens the start screen.
+
+- **Buying takes two presses**, because credits cannot come back. The first one asks, and shows the balance that would be left. After any press on an item, that item ignores more of them for half a second, so a double press neither buys nor takes something off again. Moving away, Escape or B cancels, and so does a career that changed meanwhile.
+- **Selecting, equipping and removing take one press**, and one more undoes them.
+- **Opening** works like the controls screen: for half a second presses do nothing. The focus begins on the car in use, where a press costs nothing.
+- **If saving fails**, nothing changes and the next press tries again, without asking a second time. Only if another copy of the game changed the career meanwhile does it ask again. If saving fails twice in a row, the screen advises a restart, because a file from a newer version cannot be replaced while the game runs.
+- **With an unusable career** the screen only says so, points to the career screen, which can try again or start over, and offers Back.
+- **Pointing at an item with the mouse** gives it the focus, so its details show without a click.
+- **More items** need no change here. The list scrolls, and a test opens it with eight.
+
+**Before and after** `Loadout.switch_to(item)` is what the player would race with after choosing the item, together with the upgrades in use. `CarRatings` turns the numbers of `get_stats()`, the same that the race drives with, into ratings from 0 to 100. Higher is always better. A test compares the shown ratings with those of a car that is ready to race. Another one fails if a new item goes beyond 100; then raise what counts as 100 in `car_ratings.gd`.
+
+| Rating | From | 100 is |
+| --- | --- | --- |
+| Top speed | `max_speed` | 500 px/s |
+| Acceleration | `acceleration` | 400 px/s² |
+| Grip in bends | `lateral_grip` | 1000 px/s² |
+| Speed kept in scrapes | 1 − `wall_speed_loss` × 0.71, along a wall at 45° | All of it |
 
 ### What is saved
 

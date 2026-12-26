@@ -21,6 +21,20 @@ static func from_career(career: Career) -> Loadout:
 	return loadout
 
 
+## Returns what the player would race with after choosing [param item], or after taking it
+## off if it is an upgrade that is in use. This loadout stays as it is.
+func switch_to(item: ShopItem) -> Loadout:
+	var other := Loadout.new()
+	other.car = item if item is CarModel else car
+	other.upgrades = upgrades.duplicate()
+	if item is Upgrade:
+		if item in upgrades:
+			other.upgrades.erase(item)
+		else:
+			other.upgrades.append(item)
+	return other
+
+
 ## Returns how the car drives with the upgrades, as a copy.
 func get_stats() -> CarStats:
 	return car.get_stats(upgrades)

@@ -1,6 +1,7 @@
 extends SceneTree
 ## Opens the main scene and goes through all modes with the keyboard: the career, a race
-## against the computer, a time trial and a versus race, each from the start screen. Run by check.sh.
+## against the computer, a time trial and a versus race, each from the start screen. Then it
+## visits the garage. Run by check.sh.
 
 # Long enough to get through the three-second countdown and race for a second.
 const RACE_FRAMES := 240
@@ -63,9 +64,27 @@ func _play() -> void:
 	if not await _race([KEY_ESCAPE, KEY_UP, KEY_ENTER, KEY_DOWN, KEY_DOWN,
 			KEY_RIGHT, KEY_ENTER], StartScreen.VERSUS_PATH):
 		return
+	if not await _visit_garage():
+		return
 	# check.sh requires this line, so stopping early never counts as success.
 	print("CHECK OK: ran all four modes for %d frames each" % RACE_FRAMES)
 	quit(0)
+
+
+## Opens the garage and leaves it with Escape. No button leads there yet.
+func _visit_garage() -> bool:
+	GarageScreen.open(self)
+	await _run_frames(5)
+	var is_open := current_scene is GarageScreen
+	_send_key(KEY_ESCAPE, true)
+	await _run_frames(2)
+	_send_key(KEY_ESCAPE, false)
+	await _run_frames(5)
+	if is_open and current_scene is StartScreen:
+		return true
+	printerr("ERROR: the garage did not open and close")
+	quit(1)
+	return false
 
 
 ## Presses [param keys] one after the other and lets the race that follows run.
