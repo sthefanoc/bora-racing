@@ -145,6 +145,23 @@ Results worth keeping go into `docs/simulations/`, with the command and the comm
 
 The project check does not run it. Instead, `test_race_simulation.gd` runs one race on every layout, new ones included, and makes sure that the tool notices broken drivers.
 
+### Career simulations
+
+`game/tools/simulate.sh career` lets simulated players race every event with every car and upgrade, and then play whole careers. Run it after changing a prize, a price, a car, an upgrade, an event or the computer driver:
+
+```sh
+GODOT=/Applications/Godot.app/Contents/MacOS/Godot game/tools/simulate.sh career
+```
+
+It takes 10 to 15 minutes. `--help` lists the options, for example to run only one player, only the single races or only the careers. It never touches your own career.
+
+- **The players** are six strengths of the [computer driver](architecture.md#computer-drivers), from a beginner who is slower than the easy computer to one as good as the hard one. Each lap they take the bends a little faster or slower. They drive the same car all the time, do not learn and never give up, so real players will differ.
+- **In a career** they choose what the menus suggest and buy the next item as soon as they can pay for it, once with the cheapest item first and once with the most expensive. The minutes include countdowns, but not menus.
+- **Never** means not within 25 races, and "(3 of 5)" that only three of five careers got there.
+- **It exits 0** if it ran, whatever came of it: reading the tables is up to you.
+
+The latest [report](simulations/2026-12-26-career-economy.md) says what the first prices lead to. The project check does not run this. Instead, `test_career_simulation.gd` makes sure that a good player can win every event with the starter and no upgrades, and `test_career_relaunch.gd` plays one career through the menus, with everything bought, a real relaunch at every critical moment and a damaged save in the middle.
+
 ### Add an image or sound
 
 Godot writes a `.import` file beside each new asset. Until it exists, the first check can fail with "no resource loaders" if a script preloads the asset. Import, commit the `.import` file and run the check again:
