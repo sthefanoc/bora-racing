@@ -643,7 +643,7 @@ If the files get damaged while the game runs, the next change saves the career i
 | `track` | The track scene, with at least two start markers |
 | `lap_count`, `level` | How long it is and how well the computer drives |
 | `prizes` | Credits by position, 100 and 60 unless changed. Later positions get nothing |
-| `unlocks` | The `id` of the event that opens after this one, also in another cup. The save does not say which events are open: `CareerEvents.is_open(event, career)` works it out from the finished events and won cups. So an event that is added later is open at once to those who did what opens it |
+| `unlocks` | The `id` of the event that opens after this one, also in another cup. The save does not say which events are open: `CareerEvents.is_open(event, career)` works it out from the finished events and won cups. So an event that is added later is open at once to those who did what opens it. The other way around, changing `unlocks` or removing the event before can close an event that a player had opened but not finished |
 | `is_open_from_start` | Whether it is open to everyone, as the first event is |
 
 To add an event, make its file and put it into a cup. To add a cup, make its file and add a line to `CareerEvents.CUPS`. No other code changes. All events have the same rules so far. Combat (M6) needs a field for that.
