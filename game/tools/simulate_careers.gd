@@ -9,8 +9,8 @@ const CareerSimulation := preload("res://tools/career_simulation.gd")
 const USAGE := """Options, with their defaults:
   --players=all  their names, such as beginner,very-good
   --event=all    ID of an event for the single races, such as practice_1
-  --races=10     races of each player in each event with each car, or 0
-  --careers=5    careers of each player, for each order of buying, or 0
+  --races=5      races of each player in each event with each car, or 0
+  --careers=2    careers of each player, for each order of buying, or 0
   --seed=1       of the first race and career. Each one after it adds 1"""
 
 ## What [method quit] returns, and simulate.sh with it.
@@ -27,8 +27,8 @@ const FRAME_LIMIT := 60000
 
 var _players: Array[CareerSimulation.Strength] = CareerSimulation.get_strengths()
 var _events: Array[CareerEvent] = []
-var _race_count := 10
-var _career_count := 5
+var _race_count := 5
+var _career_count := 2
 var _first_seed := 1
 var _idle_frames := 0
 
