@@ -543,6 +543,9 @@ func test_the_results_fit_and_the_keys_reach_every_button() -> void:
 		var race := await _expect_race(number)
 		await _finish(race, true)
 		await _expect_to_fit(race)
+		var places: Array = ["RaceAgain", "Garage", "Menu"].map(func(button: String) -> float:
+			return _results_button(button).global_position.x)
+		assert_true(places[0] < places[1] and places[1] < places[2], "from left to right")
 		await _run_ticks(GUARD_TICKS)
 		for from: String in ways:
 			if number == 3 and from == "Next":
