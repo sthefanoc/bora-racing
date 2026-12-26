@@ -37,9 +37,8 @@ if [ "${1:-}" = career ]; then
   script=simulate_careers.gd
   shift
 fi
-# The simulated careers must not replace a career that someone keeps in a folder of theirs.
-mkdir "$temp_dir/saves" || die "cannot create a temporary folder"
-export BORA_SAVE_DIR="$temp_dir/saves"
+# The simulation keeps the saves and results of its processes there.
+export BORA_SAVE_DIR="$temp_dir"
 
 # Import first: it registers class names, which the simulation needs.
 "$GODOT" --headless --path "$project" --import >"$log" 2>&1 </dev/null || {

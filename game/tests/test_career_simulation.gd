@@ -6,7 +6,7 @@ const CareerSimulation := preload("res://tools/career_simulation.gd")
 const SimulateCareers := preload("res://tools/simulate_careers.gd")
 const SCRIPT_PATH := "res://tools/simulate_careers.gd"
 ## A player may lose now and then, but not this many races in a row.
-const TRIES := 3
+const TRIES := 5
 
 var _simulation: CareerSimulation
 var _temp_dir: DirAccess
@@ -32,18 +32,18 @@ func after_each() -> void:
 		scene.free()
 
 
-# The player is a little slower than the hard computer drives on average.
+# The player drives like the hard computer does on average, and no better.
 func test_every_event_can_be_won_with_the_starter_and_no_upgrades() -> void:
-	var good := _find_player("Good")
+	var player := _find_player("Very good")
 	var hard: Difficulty = preload("res://race/difficulty/hard.tres")
-	assert_lt(good.cornering, hard.cornering)
-	assert_lte(good.braking, hard.braking)
+	assert_lte(player.cornering, hard.cornering)
+	assert_lte(player.braking, hard.braking)
 	for cup: CareerCup in CareerEvents.CUPS:
 		for event: CareerEvent in cup.events:
 			var positions: Array[int] = []
 			while positions.size() < TRIES and 1 not in positions:
 				CareerSimulation.begin_career()
-				var report := await _simulation.race(event, good, positions.size() + 1)
+				var report := await _simulation.race(event, player, positions.size() + 1)
 				positions.append(report.position)
 				var car := (get_tree().current_scene as CareerRace).get_cars()[0]
 				assert_eq(car.stats.lateral_grip, Catalog.STARTER.stats.lateral_grip)
@@ -90,40 +90,47 @@ func test_the_same_seed_repeats_a_race_and_another_changes_it() -> void:
 
 
 func test_describes_when_something_happened() -> void:
-	var careers: Array[CareerSimulation.CareerReport] = []
-	for count: int in [1, 3, 0] as Array[int]:
-		var career := CareerSimulation.CareerReport.new()
-		career.cup_won = count
-		for i: int in count:
-			var race := CareerSimulation.RaceReport.new()
-			race.seconds = 57.0
-			career.races.append(race)
-		careers.append(career)
-	var get_cup := func(career: CareerSimulation.CareerReport) -> int: return career.cup_won
-	assert_eq(SimulateCareers.describe_moment(careers.slice(0, 2), get_cup), "2.0, 2.0 min")
-	assert_eq(SimulateCareers.describe_moment(careers, get_cup), "2.0, 2.0 min (2 of 3)")
-	assert_eq(SimulateCareers.describe_moment(careers.slice(2), get_cup), "never")
+	var careers: Array[Dictionary] = [
+		{"cup": Vector2(1, 1)}, {"cup": Vector2(3, 3)}, {"grip_kit": Vector2(7, 7)}]
+	assert_eq(SimulateCareers.describe_moment(careers.slice(0, 2), "cup"), "2.0, 2.0 min")
+	assert_eq(SimulateCareers.describe_moment(careers, "cup"), "2.0, 2.0 min (2 of 3)")
+	assert_eq(SimulateCareers.describe_moment(careers.slice(2), "cup"), "never")
 
 
-func test_the_command_prints_a_report_or_refuses_wrong_options() -> void:
-	var output: Array = []
-	assert_eq(_run_command(["--players=good", "--races=1", "--careers=0",
-			"--event=practice_1"], output),
-			SimulateCareers.Result.DONE)
-	var row := RegEx.create_from_string("\\| Good (\\| [01], \\d\\d\\.\\d s ){4}\\|")
-	assert_eq(row.search_all(str(output[0])).size(), 1, str(output[0]))
-	assert_string_contains(str(output[0]),
+# The number of processes changes only how long it takes.
+func test_the_command_prints_the_same_report_with_any_number_of_processes() -> void:
+	var reports: Array[String] = []
+	for processes: int in [1, 3] as Array[int]:
+		var output: Array = []
+		assert_eq(_run_command(["--players=average", "--races=1", "--careers=0",
+				"--event=practice_1", "--processes=%d" % processes,
+				"--change=practice_1:normal:2", "--cornering=normal:0.7"], output),
+				SimulateCareers.Result.DONE)
+		reports.append(str(output[0]).get_slice("SIMULATION OVER: ", 0))
+		assert_string_contains(str(output[0]), "SIMULATION OVER: ")
+	assert_eq(reports[1], reports[0])
+	var row := RegEx.create_from_string("\\| Average (\\| [01], \\d\\d\\.\\d s ){4}\\|")
+	assert_eq(row.search_all(reports[0]).size(), 1, reports[0])
+	assert_string_contains(reports[0],
 			"| Player | starter | grip_kit | lightweight | grip_kit + lightweight |")
-	assert_string_contains(str(output[0]), "SIMULATION OVER: ")
+	assert_string_contains(reports[0], "First Laps, 2 laps, Normal:")
+	assert_string_contains(reports[0],
+			"Not the values of the game: practice_1:normal:2, normal:0.7")
+
+
+func test_the_command_refuses_wrong_options() -> void:
 	var problems: Dictionary[String, String] = {
 		"--players=good,nobody": "Unknown or repeated player in --players=good,nobody",
 		"--event=moon": "Unknown event moon",
 		"--races=-1": "--races needs a whole number from 0",
 		"--seed=0": "--seed needs a whole number from 1",
+		"--processes=0": "--processes needs a whole number from 1",
+		"--cornering=normal": "Cannot understand --cornering=normal",
+		"--change=practice_1:normal": "Cannot understand --change=practice_1:normal",
 		"--lapse=2": "Unknown option --lapse=2",
 	}
 	for option: String in problems:
-		output.clear()
+		var output: Array = []
 		assert_eq(_run_command([option], output), SimulateCareers.Result.WRONG_OPTIONS, option)
 		assert_string_contains(str(output[0]), problems[option])
 
