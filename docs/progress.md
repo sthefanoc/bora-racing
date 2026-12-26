@@ -71,12 +71,16 @@ M4 tasks merged to `staging`:
 - BR-060 · Computer cars get around slower and parked cars, and wait if there is no way past ([#120](https://github.com/sthefanoc/bora-racing/pull/120)). One seed on `ComputerSkill` repeats all computer drivers of a race
 - BR-061 + BR-062 · [Race simulations](testing.md#race-simulations) and their [first report](simulations/2026-12-25-computer-races.md) ([#121](https://github.com/sthefanoc/bora-racing/pull/121))
 
+M5 tasks merged to `staging`:
+
+- BR-063 + BR-064 + BR-065 + BR-067 · Career profile: its fields, saving, recovery and credits ([#136](https://github.com/sthefanoc/bora-racing/pull/136))
+
 ## Active tasks
 
-- BR-063 + BR-064 + BR-065 + BR-067 · Career profile: its fields, saving, recovery and credits ([#122](https://github.com/sthefanoc/bora-racing/issues/122), [#123](https://github.com/sthefanoc/bora-racing/issues/123), [#124](https://github.com/sthefanoc/bora-racing/issues/124), [#126](https://github.com/sthefanoc/bora-racing/issues/126)), in [#136](https://github.com/sthefanoc/bora-racing/pull/136)
 - BR-069 + BR-070 · Catalog of cars and upgrades ([#128](https://github.com/sthefanoc/bora-racing/issues/128), [#129](https://github.com/sthefanoc/bora-racing/issues/129)), in [#137](https://github.com/sthefanoc/bora-racing/pull/137)
 - BR-071 + BR-072 · Purchases and ownership ([#130](https://github.com/sthefanoc/bora-racing/issues/130), [#131](https://github.com/sthefanoc/bora-racing/issues/131)), in [#138](https://github.com/sthefanoc/bora-racing/pull/138)
-- BR-066 + BR-068 · [Career mode](architecture.md#career-mode): events, a placeholder cup, prizes and unlocks ([#125](https://github.com/sthefanoc/bora-racing/issues/125), [#127](https://github.com/sthefanoc/bora-racing/issues/127))
+- BR-066 + BR-068 · [Career mode](architecture.md#career-mode): events, a placeholder cup, prizes and unlocks ([#125](https://github.com/sthefanoc/bora-racing/issues/125), [#127](https://github.com/sthefanoc/bora-racing/issues/127)), in [#140](https://github.com/sthefanoc/bora-racing/pull/140)
+- A computer car cannot pass a player who is slow only in bends ([#141](https://github.com/sthefanoc/bora-racing/issues/141)). To be done before the owner plays the career
 
 The M3 and M4 playtests wait for the owner.
 
@@ -111,7 +115,7 @@ The second playtest, on 2026-12-24, led to no changes. The owner found the count
 3. Play against the computer, step 8 of the same instructions. The owner decides whether the end of the race feels right: it ends with the player's finish, without a time limit. Also:
    - Race each level. Is easy too slow, or normal too hard? Between them is the biggest gap. A `cornering` of about 0.75 for normal would make it smaller. The owner chooses the [final values](architecture.md#difficulty).
    - Block the computer's car on purpose and watch it get away. Then try to hold it up for as long as you can. In a test, a driver that copied each of its moves at once could do so without end, but one that reacted as fast as a person cost it only 0.6 seconds.
-4. Without the owner: the other M5 tasks, once the active ones are merged: the garage screen ([#133](https://github.com/sthefanoc/bora-racing/issues/133)) with its button on the career screen, and then the rest.
+4. Without the owner: [#141](https://github.com/sthefanoc/bora-racing/issues/141), because the owner should play the career only after it, and the other M5 tasks, once the active ones are merged: the garage screen ([#133](https://github.com/sthefanoc/bora-racing/issues/133)) with its button on the career screen, and then the rest.
 5. After the playtest: collisions that cost speed depending on where a car was hit ([#92](https://github.com/sthefanoc/bora-racing/issues/92)).
 
 Still open from BR-023 ([#24](https://github.com/sthefanoc/bora-racing/issues/24)): someone new to Godot follows the [playtest instructions](playtests/README.md) from start to finish. The owner's playtest used a short version of them.
