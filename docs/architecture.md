@@ -549,7 +549,7 @@ Before raising a version, teach `SaveFile` to convert older files. Until then th
 
 ## Career
 
-`Career` in `save/career.gd` is what the game remembers about a career. `Profile` in `save/profile.gd` loads it from `profile.json` when the game starts, and saves each change. It is an autoload, reached through `Profile.current`. Nothing in the game uses it yet.
+`Career` in `save/career.gd` is what the game remembers about a career. `Profile` in `save/profile.gd` loads it from `profile.json` when the game starts, and saves each change. It is an autoload, reached through `Profile.current`. The [garage](#buying-and-choosing) changes it, but no screen uses that yet.
 
 | Field | Meaning | Valid |
 | --- | --- | --- |
@@ -564,7 +564,7 @@ Before raising a version, teach `SaveFile` to convert older files. Until then th
 
 An ID consists of English letters, digits and `_`, does not begin with a digit, and is in a list only once. If anything in the file is missing or impossible, the whole file counts as damaged. A new career has zero credits, the starter car and nothing else.
 
-**Unknown IDs are kept.** An ID that the game does not know, for example from a newer version, is not a mistake and is saved again. So whoever starts a race must not use the selection as it is: `get_car_to_drive(known_cars)` and `get_upgrades_to_use(known_upgrades)` compare it with the IDs in the catalog, and fall back to the starter car and to no upgrade.
+**Unknown IDs are kept.** An ID that the game does not know, for example from a newer version, is not a mistake and is saved again. So whoever starts a race must not use the selection as it is. [`Loadout`](#buying-and-choosing) compares it with the catalog, and falls back to the starter car and to no upgrade.
 
 **Changing it** `Profile.current.change(edit)` is the only way. `edit` gets a `Career`, changes as much of it as it likes, and returns whether to go on. All of it is saved in one step, so a purchase or a reward cannot happen by half:
 
@@ -602,8 +602,6 @@ An unusable career is never replaced by itself: `change()` refuses until the pla
 
 Store shared car stats and shop definitions in Godot Resources with stable IDs. Keep current speed, effects and ammo on each car instance. Each city has a stable ID (for example, `sao_paulo`), a display name (São Paulo) and an ordered list of event IDs. Save IDs so changing a display name preserves progress. Event data references a track scene, rules, lap count and unlock ID.
 
-The [career](#career) is in `profile.json`. If loading or saving it fails, show a retry option. Best times stay in their own file, so a problem with one does not affect the other.
-
 ### Cars and upgrades
 
 `Catalog` in `garage/catalog.gd` lists everything that can be owned. Every item is a `ShopItem` with an ID, a title, a short description and a price in credits. `find_car(id)` and `find_upgrade(id)` return null for an unknown ID, because a save can name an item that no longer exists.
@@ -622,10 +620,41 @@ The [career](#career) is in `profile.json`. If loading or saving it fails, show 
 
 The lightweight car is quicker away and in bends, and slower on straights and along walls. On the test oval it is about 0.1 seconds per lap slower for a fast driver. With more bends the two are about even, and it helps drivers who take bends slowly. `test_garage_cars.gd` checks this on both layouts, with and without the kit. It prints the lap times and fails if they leave the limits in the file. After changing a value on purpose, compare the printed times and adjust those limits.
 
-### Limits of saving
+### Buying and choosing
+
+`Garage` in `garage/garage.gd` is the only place that buys items or changes what the player races with. Each function takes an ID, makes one [change of the career](#career), and returns a `Garage.Result`.
+
+| Function | What it does |
+| --- | --- |
+| `buy(id)` | Takes the price, adds the item and **puts it to use at once**: a car is selected, an upgrade is equipped |
+| `select_car(id)` | Chooses an owned car |
+| `equip(id)`, `remove(id)` | Begins or stops using an owned upgrade. There is one list for the whole career, whichever car is selected |
+
+| Result | Meaning |
+| --- | --- |
+| `DONE` | It happened and is saved, or it already was as wanted. Then nothing is written |
+| `UNKNOWN_ITEM` | The catalog has no such item, or it is the wrong kind, such as a car to equip |
+| `ALREADY_OWNED`, `NOT_ENOUGH_CREDITS` | Only from `buy()` |
+| `NOT_OWNED` | Only owned items can be used |
+| `NOT_SAVED` | The file could not be written. Trying again may help |
+| `CAREER_UNUSABLE` | The career could not be loaded. Offer to retry or to start over |
+
+After anything but `DONE` the career is as before. The checks run on the saved career and not on what the screen shows, so a fast second press or another copy of the game cannot pay twice.
+
+**Why at once** Whoever buys something expects to race with it next. A purchase that waits to be equipped would look broken. One press goes back to the old car or takes the upgrade off.
+
+**For the garage screen** `Garage.get_offers(career)` returns every item, cars first, with its state: `TOO_EXPENSIVE` with the `missing_credits`, `AVAILABLE`, `OWNED` or `IN_USE`. It only looks, so drawing the screen never buys anything. Call it again when `Profile` emits `changed`. If the career is unusable, `get_career()` is a new one, so check `load_result` first.
+
+**For the race** `Loadout.from_career(career)` in `garage/loadout.gd` holds the selected car and the equipped upgrades. `apply_to(car)` turns a car into it, and `get_stats()` returns its numbers. Unknown IDs are left out, and the starter car replaces an unknown car. The career keeps them, except that choosing or buying another car replaces an unknown selected one. A loadout does not follow later changes, so a race keeps the one it began with.
+
+### What is saved
+
+The [career](#career) is in `profile.json`. If loading or saving it fails, show a retry option. Best times stay in their own file, so a problem with one does not affect the other.
+
+Limits of what is saved today:
 
 - **Best times know only the track.** After a change to the car stats or to a layout that keeps its `id`, the old times stay, and may be impossible to beat. Decide then whether to give the layout a new `id` or to drop the old times.
 - **No lock.** Two copies of the game that run at once share the files, and one can undo what the other saved. For best times that is acceptable. The career [reads its file again](#career) before each change.
 - **A crash is a killed program, not a power cut.** Nothing forces the data onto the disk, so a power cut can lose or damage more than the last save.
 
-Apply rewards once on entering Results in career. Save balance and unlocks together. Purchases check ownership and funds before changing both inventory and balance. Keep menu redraws free of transactions. Never store mutable player data in the project folder.
+Apply rewards once on entering Results in career. Save balance and unlocks together. Never store mutable player data in the project folder.
