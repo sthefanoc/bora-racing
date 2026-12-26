@@ -59,6 +59,7 @@ func test_everything_survives_a_relaunch() -> void:
 		career.equipped_upgrades.append(GRIP_KIT)
 		career.unlocked_events.append(&"rio_2")
 		career.finished_events.append(&"rio_1")
+		career.completed_cups.append(&"rio")
 		return true), Profile.ChangeResult.SAVED)
 	var profile := _launch()
 	assert_eq(profile.load_result, Profile.LoadResult.LOADED)
@@ -66,6 +67,7 @@ func test_everything_survives_a_relaunch() -> void:
 		"credits": 340, "owned_cars": ["starter", "light"], "owned_upgrades": ["grip_kit"],
 		"selected_car": "light", "equipped_upgrades": ["grip_kit"],
 		"unlocked_events": ["rio_2"], "finished_events": ["rio_1"],
+		"completed_cups": ["rio"],
 	})
 
 
@@ -197,6 +199,7 @@ func test_the_backup_is_used_and_the_caller_is_told() -> void:
 		assert_eq(profile.load_result, Profile.LoadResult.FROM_BACKUP, text)
 		assert_eq(profile.get_career().credits, 100, "without the last change")
 		assert_eq(profile.add_credits(1), Profile.ChangeResult.SAVED)
+		assert_eq(profile.load_result, Profile.LoadResult.LOADED, "nothing more to tell")
 		assert_eq(_launch().get_career().credits, 101)
 		assert_eq(_text_in("profile.damaged-1.json"), text, "kept")
 

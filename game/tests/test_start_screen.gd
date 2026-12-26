@@ -7,8 +7,10 @@ const TIME_TRIAL := StartScreen.TIME_TRIAL_PATH
 const VERSUS := StartScreen.VERSUS_PATH
 const MODES: Array[String] = [RACE, TIME_TRIAL, VERSUS]
 const MODE_BUTTONS: Array[String] = ["Race", "TimeTrial", "Versus"]
-## All buttons in rows of two, which is also the order of Tab.
-const BUTTONS: Array[String] = ["Race", "Level", "TimeTrial", "Versus", "Controls", "Quit"]
+## All buttons in the order of Tab. Career has a row of its own, the others are in pairs.
+const BUTTONS: Array[String] = [
+	"Career", "Race", "Level", "TimeTrial", "Versus", "Controls", "Quit",
+]
 const ACCEPT_KEYS: Array[Key] = [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
 const TICK := 1.0 / 60.0
 ## The results screen ignores new presses for this many ticks after opening.
@@ -52,8 +54,9 @@ func after_each() -> void:
 		scene.free()
 
 
-func test_one_key_press_starts_a_race_against_the_computer() -> void:
+func test_two_key_presses_start_a_race_against_the_computer() -> void:
 	for key: Key in ACCEPT_KEYS:
+		_tap(KEY_DOWN)
 		_press(key)
 		await _run_ticks(3)
 		assert_is(get_tree().current_scene, StartScreen, "waits until the key is up again")
@@ -72,13 +75,15 @@ func test_tab_goes_through_all_buttons_row_by_row() -> void:
 # Left and right stay in the row, up and down in the column, around its ends.
 func test_arrows_move_in_a_grid() -> void:
 	for i: int in BUTTONS.size():
-		var row := i - i % 2
+		var left := i - 1 + i % 2
 		var targets: Dictionary[Key, int] = {
-			KEY_LEFT: row,
-			KEY_RIGHT: row + 1,
-			KEY_UP: posmod(i - 2, BUTTONS.size()),
-			KEY_DOWN: (i + 2) % BUTTONS.size(),
+			KEY_LEFT: left,
+			KEY_RIGHT: left + 1,
+			KEY_UP: maxi(i - 2, 0),
+			KEY_DOWN: i + 2 if i < 5 else 0,
 		}
+		if i == 0:
+			targets = {KEY_LEFT: 0, KEY_RIGHT: 0, KEY_UP: 5, KEY_DOWN: 1}
 		for key: Key in targets:
 			_start_button(BUTTONS[i]).grab_focus()
 			_tap(key)
@@ -91,13 +96,14 @@ func test_other_keys_do_nothing_here() -> void:
 		_tap(key)
 		await _run_ticks(2)
 		assert_is(get_tree().current_scene, StartScreen, OS.get_keycode_string(key))
-		assert_eq(_focused(), "Race", OS.get_keycode_string(key))
+		assert_eq(_focused(), "Career", OS.get_keycode_string(key))
 		assert_false(get_tree().paused, OS.get_keycode_string(key))
 
 
 # With the keyboard from the choice to the race and its results, and back.
 func test_choosing_a_level_for_the_race() -> void:
 	assert_eq(_start_button("Level").text, "Level: Normal")
+	_tap(KEY_DOWN)
 	_tap(KEY_RIGHT)
 	for expected: String in ["Hard", "Easy", "Normal", "Hard"]:
 		var place := _start_button("Level").get_global_rect()
@@ -220,16 +226,17 @@ func test_keys_held_from_the_race_do_nothing_on_the_start_screen() -> void:
 		for i: int in 5:
 			_send_key(key, true, true)
 			await _run_ticks(1)
-			assert_eq(_focused(), "Race", "%s still held" % text)
+			assert_eq(_focused(), "Career", "%s still held" % text)
 		_release(key)
 		await _run_ticks(3)
 		assert_is(get_tree().current_scene, StartScreen, "%s let go" % text)
-		assert_eq(_focused(), "Race", "%s let go" % text)
+		assert_eq(_focused(), "Career", "%s let go" % text)
 
 
 func test_menu_keys_held_from_the_start_screen_do_nothing_in_the_race() -> void:
 	for key: Key in [KEY_ESCAPE, KEY_F3, KEY_SPACE, KEY_R] as Array[Key]:
 		var text := OS.get_keycode_string(key)
+		_tap(KEY_DOWN)
 		_press(key)
 		_tap(KEY_ENTER)
 		await _expect_race(RACE)
@@ -256,6 +263,7 @@ func test_menu_keys_held_from_the_start_screen_do_nothing_in_the_race() -> void:
 # holds one after the countdown means it, as with a key held through a restart.
 func test_driving_keys_from_the_start_screen_count_only_while_they_are_down() -> void:
 	for held: bool in [true, false]:
+		_tap(KEY_DOWN)
 		_tap(KEY_RIGHT)
 		_press(KEY_DOWN)
 		_tap(KEY_ENTER)
@@ -294,6 +302,7 @@ func test_driving_keys_released_on_the_start_screen_are_not_stuck() -> void:
 
 func test_choosing_twice_at_once_opens_one_scene() -> void:
 	var orphans := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
+	_tap(KEY_DOWN)
 	_tap(KEY_ENTER)
 	_tap(KEY_ENTER)
 	_tap(KEY_ESCAPE)
@@ -344,7 +353,8 @@ func test_double_clicking_menu_presses_nothing_on_the_start_screen() -> void:
 
 ## Chooses [param mode] on the start screen with the keyboard.
 func _start(mode: String) -> void:
-	assert_eq(_focused(), "Race")
+	assert_eq(_focused(), "Career")
+	_tap(KEY_DOWN)
 	if mode != RACE:
 		_tap(KEY_DOWN)
 	if mode == VERSUS:
@@ -377,7 +387,7 @@ func _expect_start_screen() -> void:
 			break
 	assert_is(get_tree().current_scene, StartScreen)
 	assert_false(get_tree().paused)
-	assert_eq(_focused(), "Race")
+	assert_eq(_focused(), "Career")
 	assert_false(is_instance_valid(_race), "the race is gone")
 	# Buttons get their place in the first frame.
 	await get_tree().process_frame

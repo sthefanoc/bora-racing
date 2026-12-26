@@ -18,6 +18,7 @@ const _SELECTED_CAR := "selected_car"
 const _EQUIPPED := "equipped_upgrades"
 const _UNLOCKED_EVENTS := "unlocked_events"
 const _FINISHED_EVENTS := "finished_events"
+const _COMPLETED_CUPS := "completed_cups"
 
 ## From 0 to [constant MOST_CREDITS].
 var credits := 0
@@ -34,6 +35,8 @@ var equipped_upgrades: Array[StringName] = []
 var unlocked_events: Array[StringName] = []
 ## Events that the player finished at least once.
 var finished_events: Array[StringName] = []
+## Cups whose last event the player won.
+var completed_cups: Array[StringName] = []
 
 
 ## Adds a reward. The balance stops at [constant MOST_CREDITS]. Returns false and changes
@@ -79,6 +82,7 @@ func to_data() -> Dictionary:
 		_EQUIPPED: _to_strings(equipped_upgrades),
 		_UNLOCKED_EVENTS: _to_strings(unlocked_events),
 		_FINISHED_EVENTS: _to_strings(finished_events),
+		_COMPLETED_CUPS: _to_strings(completed_cups),
 	}
 
 
@@ -92,6 +96,7 @@ static func from_data(data: Dictionary) -> Career:
 	career.equipped_upgrades = _to_ids(data[_EQUIPPED] as Array)
 	career.unlocked_events = _to_ids(data[_UNLOCKED_EVENTS] as Array)
 	career.finished_events = _to_ids(data[_FINISHED_EVENTS] as Array)
+	career.completed_cups = _to_ids(data[_COMPLETED_CUPS] as Array)
 	return career
 
 
@@ -105,7 +110,7 @@ static func is_valid(data: Dictionary) -> bool:
 	if amount < 0 or amount > MOST_CREDITS or amount != floorf(amount as float):
 		return false
 	for key: String in [_OWNED_CARS, _OWNED_UPGRADES, _EQUIPPED, _UNLOCKED_EVENTS,
-			_FINISHED_EVENTS]:
+			_FINISHED_EVENTS, _COMPLETED_CUPS]:
 		if not _is_id_list(data.get(key)):
 			return false
 	var cars: Array = data[_OWNED_CARS]

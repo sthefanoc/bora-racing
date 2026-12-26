@@ -5,7 +5,7 @@ extends GutTest
 ## Most cars here are trapped in a box of walls, from which only being put back helps.
 
 const OVAL := "res://tracks/test_oval.tscn"
-const SWITCHBACK := "res://tests/switchback_track.tscn"
+const SWITCHBACK := "res://tracks/switchback_track.tscn"
 const LAYOUTS: Array[String] = [OVAL, SWITCHBACK]
 const RACE_SCENE := preload("res://race/computer_race.tscn")
 const CAR_SCENE := preload("res://car/car.tscn")

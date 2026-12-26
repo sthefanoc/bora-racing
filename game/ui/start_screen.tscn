@@ -28,6 +28,7 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_bottom = -60.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
@@ -48,6 +49,16 @@ theme_override_font_sizes/font_size = 40
 text = "Bora Racing"
 horizontal_alignment = 1
 
+[node name="Career" type="Button" parent="Center/Panel/Rows" unique_id=501959286]
+layout_mode = 2
+focus_neighbor_left = NodePath(".")
+focus_neighbor_top = NodePath("../More/Controls")
+focus_neighbor_right = NodePath(".")
+focus_neighbor_bottom = NodePath("../Computer/Race")
+focus_next = NodePath("../Computer/Race")
+focus_previous = NodePath("../More/Quit")
+text = "Career"
+
 [node name="Computer" type="HBoxContainer" parent="Center/Panel/Rows" unique_id=1590273846]
 layout_mode = 2
 theme_override_constants/separation = 14
@@ -56,18 +67,18 @@ theme_override_constants/separation = 14
 layout_mode = 2
 size_flags_horizontal = 3
 focus_neighbor_left = NodePath(".")
-focus_neighbor_top = NodePath("../../More/Controls")
+focus_neighbor_top = NodePath("../../Career")
 focus_neighbor_right = NodePath("../Level")
 focus_neighbor_bottom = NodePath("../../Modes/TimeTrial")
 focus_next = NodePath("../Level")
-focus_previous = NodePath("../../More/Quit")
+focus_previous = NodePath("../../Career")
 text = "Race"
 
 [node name="Level" type="Button" parent="Center/Panel/Rows/Computer" unique_id=1742960358]
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
 focus_neighbor_left = NodePath("../Race")
-focus_neighbor_top = NodePath("../../More/Quit")
+focus_neighbor_top = NodePath("../../Career")
 focus_neighbor_right = NodePath(".")
 focus_neighbor_bottom = NodePath("../../Modes/Versus")
 focus_next = NodePath("../../Modes/TimeTrial")
@@ -110,7 +121,7 @@ size_flags_horizontal = 3
 focus_neighbor_left = NodePath(".")
 focus_neighbor_top = NodePath("../../Modes/TimeTrial")
 focus_neighbor_right = NodePath("../Quit")
-focus_neighbor_bottom = NodePath("../../Computer/Race")
+focus_neighbor_bottom = NodePath("../../Career")
 focus_next = NodePath("../Quit")
 focus_previous = NodePath("../../Modes/Versus")
 text = "Controls"
@@ -121,8 +132,8 @@ size_flags_horizontal = 3
 focus_neighbor_left = NodePath("../Controls")
 focus_neighbor_top = NodePath("../../Modes/Versus")
 focus_neighbor_right = NodePath(".")
-focus_neighbor_bottom = NodePath("../../Computer/Level")
-focus_next = NodePath("../../Computer/Race")
+focus_neighbor_bottom = NodePath("../../Career")
+focus_next = NodePath("../../Career")
 focus_previous = NodePath("../Controls")
 text = "Quit"
 

@@ -31,6 +31,7 @@ func test_a_copy_shares_nothing() -> void:
 	other.equipped_upgrades.clear()
 	other.unlocked_events.clear()
 	other.finished_events.clear()
+	other.completed_cups.clear()
 	assert_eq(career.to_data(), _full())
 
 
@@ -73,7 +74,7 @@ func test_impossible_values() -> void:
 	for value: Variant in [-1.0, 0.5, 1000000.0, 1e300, INF, NAN, "5", null, true, [], {}]:
 		assert_false(Career.is_valid(_with("credits", value)), "credits: %s" % [value])
 	for key: String in ["owned_cars", "owned_upgrades", "equipped_upgrades", "unlocked_events",
-			"finished_events"]:
+			"finished_events", "completed_cups"]:
 		var good: Array = _full()[key]
 		for value: Variant in [null, 1.0, "starter", {}, good + [""], good + [null], good + [1.0],
 				good + [[]], good + ["São Paulo"], good + [good[0]]]:
@@ -110,4 +111,5 @@ func _full() -> Dictionary:
 		"equipped_upgrades": ["pulse_gun", "grip_kit"],
 		"unlocked_events": ["rio_2", "rio_3"],
 		"finished_events": ["rio_1", "rio_2"],
+		"completed_cups": ["rio"],
 	}

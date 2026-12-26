@@ -22,11 +22,6 @@ func test_every_track_scene_follows_the_contract() -> void:
 	assert_gt(checked, 0, "found track scenes")
 
 
-# Only the tests use it, to notice code that works on the test oval alone.
-func test_the_switchback_follows_the_contract() -> void:
-	await _check_contract(_add_scene("res://tests/switchback_track.tscn"), "switchback_track.tscn")
-
-
 # Changing it would lose the best times that players have saved.
 func test_the_test_oval_keeps_its_id() -> void:
 	assert_eq(_add_scene("res://tracks/test_oval.tscn").get(&"id"), &"test_oval")

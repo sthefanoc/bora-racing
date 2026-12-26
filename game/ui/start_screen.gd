@@ -4,6 +4,7 @@ class_name StartScreen extends Control
 ## A mode is a race scene of its own, so choosing one only means opening that scene.
 
 const PATH := "res://ui/start_screen.tscn"
+const CAREER_PATH := "res://ui/career_screen.tscn"
 const RACE_PATH := "res://race/computer_race.tscn"
 const TIME_TRIAL_PATH := "res://race/race.tscn"
 const VERSUS_PATH := "res://race/versus.tscn"
@@ -14,6 +15,7 @@ const PLAYERS: Array[Player] = [
 const CONTROLS_PATH := "res://ui/controls_screen.tscn"
 const ARROW_KEYS: Array[Key] = [KEY_UP, KEY_LEFT, KEY_DOWN, KEY_RIGHT]
 
+@onready var _career: Button = $Center/Panel/Rows/Career
 @onready var _race: Button = $Center/Panel/Rows/Computer/Race
 @onready var _level: Button = $Center/Panel/Rows/Computer/Level
 @onready var _time_trial: Button = $Center/Panel/Rows/Modes/TimeTrial
@@ -30,25 +32,22 @@ const ARROW_KEYS: Array[Key] = [KEY_UP, KEY_LEFT, KEY_DOWN, KEY_RIGHT]
 ]
 
 
-## Leaves the race and opens the start screen at the end of the frame. Every button
-## that leads back uses this. Like after [method RaceRestart.restart], the old
-## scene's nodes must not use get_tree() any more.
-static func open(tree: SceneTree) -> void:
-	_change_scene(tree, PATH)
-
-
-static func _change_scene(tree: SceneTree, path: String) -> void:
+## Leaves the race and opens the start screen, or the scene at [param path], at the end of
+## the frame. Every button that leads to another scene uses this. Like after
+## [method RaceRestart.restart], the old scene's nodes must not use get_tree() any more.
+static func open(tree: SceneTree, path := PATH) -> void:
 	# Belongs to the tree and not to the scene, so it would stay paused.
 	tree.paused = false
 	tree.change_scene_to_file(path)
 
 
 func _ready() -> void:
+	_career.pressed.connect(func() -> void: open(get_tree(), CAREER_PATH))
 	_race.pressed.connect(_open_mode.bind(RACE_PATH, 1))
 	_level.pressed.connect(_on_level_pressed)
 	_time_trial.pressed.connect(_open_mode.bind(TIME_TRIAL_PATH, 1))
 	_versus.pressed.connect(_open_mode.bind(VERSUS_PATH, 2))
-	_controls.pressed.connect(func() -> void: _change_scene(get_tree(), CONTROLS_PATH))
+	_controls.pressed.connect(func() -> void: open(get_tree(), CONTROLS_PATH))
 	_quit.pressed.connect(get_tree().quit)
 	Controllers.current.deal()
 	Controllers.current.changed.connect(_show_controls)
@@ -57,12 +56,12 @@ func _ready() -> void:
 		_player_names[i].text = PLAYERS[i].get_display_name()
 		_player_names[i].modulate = PLAYERS[i].color
 	_show_level()
-	_race.grab_focus()
+	_career.grab_focus()
 
 
 func _open_mode(path: String, players: int) -> void:
 	Controllers.current.deal(players)
-	_change_scene(get_tree(), path)
+	open(get_tree(), path)
 
 
 # If it cannot be saved, it still counts until the game closes.

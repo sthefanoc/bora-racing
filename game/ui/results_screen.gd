@@ -11,7 +11,9 @@ extends CanvasLayer
 const GUARD_SECONDS := 0.5
 ## Everything that presses a button or moves the focus on this screen. Shift+Tab also
 ## counts as ui_focus_next here.
-const MENU_ACTIONS: Array[StringName] = [&"ui_accept", &"ui_up", &"ui_down", &"ui_focus_next"]
+const MENU_ACTIONS: Array[StringName] = [
+	&"ui_accept", &"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_focus_next",
+]
 const BEST_COLOR := Color(1, 0.8, 0.2)
 ## Stands for a position or a time that a car does not have.
 const NOTHING := "–"
@@ -20,6 +22,8 @@ const NOTHING := "–"
 @export var standings: Standings
 ## Only in races against the computer, to show the level.
 @export var computer_skill: ComputerSkill
+## The scene that the last button leads to.
+@export_file("*.tscn") var menu_path := StartScreen.PATH
 
 var _guard_left := 0.0
 
@@ -34,13 +38,13 @@ var _guard_left := 0.0
 func _ready() -> void:
 	race.results_ready.connect(_on_results_ready)
 	_race_again.pressed.connect(func() -> void: RaceRestart.restart(get_tree()))
-	_menu.pressed.connect(func() -> void: StartScreen.open(get_tree()))
+	_menu.pressed.connect(func() -> void: StartScreen.open(get_tree(), menu_path))
 
 
 # Closing the pause panel leaves no button with the focus.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_UNPAUSED and visible:
-		_race_again.grab_focus()
+		_get_first_button().grab_focus()
 
 
 # Runs before the buttons get the event. The pause key is not among these, so it
@@ -66,12 +70,21 @@ func _on_results_ready(results: Array[CarResult]) -> void:
 	else:
 		_fill_lap_times(results)
 	if computer_skill != null:
-		_level.text = "Level: %s" % computer_skill.level.title
+		_level.text = _get_level_text()
 		_level.show()
 	_fill_best_time(race.best_time_attempt)
 	_guard_left = GUARD_SECONDS
 	show()
-	_race_again.grab_focus()
+	_get_first_button().grab_focus()
+
+
+# The career has other buttons and says more about the race.
+func _get_first_button() -> Button:
+	return _race_again
+
+
+func _get_level_text() -> String:
+	return "Level: %s" % computer_skill.level.title
 
 
 # One row per lap and one for the total. The last column marks the best lap.
@@ -84,7 +97,7 @@ func _fill_lap_times(results: Array[CarResult]) -> void:
 		return
 	var result := results[0]
 	_times.columns = 3
-	for lap: int in Race.LAP_COUNT:
+	for lap: int in race.lap_count:
 		_add_cell("Lap %d" % (lap + 1))
 		var time := TimeFormat.format_time(result.lap_times[lap])
 		# Compares what is shown, so laps that look the same are marked alike.
@@ -134,7 +147,7 @@ func _add_car(car: Car, position: String, total: String) -> void:
 	var lap_times := race.get_lap_times(car)
 	var best_lap := NOTHING if lap_times.is_empty() \
 			else TimeFormat.format_time(lap_times.min() as float)
-	var laps := "%d/%d" % [race.get_laps(car), Race.LAP_COUNT]
+	var laps := "%d/%d" % [race.get_laps(car), race.lap_count]
 	for text: String in [position, Player.get_name_of(car), laps, total, best_lap]:
 		_add_cell(text).modulate = Player.get_color_of(car)
 

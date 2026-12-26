@@ -1,0 +1,50 @@
+[gd_scene format=3 uid="uid://bojua81ispl3u"]
+
+[ext_resource type="PackedScene" uid="uid://chof6tcwbkg0m" path="res://race/computer_race.tscn" id="1_race"]
+[ext_resource type="Script" uid="uid://che2e5guue67p" path="res://career/career_race.gd" id="2_career"]
+[ext_resource type="Script" uid="uid://bviagbnsnpg31" path="res://ui/career_results.gd" id="3_results"]
+
+[node name="Race" unique_id=1311418207 instance=ExtResource("1_race")]
+script = ExtResource("2_career")
+
+[node name="ResultsScreen" parent="." index="6" unique_id=1637769782]
+script = ExtResource("3_results")
+menu_path = "res://ui/career_screen.tscn"
+
+[node name="Rows" parent="ResultsScreen/Center/Panel" parent_id_path=PackedInt32Array(1637769782, 91632721) index="0" unique_id=1625824496]
+theme_override_constants/separation = 10
+
+[node name="Reward" type="Label" parent="ResultsScreen/Center/Panel/Rows" parent_id_path=PackedInt32Array(1637769782, 1625824496) index="4" unique_id=1597883210]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+
+[node name="Retry" type="Button" parent="ResultsScreen/Center/Panel/Rows" parent_id_path=PackedInt32Array(1637769782, 1625824496) index="5" unique_id=990509523]
+visible = false
+layout_mode = 2
+text = "Try again"
+
+[node name="Next" type="Button" parent="ResultsScreen/Center/Panel/Rows" parent_id_path=PackedInt32Array(1637769782, 1625824496) index="6" unique_id=778801711]
+visible = false
+layout_mode = 2
+text = "Next event"
+
+[node name="Others" type="HBoxContainer" parent="ResultsScreen/Center/Panel/Rows" parent_id_path=PackedInt32Array(1637769782, 1625824496) index="7" unique_id=803625216]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="RaceAgain" parent="ResultsScreen/Center/Panel/Rows" parent_id_path=PackedInt32Array(1637769782, 1625824496) index="8" unique_id=679346703]
+size_flags_horizontal = 3
+
+[node name="Menu" parent="ResultsScreen/Center/Panel/Rows" parent_id_path=PackedInt32Array(1637769782, 1625824496) index="9" unique_id=1662252156]
+size_flags_horizontal = 3
+text = "Career"
+
+[node name="PausePanel" parent="." index="7" unique_id=1895545379]
+menu_path = "res://ui/career_screen.tscn"
+
+[node name="Menu" parent="PausePanel/Center/Panel/Buttons" index="4"]
+text = "Career"
+
+[editable path="ResultsScreen"]
+[editable path="PausePanel"]

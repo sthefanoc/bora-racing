@@ -51,8 +51,8 @@ func _show_player(labels: Control, car: Car, has_rivals: bool) -> void:
 	title.text = "%s  %s" % [Player.get_name_of(car), _get_ordinal(standings.get_position(car))]
 	labels.modulate = Player.get_color_of(car)
 	# There is no lap after the last one. A finished car only rolls to a stop.
-	var lap := mini(race.get_laps(car) + 1, Race.LAP_COUNT)
-	(labels.get_node(^"Lap") as Label).text = "Lap %d/%d" % [lap, Race.LAP_COUNT]
+	var lap := mini(race.get_laps(car) + 1, race.lap_count)
+	(labels.get_node(^"Lap") as Label).text = "Lap %d/%d" % [lap, race.lap_count]
 	var lap_times := race.get_lap_times(car)
 	(labels.get_node(^"LastLap") as Label).text = "" if lap_times.is_empty() \
 			else "Last %s" % TimeFormat.format_time(lap_times[-1])

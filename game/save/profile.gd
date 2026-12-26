@@ -16,7 +16,8 @@ class_name Profile extends Node
 ## Emitted after the career has changed, also if another copy of the game changed it.
 signal changed
 
-## What came of loading the career.
+## What came of loading the career. The first change that is saved turns NEW and
+## FROM_BACKUP into LOADED.
 enum LoadResult {
 	## Nothing was saved yet, so this is a new career.
 	NEW,
@@ -154,6 +155,7 @@ func _save(file: SaveFile, draft: Career) -> ChangeResult:
 		return ChangeResult.NOT_SAVED
 	# Not the draft itself, because whoever changed it may still hold it.
 	_career = Career.from_data(data)
+	load_result = LoadResult.LOADED
 	return ChangeResult.SAVED
 
 

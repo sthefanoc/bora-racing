@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CareerEvent" format=3 uid="uid://b6kq6emnh0ptn"]
+
+[ext_resource type="Script" uid="uid://dnlev7itjkieo" path="res://career/career_event.gd" id="1_event"]
+[ext_resource type="PackedScene" uid="uid://cjjo2fg4dfann" path="res://tracks/switchback_track.tscn" id="2_track"]
+[ext_resource type="Resource" uid="uid://bpsyt0i3iaegn" path="res://race/difficulty/normal.tres" id="3_level"]
+
+[resource]
+script = ExtResource("1_event")
+id = &"practice_2"
+title = "Switchback"
+track = ExtResource("2_track")
+level = ExtResource("3_level")
+unlocks = &"practice_3"
