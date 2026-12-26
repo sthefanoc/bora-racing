@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CarStats" format=3 uid="uid://wlu0d44wr5je"]
+
+[ext_resource type="Script" uid="uid://gu4tllwwuony" path="res://car/car_stats.gd" id="1_cmdby"]
+
+[resource]
+script = ExtResource("1_cmdby")
+id = &"lightweight"
+max_speed = 350.0
+reverse_speed = 100.0
+acceleration = 320.0
+reverse_acceleration = 240.0
+coast_drag = 200.0
+brake_deceleration = 480.0
+steer_rate = 4.0
+steer_full_speed = 100.0
+lateral_grip = 700.0
+wall_speed_loss = 0.9

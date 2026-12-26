@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3 uid="uid://dhgr5w6x2te72"]
+
+[ext_resource type="Script" uid="uid://i664lowisdh2" path="res://garage/upgrade.gd" id="1_1b2rf"]
+
+[resource]
+script = ExtResource("1_1b2rf")
+factors = Dictionary[StringName, float]({
+&"lateral_grip": 1.15
+})
+id = &"grip_kit"
+title = "Grip kit"
+description = "More grip in fast bends. Fits every car."
+price = 60
