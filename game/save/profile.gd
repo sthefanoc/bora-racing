@@ -116,7 +116,8 @@ func change(edit: Callable) -> ChangeResult:
 		_is_nested = true
 		push_error("Change the career that the edit gets, not the profile.")
 		return ChangeResult.REFUSED
-	if not edit.is_valid() or edit.get_argument_count() != 1:
+	# An empty one, or one of an object that is gone, takes nothing.
+	if edit.get_argument_count() != 1:
 		push_error("An edit has to be a function that takes a career.")
 		return ChangeResult.REFUSED
 	if load_result == LoadResult.UNUSABLE:

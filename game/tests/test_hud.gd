@@ -324,6 +324,8 @@ func test_covers_no_road_on_any_track_in_any_mode() -> void:
 					^"Player1/Lap": _get_last_lap(),
 					^"Player1/LastLap": "Last 10:00.000",
 				})
+				assert_eq((race.get_node(^"HUD/Player1") as Control).position,
+						(race.get_node(^"Track/HudPlaces/OnlyPlayer") as Control).position, _where)
 			else:
 				await _check_two_cars()
 			race.free()

@@ -241,12 +241,15 @@ func test_losing_the_final_does_not_win_the_cup() -> void:
 func test_only_the_winner_of_a_cup_opens_what_comes_after_it() -> void:
 	var final := _event(3)
 	final.unlocks = &"practice_2"
+	var unlocks: Array[bool] = []
 	for wins: bool in [false, true, true]:
 		CareerRace.open(get_tree(), final)
 		await _finish(await _expect_race(3), wins)
+		unlocks.append(_result("Reward").contains("Unlocked"))
 		assert_eq(CareerEvents.is_open(_event(2), _career()), wins)
 		assert_eq(_results_button("Next").visible, wins)
 	assert_eq(_career().completed_cups, [&"practice_cup"] as Array[StringName], "won once")
+	assert_eq(unlocks, [false, true, false] as Array[bool], "says so")
 	final.unlocks = &""
 
 
