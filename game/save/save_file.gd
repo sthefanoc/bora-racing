@@ -5,9 +5,21 @@ class_name SaveFile extends RefCounted
 ## Beside [code]name.json[/code] there can be [code]name.backup.json[/code] with
 ## the save before this one, [code]name.new.json[/code] from a save that was
 ## interrupted, and [code]name.damaged-1.json[/code] and so on: files that could
-## not be read, kept in case someone can repair them.
+## not be read, kept in case someone can repair them. [code]name.kept-1.json[/code] and
+## so on were put aside by [method set_aside].
 ##
-## Only [method save_data] changes files. Reading never does.
+## Only [method save_data] and [method set_aside] change files. Reading never does.
+
+## Where loaded data comes from.
+enum Source {
+	## There is neither a file nor a backup, so nothing was saved yet.
+	NOTHING,
+	FILE,
+	## The file is missing, damaged or protected, but the backup is fine.
+	BACKUP,
+	## There is at least one file, but none that can be used.
+	UNUSABLE,
+}
 
 enum _State {
 	MISSING,
@@ -26,6 +38,18 @@ var _backup_path: String
 var _new_path: String
 var _version: int
 var _is_valid: Callable
+
+
+## What [method load_with_source] found.
+class Loaded:
+	var source := Source.NOTHING
+	## The data from the file or its backup, or empty.
+	var data: Dictionary = {}
+	## The data from the backup, also if the file is fine. Empty if it cannot be used.
+	var backup: Dictionary = {}
+	## Whether the file or the backup is from a newer version or cannot be opened. Then
+	## nothing can be saved, but trying again later may help.
+	var is_protected := false
 
 
 class _Content:
@@ -51,11 +75,26 @@ func _init(name: String, version: int, is_valid: Callable) -> void:
 ## Returns the saved data, or that of the backup if the file is missing, damaged or
 ## from a newer version. Returns an empty [Dictionary] if there is neither.
 func load_data() -> Dictionary:
-	for path: String in [_path, _backup_path]:
-		var content := _read(path)
-		if content.state == _State.VALID:
-			return content.data
-	return {}
+	return load_with_source().data
+
+
+## Like [method load_data], for callers that have to know where the data comes from.
+func load_with_source() -> Loaded:
+	var current := _read(_path)
+	var backup := _read(_backup_path)
+	var loaded := Loaded.new()
+	loaded.is_protected = _State.PROTECTED in [current.state, backup.state]
+	if backup.state == _State.VALID:
+		loaded.backup = backup.data
+	if current.state == _State.VALID:
+		loaded.source = Source.FILE
+		loaded.data = current.data
+	elif backup.state == _State.VALID:
+		loaded.source = Source.BACKUP
+		loaded.data = backup.data
+	elif current.state != _State.MISSING or backup.state != _State.MISSING:
+		loaded.source = Source.UNUSABLE
+	return loaded
 
 
 ## Replaces the saved data and returns whether that worked. If not, the last good
@@ -70,14 +109,24 @@ func save_data(data: Dictionary) -> bool:
 
 	# From here on files are only renamed, and never onto the current one: Windows
 	# would delete that first, and a crash in between would lose it.
-	if current.state == _State.DAMAGED and not _move(_path, _find_free_path()):
+	if current.state == _State.DAMAGED and not _move(_path, _find_free_path("damaged")):
 		return _fail("cannot set aside the damaged %s" % _path)
-	if backup.state == _State.DAMAGED and not _move(_backup_path, _find_free_path()):
+	if backup.state == _State.DAMAGED and not _move(_backup_path, _find_free_path("damaged")):
 		return _fail("cannot set aside the damaged %s" % _backup_path)
 	if current.state == _State.VALID and not _move(_path, _backup_path):
 		return _fail("cannot replace %s" % _backup_path)
 	if not _move(_new_path, _path):
 		return _fail("cannot rename %s" % _new_path)
+	return true
+
+
+## Renames the file and its backup, whatever is in them, so that a new start is possible.
+## Only for when the player has chosen that. Returns whether both are out of the way.
+func set_aside() -> bool:
+	# The backup first: after a crash in between, the file is still what it was.
+	for path: String in [_backup_path, _path]:
+		if FileAccess.file_exists(path) and not _move(path, _find_free_path("kept")):
+			return _fail("cannot set aside %s" % path)
 	return true
 
 
@@ -120,15 +169,15 @@ func _write_new(data: Dictionary) -> bool:
 			and _read(_new_path).state == _State.VALID
 
 
-func _find_free_path() -> String:
+func _find_free_path(label: String) -> String:
 	var number := 1
-	while FileAccess.file_exists(_get_damaged_path(number)):
+	while FileAccess.file_exists(_get_numbered_path(label, number)):
 		number += 1
-	return _get_damaged_path(number)
+	return _get_numbered_path(label, number)
 
 
-func _get_damaged_path(number: int) -> String:
-	return "%s.damaged-%d.json" % [_path.get_basename(), number]
+func _get_numbered_path(label: String, number: int) -> String:
+	return "%s.%s-%d.json" % [_path.get_basename(), label, number]
 
 
 # Tests replace this to stop a save halfway.
