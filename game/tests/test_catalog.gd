@@ -39,6 +39,10 @@ func test_finds_every_item_by_its_id_and_nothing_else() -> void:
 	for id: StringName in [&"", &"no_such_item"]:
 		assert_null(Catalog.find_car(id))
 		assert_null(Catalog.find_upgrade(id))
+		assert_null(Catalog.find_item(id))
+	for item: ShopItem in Catalog.get_items():
+		assert_same(Catalog.find_item(item.id), item)
+	assert_eq(Catalog.get_items().size(), Catalog.CARS.size() + Catalog.UPGRADES.size())
 
 
 func test_the_free_starter_is_the_car_of_the_other_modes() -> void:

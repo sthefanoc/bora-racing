@@ -27,3 +27,17 @@ static func find_upgrade(id: StringName) -> Upgrade:
 		if upgrade.id == id:
 			return upgrade
 	return null
+
+
+## Returns the car or upgrade with this ID, or null. No two items share an ID.
+static func find_item(id: StringName) -> ShopItem:
+	var car := find_car(id)
+	return car if car != null else find_upgrade(id)
+
+
+## Returns all cars and then all upgrades.
+static func get_items() -> Array[ShopItem]:
+	var items: Array[ShopItem] = []
+	items.assign(CARS)
+	items.append_array(UPGRADES)
+	return items
