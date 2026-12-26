@@ -185,6 +185,8 @@ func test_the_whole_cup_with_the_keyboard_or_a_controller() -> void:
 			var prize := "Prize: %d credits. Balance: %d" % [100 if number > 1 else 60, balance]
 			assert_eq(_result("Reward"), prize + ["\nUnlocked: Switchback",
 					"\nUnlocked: Practice Final", ""][number - 1])
+			var cells := race.get_node(^"ResultsScreen/Center/Panel/Rows/Times").get_children()
+			assert_eq((cells[7] as Label).text, "5/5" if number == 3 else "3/3")
 			assert_eq(_result("Level"), ["First Laps. Level: Easy", "Switchback. Level: Normal",
 					"Practice Final. Level: Hard"][number - 1])
 			assert_eq(_focused(), ["RaceAgain", "Next", "Menu"][number - 1])
@@ -239,11 +241,12 @@ func test_losing_the_final_does_not_win_the_cup() -> void:
 func test_only_the_winner_of_a_cup_opens_what_comes_after_it() -> void:
 	var final := _event(3)
 	final.unlocks = &"practice_2"
-	for wins: bool in [false, true]:
+	for wins: bool in [false, true, true]:
 		CareerRace.open(get_tree(), final)
 		await _finish(await _expect_race(3), wins)
 		assert_eq(&"practice_2" in _career().unlocked_events, wins)
 		assert_eq(_results_button("Next").visible, wins)
+	assert_eq(_career().completed_cups, [&"practice_cup"] as Array[StringName], "won once")
 	final.unlocks = &""
 
 
@@ -374,17 +377,27 @@ func test_a_prize_that_cannot_be_saved_can_be_tried_again() -> void:
 	await _expect_race(2)
 
 
+# The other copy unlocks the event while this one tries to save its prize.
 func test_two_copies_of_the_game_keep_both_prizes() -> void:
 	var other: Profile = autofree(Profile.new())
 	other.load_saved()
 	CareerRace.open(get_tree(), _event(1))
-	var race := await _expect_race(1)
-	assert_eq(other.change(func(career: Career) -> bool:
-		career.unlocked_events.append(&"practice_2")
-		return career.add_credits(60)), Profile.ChangeResult.SAVED)
-	await _finish(race, true)
-	assert_eq(_result("Reward"), "Prize: 100 credits. Balance: 160", "already unlocked")
-	assert_true(_results_button("Next").visible)
+	for count: int in 2:
+		var race := await _expect_race(1)
+		_temp_dir.make_dir(BLOCKER)
+		await _finish(race, true)
+		assert_false(_results_button("Next").visible, "first the prize, even if it is open")
+		_temp_dir.remove(BLOCKER)
+		if count == 0:
+			assert_eq(other.change(func(career: Career) -> bool:
+				career.unlocked_events.append(&"practice_2")
+				return career.add_credits(60)), Profile.ChangeResult.SAVED)
+		await _run_ticks(GUARD_TICKS)
+		_tap(KEY_ENTER)
+		assert_eq(_result("Reward"), "Prize: 100 credits. Balance: %d" % (160 + 100 * count),
+				"already unlocked")
+		assert_true(_results_button("Next").visible)
+		RaceRestart.restart(get_tree())
 	assert_eq(_career().unlocked_events, [&"practice_2"] as Array[StringName])
 
 
@@ -480,6 +493,20 @@ func test_the_career_screen_deals_the_controllers() -> void:
 	await _open(SCREEN)
 	assert_true(Controllers.current.has_controller(1))
 	Input.joy_connection_changed.emit(1, false)
+
+
+# Even if the players gave it to player 2 for versus.
+func test_the_only_controller_drives_in_the_career() -> void:
+	ControlSettings.set_single_controller_player(2)
+	Controllers.current.deal()
+	_plug(true)
+	await _open(SCREEN)
+	assert_true(Controllers.current.has_controller(2))
+	await _run_ticks(GUARD_TICKS)
+	_accept()
+	await _expect_race(1)
+	assert_true(Controllers.current.has_controller(1))
+	ControlSettings.set_single_controller_player(1)
 
 
 func test_an_unusable_career_can_be_tried_again() -> void:
