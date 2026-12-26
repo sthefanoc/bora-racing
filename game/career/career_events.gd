@@ -24,9 +24,23 @@ static func find_cup_decided_by(event: CareerEvent) -> CareerCup:
 	return null
 
 
-## Returns whether the player of [param career] can drive [param event].
+## Returns whether the player of [param career] can drive [param event]. This is worked out
+## each time and not saved, so an event that is added later is open to those who already
+## did what opens it.
 static func is_open(event: CareerEvent, career: Career) -> bool:
-	return event.is_open_from_start or event.id in career.unlocked_events
+	if event.is_open_from_start:
+		return true
+	for cup: CareerCup in CUPS:
+		for other: CareerEvent in cup.events:
+			if other.unlocks == event.id and _has_opened_next(other, career):
+				return true
+	return false
+
+
+static func _has_opened_next(event: CareerEvent, career: Career) -> bool:
+	var cup := find_cup_decided_by(event)
+	return event.id in career.finished_events if cup == null \
+			else cup.id in career.completed_cups
 
 
 ## Returns the event to suggest next: the first open one that is not finished yet, or the

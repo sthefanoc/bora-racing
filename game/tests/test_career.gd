@@ -9,7 +9,7 @@ func test_a_new_career() -> void:
 	assert_eq(career.owned_cars, [&"starter"] as Array[StringName])
 	assert_eq(career.selected_car, &"starter")
 	assert_true(career.owned_upgrades.is_empty() and career.equipped_upgrades.is_empty())
-	assert_true(career.unlocked_events.is_empty() and career.finished_events.is_empty())
+	assert_true(career.finished_events.is_empty() and career.completed_cups.is_empty())
 	assert_true(Career.is_valid(career.to_data()))
 
 
@@ -29,7 +29,6 @@ func test_a_copy_shares_nothing() -> void:
 	other.owned_cars.append(&"other")
 	other.owned_upgrades.clear()
 	other.equipped_upgrades.clear()
-	other.unlocked_events.clear()
 	other.finished_events.clear()
 	other.completed_cups.clear()
 	assert_eq(career.to_data(), _full())
@@ -65,7 +64,7 @@ func test_possible_values() -> void:
 	for change: Array in [
 		["credits", 0.0], ["credits", 999999.0], ["owned_upgrades", ["grip_kit", "pulse_gun", "new"]],
 		["equipped_upgrades", []], ["equipped_upgrades", ["grip_kit"]],
-		["unlocked_events", []], ["finished_events", ["from_a_newer_version"]],
+		["finished_events", []], ["finished_events", ["from_a_newer_version"]],
 	] as Array[Array]:
 		assert_true(Career.is_valid(_with(change[0] as String, change[1])), str(change))
 
@@ -73,8 +72,8 @@ func test_possible_values() -> void:
 func test_impossible_values() -> void:
 	for value: Variant in [-1.0, 0.5, 1000000.0, 1e300, INF, NAN, "5", null, true, [], {}]:
 		assert_false(Career.is_valid(_with("credits", value)), "credits: %s" % [value])
-	for key: String in ["owned_cars", "owned_upgrades", "equipped_upgrades", "unlocked_events",
-			"finished_events", "completed_cups"]:
+	for key: String in ["owned_cars", "owned_upgrades", "equipped_upgrades", "finished_events",
+			"completed_cups"]:
 		var good: Array = _full()[key]
 		for value: Variant in [null, 1.0, "starter", {}, good + [""], good + [null], good + [1.0],
 				good + [[]], good + ["São Paulo"], good + [good[0]]]:
@@ -89,9 +88,15 @@ func test_impossible_values() -> void:
 	assert_false(Career.is_valid(without_starter))
 
 
-func test_every_value_is_needed() -> void:
+func test_only_fields_that_were_added_later_may_be_missing() -> void:
 	for key: String in _full():
 		var data := _full()
+		if key == "completed_cups":
+			data.erase(key)
+			assert_true(Career.is_valid(data), "without %s" % key)
+			assert_eq(Career.from_data(data).to_data(), _with(key, []), "the rest is kept")
+			assert_does_not_have(data, key, "only looked at")
+			continue
 		data.erase(key)
 		assert_false(Career.is_valid(data), "without %s" % key)
 
@@ -109,7 +114,6 @@ func _full() -> Dictionary:
 		"owned_upgrades": ["grip_kit", "pulse_gun"],
 		"selected_car": "starter",
 		"equipped_upgrades": ["pulse_gun", "grip_kit"],
-		"unlocked_events": ["rio_2", "rio_3"],
 		"finished_events": ["rio_1", "rio_2"],
 		"completed_cups": ["rio"],
 	}

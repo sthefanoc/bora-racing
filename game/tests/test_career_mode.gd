@@ -244,10 +244,30 @@ func test_only_the_winner_of_a_cup_opens_what_comes_after_it() -> void:
 	for wins: bool in [false, true, true]:
 		CareerRace.open(get_tree(), final)
 		await _finish(await _expect_race(3), wins)
-		assert_eq(&"practice_2" in _career().unlocked_events, wins)
+		assert_eq(CareerEvents.is_open(_event(2), _career()), wins)
 		assert_eq(_results_button("Next").visible, wins)
 	assert_eq(_career().completed_cups, [&"practice_cup"] as Array[StringName], "won once")
 	final.unlocks = &""
+
+
+# Like the Rio cup, which comes when some have already won the first one.
+func test_an_event_that_is_added_later_is_open_to_those_who_earned_it() -> void:
+	var added := CareerEvent.new()
+	added.id = &"added_later"
+	var career := Career.new()
+	for case: Array in [[_event(1), career.finished_events, &"practice_1"],
+			[_event(3), career.completed_cups, &"practice_cup"]] as Array[Array]:
+		var before: CareerEvent = case[0]
+		var unlocks := before.unlocks
+		before.unlocks = added.id
+		# Finished, but not won.
+		career.finished_events.append(&"practice_3")
+		assert_false(CareerEvents.is_open(added, career), before.title)
+		(case[1] as Array[StringName]).append(case[2])
+		assert_true(CareerEvents.is_open(added, career), before.title)
+		before.unlocks = unlocks
+		assert_false(CareerEvents.is_open(added, career), "nothing leads there")
+		career.finished_events.clear()
 
 
 # --- Paying once
@@ -270,7 +290,6 @@ func test_every_race_pays_again_but_unlocks_once() -> void:
 				await _run_ticks(1)
 		race = await _expect_race(1)
 		assert_eq(_career().credits, 100 * count)
-	assert_eq(_career().unlocked_events, [&"practice_2"] as Array[StringName])
 	assert_eq(_career().finished_events, [&"practice_1"] as Array[StringName])
 
 
@@ -390,7 +409,7 @@ func test_two_copies_of_the_game_keep_both_prizes() -> void:
 		_temp_dir.remove(BLOCKER)
 		if count == 0:
 			assert_eq(other.change(func(career: Career) -> bool:
-				career.unlocked_events.append(&"practice_2")
+				career.finished_events.append(&"practice_1")
 				return career.add_credits(60)), Profile.ChangeResult.SAVED)
 		await _run_ticks(GUARD_TICKS)
 		_tap(KEY_ENTER)
@@ -398,7 +417,7 @@ func test_two_copies_of_the_game_keep_both_prizes() -> void:
 				"already unlocked")
 		assert_true(_results_button("Next").visible)
 		RaceRestart.restart(get_tree())
-	assert_eq(_career().unlocked_events, [&"practice_2"] as Array[StringName])
+	assert_eq(_career().finished_events, [&"practice_1"] as Array[StringName])
 
 
 # Another copy of the game had a career, whose file got damaged. This one had none yet.

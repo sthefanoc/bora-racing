@@ -41,14 +41,11 @@ func pay() -> bool:
 
 func _add_to(career: Career) -> bool:
 	var next := CareerEvents.find_event(event.unlocks)
-	if position > 1 and CareerEvents.find_cup_decided_by(event) != null:
-		next = null
-	unlocked = null
-	if next != null and not CareerEvents.is_open(next, career):
-		unlocked = next
-		career.unlocked_events.append(next.id)
+	var was_open := next != null and CareerEvents.is_open(next, career)
 	if event.id not in career.finished_events:
 		career.finished_events.append(event.id)
 	if cup != null and cup.id not in career.completed_cups:
 		career.completed_cups.append(cup.id)
+	unlocked = next if next != null and not was_open \
+			and CareerEvents.is_open(next, career) else null
 	return career.add_credits(credits)
