@@ -17,6 +17,7 @@ config/features=PackedStringArray("4.8", "GL Compatibility")
 [autoload]
 
 ControllerHub="*res://drivers/controllers.gd"
+ProfileHub="*res://save/profile.gd"
 
 [debug]
 
