@@ -26,6 +26,8 @@ var _offers: Array[Garage.Offer] = []
 var _shown := 0
 # True after the first press on an item that can be bought.
 var _is_confirming := false
+# How many times in a row saving failed.
+var _failed_saves := 0
 var _guard_left := GUARD_SECONDS
 var _item_guard_left := 0.0
 
@@ -136,12 +138,19 @@ func _finish(result: Garage.Result, success: String) -> void:
 	_show_career()
 	match result:
 		Garage.Result.DONE:
+			_failed_saves = 0
 			_message.text = success
 		Garage.Result.NOT_SAVED:
-			_message.text = "Could not save, so nothing changed. Press again to retry"
-			# Already confirmed, if it can still be bought.
-			_is_confirming = was_confirming \
-					and _offers[_shown].state == Garage.State.AVAILABLE
+			_failed_saves += 1
+			# Already confirmed, unless the career changed meanwhile.
+			_is_confirming = was_confirming
+			if _failed_saves > 1:
+				# Some trouble, like a file from a newer version, only ends with a restart.
+				_message.text = "Still could not save. If this goes on, restart the game"
+			elif _offers[_shown].state == Garage.State.AVAILABLE and not _is_confirming:
+				_message.text = "Could not save, so nothing changed. Press to buy it"
+			else:
+				_message.text = "Could not save, so nothing changed. Press again to retry"
 		Garage.Result.ALREADY_OWNED:
 			_message.text = "You already own it"
 		Garage.Result.UNKNOWN_ITEM, Garage.Result.NOT_OWNED:
@@ -166,7 +175,7 @@ func _show_career() -> void:
 	_show_item(_shown)
 	if not _is_usable():
 		_back.grab_focus()
-		_message.text = "Your career could not be loaded. Go back to repair it"
+		_message.text = "Your career could not be loaded. Open Career to try again or start over"
 
 
 ## Describes an item and what it changes. A purchase that was not confirmed is off.

@@ -658,7 +658,8 @@ After anything but `DONE` the career is as before. The checks run on the saved c
 - **Buying takes two presses**, because credits cannot come back. The first one asks, and shows the balance that would be left. After any press on an item, that item ignores more of them for half a second, so a double press neither buys nor takes something off again. Moving away, Escape or B cancels, and so does a career that changed meanwhile.
 - **Selecting, equipping and removing take one press**, and one more undoes them.
 - **Opening** works like the controls screen: for half a second presses do nothing. The focus begins on the car in use, where a press costs nothing.
-- **If saving fails**, nothing changes and the next press tries again, without asking a second time. With an unusable career the screen only says so and offers Back.
+- **If saving fails**, nothing changes and the next press tries again, without asking a second time. Only if another copy of the game changed the career meanwhile does it ask again. If saving fails twice in a row, the screen advises a restart, because a file from a newer version cannot be replaced while the game runs.
+- **With an unusable career** the screen only says so, points to the career screen, which can try again or start over, and offers Back.
 - **Pointing at an item with the mouse** gives it the focus, so its details show without a click.
 - **More items** need no change here. The list scrolls, and a test opens it with eight.
 
@@ -669,7 +670,7 @@ After anything but `DONE` the career is as before. The checks run on the saved c
 | Top speed | `max_speed` | 500 px/s |
 | Acceleration | `acceleration` | 400 px/s² |
 | Grip in bends | `lateral_grip` | 1000 px/s² |
-| Speed kept at walls | 1 − `wall_speed_loss`, straight into a wall | All of it |
+| Speed kept in scrapes | 1 − `wall_speed_loss` × 0.71, along a wall at 45° | All of it |
 
 ### What is saved
 

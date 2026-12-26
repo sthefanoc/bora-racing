@@ -18,12 +18,17 @@ func show_ratings(now: int, then: int) -> void:
 	queue_redraw()
 
 
-func _draw() -> void:
+## Returns the filled part of the upper and of the lower bar, in px.
+func get_bars() -> Array[Rect2]:
 	var height := (size.y - GAP) / 2.0
-	_draw_bar(0.0, height, _now, NOW_COLOR)
-	_draw_bar(height + GAP, height, _then, THEN_COLOR)
+	return [
+		Rect2(0.0, 0.0, size.x * _now / 100.0, height),
+		Rect2(0.0, height + GAP, size.x * _then / 100.0, height),
+	]
 
 
-func _draw_bar(top: float, height: float, rating: int, color: Color) -> void:
-	draw_rect(Rect2(0.0, top, size.x, height), BACK_COLOR)
-	draw_rect(Rect2(0.0, top, size.x * rating / 100.0, height), color)
+func _draw() -> void:
+	var bars := get_bars()
+	for i: int in bars.size():
+		draw_rect(Rect2(bars[i].position, Vector2(size.x, bars[i].size.y)), BACK_COLOR)
+		draw_rect(bars[i], [NOW_COLOR, THEN_COLOR][i] as Color)
