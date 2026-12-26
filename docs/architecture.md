@@ -4,7 +4,7 @@ Use Godot 4 and GDScript. The built-in 2D editor lets us place walls, start posi
 
 File locations, naming and code style are in the [conventions](conventions.md).
 
-The driving contracts below were built in M1, and the [race states and clock](#states-and-clock) in M2, along with the [gates and laps](#gates-and-laps) and the [results](#finish-and-results). The [HUD](#hud) shows the race and the [results screen](#results-screen) its times. The [best times](#best-times) are the first thing that is saved. In a [race against the computer](#race-against-the-computer), a [computer driver](#computer-drivers) follows the track. Content and the career save are plans for later milestones. If an issue changes a contract, update this file in the same PR.
+The driving contracts below were built in M1, and the [race states and clock](#states-and-clock) in M2, along with the [gates and laps](#gates-and-laps) and the [results](#finish-and-results). The [HUD](#hud) shows the race and the [results screen](#results-screen) its times. The [best times](#best-times) are the first thing that is saved. In a [race against the computer](#race-against-the-computer), a [computer driver](#computer-drivers) follows the track. The [career](#career) is saved too, but nothing uses it yet. Content is a plan for later milestones. If an issue changes a contract, update this file in the same PR.
 
 ## Project settings
 
@@ -530,7 +530,7 @@ Times are whole milliseconds, as shown on screen, so a run that reads the same a
 
 **Where** `SaveLocation.get_dir()` in `save/save_location.gd` is the only place that names the player's folder, `user://`. Tests and tools [get another one](testing.md#saves-in-tests).
 
-**How** `SaveFile` in `save/save_file.gd` handles one JSON file with a version. Give it a name, a version and a function that checks the data. The career save reuses it.
+**How** `SaveFile` in `save/save_file.gd` handles one JSON file with a version. Give it a name, a version and a function that checks the data. The [career](#career) uses it too.
 
 `save_data()` returns false if it did not work. It goes through these steps, and a crash between any two leaves the last good save as the file or its backup:
 
@@ -543,7 +543,60 @@ Nothing is renamed onto the current file. On macOS and Linux that would be safe,
 
 `load_data()` never changes a file. If the file is missing, damaged or from a newer version, it returns the backup, and an empty dictionary without one. A file from a newer version, or one that cannot be opened, may be fine. It is left alone and nothing is saved until it is gone.
 
+`load_with_source()` does the same, and also says where the data comes from: nowhere because nothing was saved yet, the file, the backup, or nowhere because no file is usable. `set_aside()` renames the file and its backup to `name.kept-1.json` and so on, for a player who chooses to start over.
+
 Before raising a version, teach `SaveFile` to convert older files. Until then they count as damaged.
+
+## Career
+
+`Career` in `save/career.gd` is what the game remembers about a career. `Profile` in `save/profile.gd` loads it from `profile.json` when the game starts, and saves each change. It is an autoload, reached through `Profile.current`. Nothing in the game uses it yet.
+
+| Field | Meaning | Valid |
+| --- | --- | --- |
+| `version` | Format of the file | 1 |
+| `credits` | The balance | A whole number from 0 to 999,999. A reward beyond that stops there |
+| `owned_cars` | IDs of the cars | Always includes the starter car, the `id` in `starter_stats.tres` |
+| `owned_upgrades` | IDs of the upgrades. Each is bought once and fits every car | |
+| `selected_car` | The car for the next race | One of `owned_cars` |
+| `equipped_upgrades` | The upgrades in use, whichever car is selected | Only from `owned_upgrades` |
+| `unlocked_events` | Events that were unlocked by playing | The first event is open to everyone and need not be listed |
+| `finished_events` | Events that were finished at least once | |
+
+An ID consists of English letters, digits and `_`, does not begin with a digit, and is in a list only once. If anything in the file is missing or impossible, the whole file counts as damaged. A new career has zero credits, the starter car and nothing else.
+
+**Unknown IDs are kept.** An ID that the game does not know, for example from a newer version, is not a mistake and is saved again. So whoever starts a race must not use the selection as it is: `get_car_to_drive(known_cars)` and `get_upgrades_to_use(known_upgrades)` compare it with the IDs in the catalog, and fall back to the starter car and to no upgrade.
+
+**Changing it** `Profile.current.change(edit)` is the only way. `edit` gets a `Career`, changes as much of it as it likes, and returns whether to go on. All of it is saved in one step, so a purchase or a reward cannot happen by half:
+
+```gdscript
+var result := Profile.current.change(func(career: Career) -> bool:
+	if &"grip_kit" in career.owned_upgrades or not career.spend_credits(60):
+		return false
+	career.owned_upgrades.append(&"grip_kit")
+	return true)
+```
+
+| Result | Meaning |
+| --- | --- |
+| `SAVED` | Done |
+| `REFUSED` | `edit` returned false, or left an impossible career |
+| `NOT_SAVED` | The file could not be written. Offer to try again |
+| `UNUSABLE` | The career could not be loaded, see below |
+
+After anything but `SAVED` the change did not happen, in memory as well, so the screen never shows credits that are gone after a relaunch. `get_career()` returns a copy to look at. The signal `changed` says when to look again.
+
+**Loading** `load_result` says what came of it:
+
+| Result | Meaning |
+| --- | --- |
+| `NEW` | Nothing was saved yet |
+| `LOADED` | The usual case |
+| `FROM_BACKUP` | The file was missing or damaged. The last change is lost, and the player should be told |
+| `UNUSABLE` | There is a career, but it cannot be used. If `is_protected` is true, it is from a newer version or cannot be opened right now, so it may be fine |
+
+An unusable career is never replaced by itself: `change()` refuses until the player retries with `load_saved()` or chooses `start_over()`, which renames the old files and keeps them. A file from a newer version makes the career unusable even beside a good backup, because nothing could be saved.
+
+**Two copies of the game** can run at once. `change()` reads the file again first. If the other copy has changed the career, `edit` gets that newer one, so both changes count and the same credits cannot be spent twice. That is why `edit` has to check everything itself instead of relying on what the screen shows. There is no lock: if both save within the same few milliseconds, one change can still be lost.
 
 ## Content and storage
 
@@ -567,14 +620,14 @@ Store shared car stats and shop definitions in Godot Resources with stable IDs. 
 
 The lightweight car is quicker away and in bends, and slower on straights and along walls. On the test oval it is about 0.1 seconds per lap slower for a fast driver. With more bends the two are about even, and it helps drivers who take bends slowly. `test_garage_cars.gd` checks this on both layouts, with and without the kit. It prints the lap times and fails if they leave the limits in the file. After changing a value on purpose, compare the printed times and adjust those limits.
 
-### Career state
+### What is saved
 
-Keep career state in a Profile autoload once the garage exists. Save version, credits, owned IDs, selected loadout, and unlocked events in `profile.json`, through [`SaveFile`](#saving-files). Validate types, nonnegative balances and known IDs on load. On failure show a retry option. Best times stay in their own file, so a problem with one does not affect the other.
+The [career](#career) is in `profile.json`. If loading or saving it fails, show a retry option. Best times stay in their own file, so a problem with one does not affect the other.
 
 Limits of what is saved today:
 
 - **Best times know only the track.** After a change to the car stats or to a layout that keeps its `id`, the old times stay, and may be impossible to beat. Decide then whether to give the layout a new `id` or to drop the old times.
-- **No lock.** Two copies of the game that run at once share the files, and one can undo what the other saved. For best times that is acceptable. The career save has to consider it.
+- **No lock.** Two copies of the game that run at once share the files, and one can undo what the other saved. For best times that is acceptable. The career [reads its file again](#career) before each change.
 - **A crash is a killed program, not a power cut.** Nothing forces the data onto the disk, so a power cut can lose or damage more than the last save.
 
 Apply rewards once on entering Results in career. Save balance and unlocks together. Purchases check ownership and funds before changing both inventory and balance. Keep menu redraws free of transactions. Never store mutable player data in the project folder.

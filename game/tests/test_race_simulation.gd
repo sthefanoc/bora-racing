@@ -277,6 +277,10 @@ func test_describes_laps() -> void:
 func test_two_layouts_with_the_same_name_are_an_error() -> void:
 	assert_eq(RaceSimulation.find_name_clash(["res://a/oval.tscn", "res://b.tscn", "res://c/oval.tscn"]),
 			"Two layouts have the same name: res://a/oval.tscn and res://c/oval.tscn")
+	var output: Array = []
+	assert_eq(_run_command([], output, "res://tests/name_clash_tool.gd"),
+			SimulateRaces.Result.WRONG_OPTIONS)
+	assert_string_contains(str(output[0]), "Two layouts have the same name: ")
 
 
 func test_the_command_refuses_wrong_options() -> void:
@@ -294,10 +298,10 @@ func test_the_command_refuses_wrong_options() -> void:
 
 
 # As simulate.sh does it, but without an import, which would disturb this very process.
-func _run_command(options: Array, output: Array) -> int:
+func _run_command(options: Array, output: Array, script := SCRIPT_PATH) -> int:
 	return OS.execute(OS.get_executable_path(), ["--headless", "--path",
 			ProjectSettings.globalize_path("res://"), "--fixed-fps", "60",
-			"-s", SCRIPT_PATH, "--"] + options, output, true)
+			"-s", script, "--"] + options, output, true)
 
 
 ## Everything that a race reports, to compare two.
