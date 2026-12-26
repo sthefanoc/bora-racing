@@ -183,7 +183,7 @@ func _read_options(arguments: PackedStringArray) -> String:
 						_first_seed = value.to_int()
 			_:
 				return "Unknown option %s" % argument
-	var paths := RaceSimulation.find_layouts()
+	var paths := _find_layouts()
 	var clash := RaceSimulation.find_name_clash(paths)
 	if clash != "":
 		return clash
@@ -194,6 +194,11 @@ func _read_options(arguments: PackedStringArray) -> String:
 			return "Unknown layout %s. There are: %s" % [wanted, ", ".join(_layouts.keys())]
 		_layouts = {wanted: _layouts[wanted]}
 	return ""
+
+
+# Tests replace this.
+func _find_layouts() -> Array[String]:
+	return RaceSimulation.find_layouts()
 
 
 # Returns no level at all if one of the IDs is unknown or comes twice.
