@@ -3,7 +3,8 @@ extends CanvasLayer
 ## With more than one car it also shows who is who and who is ahead, and once a car
 ## has won, how long the other players have left.
 ##
-## It only reads the race. The labels sit on the infield of the test oval.
+## It only reads the race. The nodes in [code]HudPlaces[/code] of the track say where the
+## texts go, so that they are off the road. Only the countdown is always in the same place.
 
 ## How long "Go!" stays after the countdown.
 const GO_SECONDS := 1.0
@@ -21,20 +22,44 @@ const GO_SECONDS := 1.0
 @onready var _time_left: Label = $Finish/TimeLeft
 
 
+func _ready() -> void:
+	# The race knows its cars once it is ready, which is after its children.
+	race.ready.connect(_take_places)
+
+
 # Runs before each drawn frame and after that frame's physics ticks, so the labels
 # always show the race as it is.
 func _process(_delta: float) -> void:
 	_countdown.text = _get_countdown_text()
+	# The results screen says the same, but may not cover all of it.
+	var is_over := race.state == Race.State.RESULTS
+	_race_time.visible = not is_over
 	_race_time.text = TimeFormat.format_time(race.race_time)
 	var cars := race.get_cars()
 	var has_rivals := cars.size() > 1
 	for i: int in _players.size():
-		# Two players would stick out from under the results screen.
-		_players[i].visible = i < cars.size() \
-				and not (has_rivals and race.state == Race.State.RESULTS)
+		_players[i].visible = i < cars.size() and not is_over
 		if i < cars.size():
 			_show_player(_players[i], cars[i], has_rivals)
 	_show_finish()
+
+
+func _take_places() -> void:
+	var is_alone := race.get_cars().size() == 1
+	_put(_race_time, ^"RaceTime")
+	_put(_players[0], ^"OnlyPlayer" if is_alone else ^"Player1")
+	_put(_players[1], ^"Player2")
+	_put(_finish, ^"Finish")
+
+
+func _put(text: Control, place_name: NodePath) -> void:
+	var place: Control = race.get_node(^"Track/HudPlaces").get_node(place_name)
+	if text in _players:
+		# In a wide place, name, lap and last lap are beside each other. This comes first,
+		# because lines below each other would not fit into the size.
+		(text as BoxContainer).vertical = place.size.x < 2.0 * place.size.y
+	text.position = place.global_position
+	text.size = place.size
 
 
 func _get_countdown_text() -> String:

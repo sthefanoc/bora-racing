@@ -18,6 +18,25 @@ static func open(tree: SceneTree, chosen: CareerEvent) -> void:
 	StartScreen.open(tree, PATH)
 
 
+## Replaces the track in the scene of [param race] by [param scene]. Only before the race
+## enters the tree or while it does.
+static func put_on_track(race: Race, scene: PackedScene) -> void:
+	var old := race.get_node(^"Track")
+	var index := old.get_index()
+	race.remove_child(old)
+	old.free()
+	var track: Track = scene.instantiate()
+	track.name = &"Track"
+	race.add_child(track)
+	race.move_child(track, index)
+	(race.get_node(^"Standings") as Standings).track = track
+	for car: Car in race.get_node(^"Cars").get_children():
+		var driver := car.driver as ComputerDriver
+		if driver != null:
+			driver.racing_line = track.get_node(^"RacingLine")
+			driver.gates = track.get_node(^"Gates")
+
+
 # Runs before anything in the race enters the tree, so all of it finds the right track.
 func _enter_tree() -> void:
 	if event != null:
@@ -26,7 +45,7 @@ func _enter_tree() -> void:
 	event = _chosen if _chosen != null else CareerEvents.CUPS[0].events[0]
 	lap_count = event.lap_count
 	(get_node(^"ComputerSkill") as ComputerSkill).level = event.level
-	_set_track()
+	put_on_track(self, event.track)
 	Loadout.from_career(Profile.current.get_career()).apply_to(_get_player_car())
 
 
@@ -40,20 +59,3 @@ func get_reward(results: Array[CarResult]) -> CareerReward:
 
 func _get_player_car() -> Car:
 	return get_node(^"Cars/Car")
-
-
-func _set_track() -> void:
-	var old := get_node(^"Track")
-	var index := old.get_index()
-	remove_child(old)
-	old.free()
-	var track: Track = event.track.instantiate()
-	track.name = &"Track"
-	add_child(track)
-	move_child(track, index)
-	(get_node(^"Standings") as Standings).track = track
-	for car: Car in get_node(^"Cars").get_children():
-		var driver := car.driver as ComputerDriver
-		if driver != null:
-			driver.racing_line = track.get_node(^"RacingLine")
-			driver.gates = track.get_node(^"Gates")

@@ -4,6 +4,8 @@ extends GutTest
 const RACE_SCENE := preload("res://race/race.tscn")
 const VERSUS_SCENE := preload("res://race/versus.tscn")
 const COMPUTER_SCENE := preload("res://race/computer_race.tscn")
+const CAREER_SCENE := preload("res://career/career_race.tscn")
+const TRACKS := "res://tracks"
 const CAR_SCENE := preload("res://car/car.tscn")
 const LapTest := preload("res://tests/test_laps.gd")
 ## Plenty for three laps of 8 to 9 seconds. A stuck car stops the drive here.
@@ -25,13 +27,17 @@ var _race: Race
 var _car: Car
 var _watcher: Watcher
 var _mismatches: Array[String] = []
+# Which track and mode a check is about.
+var _where := ""
 
 
 func before_each() -> void:
 	_mismatches.clear()
+	_where = ""
 
 
 func after_each() -> void:
+	CareerRace._chosen = null
 	get_tree().paused = false
 
 
@@ -209,7 +215,7 @@ func test_winner_and_time_left_show_until_the_race_ends() -> void:
 		assert_eq(_text(^"Finish/TimeLeft"), "Race ends in 1")
 		await _run_ticks(30)
 		assert_eq(_race.state, Race.State.RESULTS)
-		assert_eq(_shown(), ["Countdown", "RaceTime"] as Array[String], "makes way for the results")
+		assert_eq(_shown(), ["Countdown"] as Array[String], "makes way for the results")
 		assert_eq(_text(^"RaceTime"), "0:31.000")
 		_race.free()
 
@@ -293,37 +299,67 @@ func test_starts_fresh_after_reloading_the_scene() -> void:
 	get_tree().current_scene = scene_before
 
 
-func test_covers_no_road_and_not_the_debug_overlay() -> void:
+func test_the_countdown_covers_no_road_of_the_oval() -> void:
 	await _add_race(1.0)
-	await _check_places({
-		^"Countdown": "Go!",
-		^"RaceTime": "10:00.000",
-		^"Player1/Lap": "Lap 3/3",
-		^"Player1/LastLap": "Last 10:00.000",
-	})
+	await _check_places({^"Countdown": "Go!"})
 
 
-func test_versus_covers_no_road_either() -> void:
-	await _add_versus(1.0)
-	await _check_two_cars(["Player 1", "Player 2"], "Race ends in 30")
+# The road of a new track runs somewhere else, so its HUD has to move too.
+func test_covers_no_road_on_any_track_in_any_mode() -> void:
+	var tracks := 0
+	for file: String in ResourceLoader.list_directory(TRACKS):
+		if file.get_extension() != "tscn":
+			continue
+		tracks += 1
+		for mode: PackedScene in [RACE_SCENE, VERSUS_SCENE, COMPUTER_SCENE, CAREER_SCENE]:
+			await get_tree().physics_frame
+			var race: Race = mode.instantiate()
+			_put_in_track(race, load(TRACKS.path_join(file)) as PackedScene)
+			_place_race(race, 1.0)
+			_where = "%s, %s: " % [file, mode.resource_path.get_file()]
+			assert_eq(race.get_node(^"Track").scene_file_path, TRACKS.path_join(file), _where)
+			if race.get_cars().size() == 1:
+				await _check_places({
+					^"RaceTime": "10:00.000",
+					^"Player1/Lap": _get_last_lap(),
+					^"Player1/LastLap": "Last 10:00.000",
+				})
+			else:
+				await _check_two_cars()
+			race.free()
+	assert_gt(tracks, 1, "found the tracks")
 
 
-func test_a_race_against_the_computer_covers_no_road_either() -> void:
-	await get_tree().physics_frame
-	_place_race(COMPUTER_SCENE.instantiate(), 1.0)
-	await _check_two_cars(["Player 1", "Computer"], "Finish your laps")
+# The way a mode gets another track than the one in its scene.
+func _put_in_track(race: Race, scene: PackedScene) -> void:
+	if race is CareerRace:
+		var event: CareerEvent = CareerEvents.CUPS[0].events[0].duplicate()
+		event.track = scene
+		for cup: CareerCup in CareerEvents.CUPS:
+			for other: CareerEvent in cup.events:
+				event.lap_count = maxi(event.lap_count, other.lap_count)
+		CareerRace._chosen = event
+		return
+	CareerRace.put_on_track(race, scene)
 
 
-func _check_two_cars(names: Array[String], time_left: String) -> void:
+func _get_last_lap() -> String:
+	return "Lap %d/%d" % [_race.lap_count, _race.lap_count]
+
+
+func _check_two_cars() -> void:
+	var names: Array[String] = []
+	for car: Car in _race.get_cars():
+		names.append(Player.get_name_of(car))
 	var texts: Dictionary[NodePath, String] = {
 		^"RaceTime": "10:00.000",
 		^"Finish/Winner": "%s wins!" % names[1],
 		^"Finish/Time": "10:00.000",
-		^"Finish/TimeLeft": time_left,
+		^"Finish/TimeLeft": "Finish your laps" if "Computer" in names else "Race ends in 30",
 	}
 	for i: int in [1, 2]:
 		texts[NodePath("Player%d/Title" % i)] = "%s  2nd" % names[i - 1]
-		texts[NodePath("Player%d/Lap" % i)] = "Lap 3/3"
+		texts[NodePath("Player%d/Lap" % i)] = _get_last_lap()
 		# There is no room for laps of ten minutes.
 		texts[NodePath("Player%d/LastLap" % i)] = "Last 0:00.000"
 	await _check_places(texts)
@@ -333,12 +369,17 @@ func _check_two_cars(names: Array[String], time_left: String) -> void:
 		var rect := (_race.get_node(^"HUD").get_node(path) as Label).get_global_rect() \
 				.grow_individual(0, -4, 0, -4)
 		for other: Rect2 in labels:
-			assert_false(rect.intersects(other), "%s overlaps another text" % path)
+			assert_false(rect.intersects(other), "%s%s overlaps another text" % [_where, path])
 		labels.append(rect)
-	var titles: Array[Rect2] = []
-	for i: int in [1, 2]:
-		titles.append((_race.get_node("HUD/Player%d/Title" % i) as Label).get_global_rect())
-	assert_gt(titles[1].position.x - titles[0].end.x, 20.0, "gap between the two names, in px")
+	for part: String in ["Title", "Lap", "LastLap"]:
+		var first: Label = _race.get_node("HUD/Player1/" + part)
+		var second: Label = _race.get_node("HUD/Player2/" + part)
+		if first.global_position.y == second.global_position.y:
+			assert_gt(second.global_position.x - first.get_global_rect().end.x,
+					20.0 if part == "Title" else 10.0, "%sgap between the players, in px" % _where)
+		else:
+			assert_eq(first.global_position.x, second.global_position.x,
+					"%s%s is below the other" % [_where, part])
 
 
 ## Shows [param texts], the longest ones possible, and checks where they are.
@@ -355,6 +396,7 @@ func _check_places(texts: Dictionary[NodePath, String]) -> void:
 	overlay.show()
 	await _run_ticks(3)
 
+	var view := _race.get_viewport_rect()
 	var panel := (overlay.get_node(^"Panel") as Control).get_global_rect()
 	# The walls fill everything but the road.
 	var walls := _race.get_node(^"Track/Walls").get_children()
@@ -367,9 +409,10 @@ func _check_places(texts: Dictionary[NodePath, String]) -> void:
 		])
 		assert_true(walls.any(func(wall: CollisionPolygon2D) -> bool:
 			return Geometry2D.clip_polygons(corners, wall.polygon).is_empty()),
-				"%s at %s is off the road" % [path, rect])
-		assert_false(rect.intersects(panel), "%s is clear of the overlay" % path)
-		assert_true((hud.get_node(path) as Label).is_visible_in_tree(), "%s is shown" % path)
+				"%s%s at %s is off the road" % [_where, path, rect])
+		assert_true(view.encloses(rect), "%s%s at %s is in the view" % [_where, path, rect])
+		assert_false(rect.intersects(panel), "%s%s is clear of the overlay" % [_where, path])
+		assert_true((hud.get_node(path) as Label).is_visible_in_tree(), "%s%s is shown" % [_where, path])
 
 
 func test_digits_do_not_jump_about() -> void:

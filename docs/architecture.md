@@ -34,6 +34,7 @@ Race (Node2D)                    race/race.tscn, owns race state, clock and resu
     Starts (Marker2D children)   Start1, Start2 …, in the order of the cars under Cars
     Gates (Gate children)        Checkpoint1, Checkpoint2 … and Finish, in race order
     RacingLine (Path2D)          drawn in race direction, for autopilot and AI
+    HudPlaces (Node2D)           RaceTime, OnlyPlayer, Player1, Player2 and Finish, where the HUD goes, see HUD
   Cars (Node2D)                  instances of car/car.tscn. versus.tscn and computer_race.tscn add Car2
     Car (CharacterBody2D)        movement and collision response
       Outline (Line2D)           thin dark edge, hidden without a player
@@ -350,11 +351,22 @@ The autopilots in the tests stay separate. They check the car's handling, so the
 
 `ui/hud.tscn` shows the countdown (3, 2, 1, Go!), the race time, and the current lap and last lap time of the first two cars in `race.get_cars()`. It only reads `race` and `standings`, so removing it changes nothing about the race. After the last of `race.lap_count` laps it stays on the last one, such as "Lap 3/3".
 
-With more than one car, each car's lines are in the color of its [player](#players), below the name and [position](#standings). From the first finish until the race ends, the winner, the winning time and the seconds left take the place of the countdown. If only the computer has finished, there is no time limit, and "Finish your laps" stands there instead. When the results open, the players' lines disappear, because they would stick out from under that screen.
+With more than one car, each car's lines are in the color of its [player](#players), below the name and [position](#standings). From the first finish until the race ends, the winner, the winning time and the seconds left take the place of the countdown. If only the computer has finished, there is no time limit, and "Finish your laps" stands there instead. When the results open, the HUD disappears, because parts of it would stick out from under that screen.
 
 `TimeFormat.format_time()` in `ui/time_format.gd` writes every time as m:ss.mmm. Use it wherever a time is shown.
 
-The labels sit on the infield of the test oval, off the road and clear of the debug overlay. With two cars it is full: `versus.tscn` and `computer_race.tscn` move `Player1` a little to the left so that both fit side by side. A track with another shape needs another layout, and so do more than two players.
+**Places** Each track says where the texts go, with one rectangle for each under `HudPlaces`. Drag them in the track scene. They have red outlines in the editor and cannot be seen in the game.
+
+| Place | Text |
+| --- | --- |
+| `RaceTime` | The race time |
+| `OnlyPlayer` | Lap and last lap, if there is just one car |
+| `Player1`, `Player2` | The lines of each car, if there are two |
+| `Finish` | Winner, winning time and seconds left |
+
+A player's lines are below each other. In a place more than twice as wide as high they are beside each other, as on the switchback, where the two cars have one row each below the road.
+
+No text may cover the road while cars drive, or lie under the debug overlay. `test_hud.gd` checks this with the longest texts, for every scene in `tracks/` in all modes. Two texts are not part of it: the countdown, with "Go!" for the first second, is always in the same place, and so are the results. Both lie on the road of the switchback. Laps of ten minutes or more with two cars, and more than two players, need another layout.
 
 ### Gates and laps
 
@@ -474,7 +486,7 @@ For both:
 - The first button has the focus. One press starts a fresh race of the same mode, also while the players still hold their driving keys. The focus comes back to it when the pause panel closes.
 - Each time is rounded on its own, so it reads the same as on the HUD, and the total is the finish time. The laps shown can add up to a millisecond or two more or less.
 - The last button leads to `menu_path`, the start screen unless a scene says otherwise. The pause panel has the same setting.
-- It covers the HUD on the infield of the test oval and leaves the straight below free, where the car rolls to a stop. A track with another shape needs another place. On the switchback it lies on the road, and so does the HUD.
+- It lies on the infield of the test oval and leaves the straight below free, where the car rolls to a stop. On the switchback it lies on the road.
 - The line `BestTime`, between `Times` and `RaceAgain`, says whether this was the first time, a new best or not beaten, with the time to compare with. If saving failed it says so, and the results stay. There is no room for another line above the road.
 
 ### Start screen
@@ -572,11 +584,15 @@ Before raising a version, teach `SaveFile` to convert older files. Until then th
 | `owned_upgrades` | IDs of the upgrades. Each is bought once and fits every car | |
 | `selected_car` | The car for the next race | One of `owned_cars` |
 | `equipped_upgrades` | The upgrades in use, whichever car is selected | Only from `owned_upgrades` |
-| `unlocked_events` | Events that were unlocked by playing | The first event is open to everyone and need not be listed. `CareerEvents.is_open(event, career)` knows that |
 | `finished_events` | Events that were finished at least once | |
-| `completed_cups` | Cups whose last event was won | |
+| `completed_cups` | Cups whose last event was won | May be missing, see below |
 
-An ID consists of English letters, digits and `_`, does not begin with a digit, and is in a list only once. If anything in the file is missing or impossible, the whole file counts as damaged. A new career has zero credits, the starter car and nothing else.
+An ID consists of English letters, digits and `_`, does not begin with a digit, and is in a list only once. If anything else in the file is missing or impossible, the whole file counts as damaged. A new career has zero credits, the starter car and nothing else.
+
+**Adding a field** Give it a default value in `_ADDED_LATER` in `career.gd`. A career that was saved without the field gets that value and keeps everything else. `completed_cups` is the first one: without it, no cup counts as won. Raise the version instead if
+
+- no default value is right for the careers that players already have, or the meaning of an old field changes, or
+- it would hurt to lose the field. An older copy of the game does not know it and drops it when it saves. It leaves files with a higher version alone.
 
 **Unknown IDs are kept.** An ID that the game does not know, for example from a newer version, is not a mistake and is saved again. So whoever starts a race must not use the selection as it is. [`Loadout`](#buying-and-choosing) compares it with the catalog, and falls back to the starter car and to no upgrade.
 
@@ -593,7 +609,7 @@ var result := Profile.current.change(func(career: Career) -> bool:
 | Result | Meaning |
 | --- | --- |
 | `SAVED` | Done |
-| `REFUSED` | `edit` returned false, or left an impossible career. Also after a mistake in the code, which gives an error: `edit` returned no bool, or changed the profile instead of the career it got |
+| `REFUSED` | `edit` returned false, or left an impossible career. Also after a mistake in the code, which gives an error: `edit` returned no bool, does not take just a career, or changed the profile instead of the career it got |
 | `NOT_SAVED` | The file could not be written. Offer to try again |
 | `UNUSABLE` | The career could not be loaded, see below. This can also turn out during the change |
 
@@ -627,7 +643,7 @@ If the files get damaged while the game runs, the next change saves the career i
 | `track` | The track scene, with at least two start markers |
 | `lap_count`, `level` | How long it is and how well the computer drives |
 | `prizes` | Credits by position, 100 and 60 unless changed. Later positions get nothing |
-| `unlocks` | The `id` of the event that opens after this one, also in another cup |
+| `unlocks` | The `id` of the event that opens after this one, also in another cup. The save does not say which events are open: `CareerEvents.is_open(event, career)` works it out from the finished events and won cups. So an event that is added later is open at once to those who did what opens it |
 | `is_open_from_start` | Whether it is open to everyone, as the first event is |
 
 To add an event, make its file and put it into a cup. To add a cup, make its file and add a line to `CareerEvents.CUPS`. No other code changes. All events have the same rules so far. Combat (M6) needs a field for that.
@@ -636,7 +652,7 @@ The **Practice Cup** stands in until the Rio cup of M7: First Laps on the test o
 
 **Finishing pays and unlocks**, won or lost. Winning the last event of a cup wins the cup, and only that opens what comes after the cup. Every event can be driven again, for free, and pays again. A draw for first place counts as a win.
 
-**Once per race.** The results of a career race, `ui/career_results.gd`, make one `CareerReward` when they open. Its `pay()` changes balance, finished event, unlocked event and cup in a single [change of the career](#career), and does nothing once that has worked. So restarting, racing again, leaving or pressing twice cannot pay again, and a race that is left before the finish pays nothing. If saving fails, nothing has changed. The results say so and offer Try again, and leaving gives the prize up.
+**Once per race.** The results of a career race, `ui/career_results.gd`, make one `CareerReward` when they open. Its `pay()` changes balance, finished events and won cups in a single [change of the career](#career), and does nothing once that has worked. So restarting, racing again, leaving or pressing twice cannot pay again, and a race that is left before the finish pays nothing. If saving fails, nothing has changed. The results say so and offer Try again, and leaving gives the prize up.
 
 The results show the prize, the new balance and what was unlocked. The focus is on Next event after a win, on Race again after a loss, on Career after the last event, and on Try again if saving failed. Race again and Career share a row, because there is no room for another one.
 
