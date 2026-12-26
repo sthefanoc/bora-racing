@@ -134,6 +134,44 @@ func test_changes_and_saves_or_does_neither() -> void:
 	assert_signal_emit_count(profile, "changed", 1)
 
 
+# Easy to do by accident, because the career has functions with the same names.
+func test_a_change_inside_a_change_refuses_both() -> void:
+	var profile := _launch()
+	profile.add_credits(100)
+	for nested: Callable in [
+		profile.add_credits.bind(10), profile.spend_credits.bind(10), _buy.bind(profile),
+	] as Array[Callable]:
+		assert_eq(profile.change(func(career: Career) -> bool:
+			assert_eq(nested.call(), Profile.ChangeResult.REFUSED)
+			return career.spend_credits(20)), Profile.ChangeResult.REFUSED)
+		assert_push_error("Change the career that the edit gets")
+		assert_eq(profile.get_career().credits, 100)
+		assert_eq(_launch().get_career().credits, 100)
+	assert_eq(_buy(profile), Profile.ChangeResult.SAVED, "the next one works")
+
+
+func test_a_change_from_a_listener_is_not_nested() -> void:
+	var profile := _launch()
+	profile.changed.connect(func() -> void:
+		assert_eq(profile.add_credits(5), Profile.ChangeResult.SAVED), CONNECT_ONE_SHOT)
+	profile.add_credits(100)
+	assert_eq(_launch().get_career().credits, 105)
+
+
+func test_an_edit_has_to_return_a_bool() -> void:
+	var profile := _launch()
+	profile.add_credits(100)
+	for edit: Callable in [
+		func(career: Career) -> void: career.spend_credits(20),
+		func(career: Career) -> int: return career.credits,
+	] as Array[Callable]:
+		assert_eq(profile.change(edit), Profile.ChangeResult.REFUSED)
+		assert_push_error("An edit has to return a bool")
+		assert_eq(profile.get_career().credits, 100)
+		assert_eq(_launch().get_career().credits, 100)
+	assert_eq(_buy(profile), Profile.ChangeResult.SAVED, "the next one works")
+
+
 func test_nobody_can_change_the_career_behind_its_back() -> void:
 	var profile := _launch()
 	profile.get_career().credits = 500
@@ -238,6 +276,108 @@ func test_a_newer_file_with_a_good_backup_is_unusable() -> void:
 	assert_eq(_files().size(), 3, "the backup is kept as well")
 
 
+# This copy started before there was a career, so it has nothing to put in its place.
+func test_a_new_copy_does_not_replace_a_damaged_career() -> void:
+	for text: String in DAMAGED + [NEWER] as Array[String]:
+		_use_new_dir()
+		var profile := _launch()
+		_launch().add_credits(900)
+		_write("profile.json", text)
+		watch_signals(profile)
+		assert_eq(profile.add_credits(5), Profile.ChangeResult.UNUSABLE, text)
+		assert_signal_emit_count(profile, "changed", 1)
+		assert_eq(profile.load_result, Profile.LoadResult.UNUSABLE, text)
+		assert_eq(profile.is_protected, text == NEWER, text)
+		assert_eq(_files(), ["profile.json"] as Array[String], text)
+		assert_eq(_text_in("profile.json"), text)
+		assert_eq(_launch().load_result, Profile.LoadResult.UNUSABLE)
+
+
+# Once it has seen the career of another copy, it has one that it can save again. It says so
+# if that was only the backup.
+func test_a_new_copy_that_has_read_a_career_can_save_it() -> void:
+	for has_backup: bool in [false, true]:
+		_use_new_dir()
+		var profile := _launch()
+		_launch().add_credits(100)
+		if has_backup:
+			_launch().add_credits(60)
+			_write("profile.json", "{")
+		assert_eq(profile.spend_credits(5000), Profile.ChangeResult.REFUSED)
+		assert_eq(profile.load_result, Profile.LoadResult.FROM_BACKUP if has_backup
+				else Profile.LoadResult.LOADED)
+		for name: String in _files():
+			_write(name, "{")
+		assert_eq(profile.add_credits(1), Profile.ChangeResult.SAVED)
+		assert_eq(profile.load_result, Profile.LoadResult.LOADED)
+		assert_eq(_launch().get_career().credits, 101)
+
+
+# Without a good file, the damaged ones are all that is left of the career, also after they
+# got another name. A crash there must not make the next start a new career.
+func test_a_crash_while_saving_without_a_good_file() -> void:
+	for names: Array[String] in [["profile.json"], FILES] as Array[Array]:
+		for moves: int in names.size() + 1:
+			_use_new_dir()
+			var profile: FailingProfile = autofree(FailingProfile.new())
+			profile.load_saved()
+			profile.add_credits(100)
+			if names.size() == 2:
+				profile.add_credits(60)
+			var credits := profile.get_career().credits
+			for name: String in names:
+				_write(name, "{")
+			profile.moves_left = moves
+			var label := "%s, stopped after %d" % [names, moves]
+			assert_eq(profile.add_credits(5), Profile.ChangeResult.NOT_SAVED, label)
+
+			var relaunched := _launch()
+			assert_eq(relaunched.load_result, Profile.LoadResult.UNUSABLE, label)
+			assert_eq(relaunched.add_credits(1), Profile.ChangeResult.UNUSABLE, label)
+			# The copy that failed still knows the career.
+			profile.moves_left = 1000
+			assert_eq(profile.add_credits(5), Profile.ChangeResult.SAVED, label)
+			assert_eq(_launch().get_career().credits, credits + 5, label)
+
+
+# The old files stay, and must not ask the same question again.
+func test_starting_over_is_final() -> void:
+	_write("profile.damaged-1.json", "{")
+	var profile := _launch()
+	assert_eq(profile.load_result, Profile.LoadResult.UNUSABLE)
+	assert_true(profile.start_over())
+	assert_eq(profile.load_result, Profile.LoadResult.LOADED)
+	assert_eq(_launch().load_result, Profile.LoadResult.LOADED)
+	assert_eq(_launch().add_credits(5), Profile.ChangeResult.SAVED)
+	assert_eq(_launch().get_career().credits, 5)
+	assert_eq(_text_in("profile.damaged-1.json"), "{", "kept")
+
+
+# A first save that was interrupted, and files of something else.
+func test_other_files_do_not_make_a_new_player_a_problem() -> void:
+	for name: String in ["profile.new.json", "best_times.damaged-1.json", "profile_2.kept-1.json"]:
+		_write(name, "{")
+	var profile := _launch()
+	assert_eq(profile.load_result, Profile.LoadResult.NEW)
+	assert_eq(profile.add_credits(5), Profile.ChangeResult.SAVED)
+
+
+func test_a_folder_that_cannot_be_opened_is_no_new_player() -> void:
+	_launch().add_credits(100)
+	var dir := _temp_dir.get_current_dir()
+	FileAccess.set_unix_permissions(dir, 0)
+	if DirAccess.open(dir) != null:
+		FileAccess.set_unix_permissions(dir, 0x1c0)
+		pending("root can open every folder, and Windows has no such permissions")
+		return
+	var profile := _launch()
+	assert_eq(profile.load_result, Profile.LoadResult.UNUSABLE)
+	assert_true(profile.is_protected)
+	FileAccess.set_unix_permissions(dir, 0x1c0)
+	assert_eq(profile.load_saved(), Profile.LoadResult.LOADED)
+	assert_eq(profile.get_career().credits, 100)
+
+
 func test_trying_again_and_starting_over_find_a_repaired_file() -> void:
 	_launch().add_credits(100)
 	var good := _text_in("profile.json")
@@ -264,6 +404,7 @@ func test_starting_over_can_fail_and_be_tried_again() -> void:
 		profile.moves_left = moves
 		assert_false(profile.start_over())
 		assert_eq(profile.add_credits(1), Profile.ChangeResult.UNUSABLE, "still")
+		assert_eq(_launch().load_result, Profile.LoadResult.UNUSABLE, "also after a crash")
 		profile.moves_left = 1000
 		assert_true(profile.start_over())
 		assert_eq(profile.add_credits(1), Profile.ChangeResult.SAVED)

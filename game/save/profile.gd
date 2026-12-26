@@ -24,7 +24,7 @@ enum LoadResult {
 	LOADED,
 	## The file was missing or damaged, so this is the career before the last change.
 	FROM_BACKUP,
-	## There is a career, but it cannot be used. Nothing can be changed until
+	## There is or was a career, but it cannot be used. Nothing can be changed until
 	## [method load_saved] works or the player chooses to [method start_over].
 	UNUSABLE,
 }
@@ -32,11 +32,12 @@ enum LoadResult {
 ## What came of one change. Unless it is SAVED, the change did not happen at all.
 enum ChangeResult {
 	SAVED,
-	## The change itself said no, for example because of too few credits.
+	## The change itself said no, for example because of too few credits, or it was a mistake
+	## in the code, which is reported as an error.
 	REFUSED,
 	## The file could not be written. Trying again may help.
 	NOT_SAVED,
-	## The career is [constant LoadResult.UNUSABLE].
+	## The career is [constant LoadResult.UNUSABLE], maybe only since now.
 	UNUSABLE,
 }
 
@@ -55,6 +56,10 @@ var is_protected := false
 var _career := Career.new()
 # The backup as this copy of the game last saw it.
 var _known_backup: Dictionary = {}
+# True while an edit runs.
+var _is_changing := false
+# Whether that edit has tried to change the career in another way.
+var _is_nested := false
 
 
 func _enter_tree() -> void:
@@ -103,18 +108,28 @@ func get_career() -> Career:
 ## [code]func(career: Career) -> bool[/code]. It has to check everything it relies on in
 ## that career, which can be newer than what is on the screen, because another copy of the
 ## game may have changed the file. Changes of both are kept.
+##
+## Inside [param edit], use only the [Career] it gets. Calling this function there, or
+## [method add_credits] or [method spend_credits] of the profile, refuses both changes.
 func change(edit: Callable) -> ChangeResult:
+	if _is_changing:
+		_is_nested = true
+		push_error("Change the career that the edit gets, not the profile.")
+		return ChangeResult.REFUSED
 	if load_result == LoadResult.UNUSABLE:
 		return ChangeResult.UNUSABLE
 	var file := _open_file()
 	var loaded := file.load_with_source()
+	if load_result == LoadResult.NEW and loaded.source == SaveFile.Source.UNUSABLE:
+		# Another copy of the game had a career, and there is none here to replace it with.
+		load_saved()
+		return ChangeResult.UNUSABLE
 	if loaded.is_protected:
 		return ChangeResult.NOT_SAVED
 	var has_changed := _take_over(loaded)
 	var draft := _career.copy()
-	var is_wanted: bool = edit.call(draft)
 	var result := ChangeResult.REFUSED
-	if is_wanted:
+	if _is_wanted(edit, draft):
 		result = _save(file, draft)
 		has_changed = has_changed or result == ChangeResult.SAVED
 	if has_changed:
@@ -142,6 +157,19 @@ func start_over() -> bool:
 	if not file.set_aside() or not file.save_data(Career.new().to_data()):
 		return false
 	return load_saved() != LoadResult.UNUSABLE
+
+
+# Runs the edit and returns whether to save what it did.
+func _is_wanted(edit: Callable, draft: Career) -> bool:
+	_is_nested = false
+	_is_changing = true
+	# Null after a script error, or if the edit forgets to return something.
+	var answer: Variant = edit.call(draft)
+	_is_changing = false
+	if not answer is bool:
+		push_error("An edit has to return a bool: whether to go on.")
+		return false
+	return answer and not _is_nested
 
 
 func _save(file: SaveFile, draft: Career) -> ChangeResult:
@@ -172,6 +200,8 @@ func _take_over(loaded: SaveFile.Loaded) -> bool:
 	if saved.to_data() == _career.to_data():
 		return false
 	_career = saved
+	load_result = LoadResult.LOADED if loaded.source == SaveFile.Source.FILE \
+			else LoadResult.FROM_BACKUP
 	return true
 
 
