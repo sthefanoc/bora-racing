@@ -186,6 +186,12 @@ func test_leaving_the_item_or_escape_cancels_the_purchase() -> void:
 		_tap(KEY_ENTER)
 		assert_eq(_text("Message"), CONFIRM, "asks again")
 		_tap(KEY_ESCAPE)
+	await _run_ticks(GUARD_TICKS)
+	_tap(KEY_ENTER)
+	_tap(KEY_DOWN)
+	assert_eq(_focused(), "Back")
+	assert_eq(_text("Message"), "", "a press would leave now")
+	assert_eq(_states()[2], "Buy for 60", "no longer asks")
 	assert_eq(_credits(), 100)
 	assert_true(_screen() is GarageScreen, "Escape did not leave")
 
