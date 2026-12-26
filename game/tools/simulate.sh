@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# Runs races between computer cars and prints how they went.
+# Runs races between computer cars and prints how they went. With "career" as the first
+# word, simulated players go through the career instead and spend their prizes.
 #
-#   GODOT=/path/to/godot game/tools/simulate.sh [OPTIONS]
+#   GODOT=/path/to/godot game/tools/simulate.sh [career] [OPTIONS]
 #
 # With --help it lists the options. The same options always print the same races.
 #
-# Exit codes: 0 all cars finished without help, 1 a car did not finish or the
+# Exit codes of the races: 0 all cars finished without help, 1 a car did not finish or the
 # simulation broke, 2 wrong options or it could not start, 3 all cars finished, but
-# some had to be put back on the road.
+# some had to be put back on the road. Those of the career: 0 it ran, whatever came of it,
+# 1 the simulation broke, 2 wrong options or it could not start.
 #
 # Must keep working with the bash 3.2 and BSD tools that ship with macOS.
 set -uo pipefail
@@ -30,6 +32,15 @@ trap 'exit 130' INT
 trap 'exit 143' TERM HUP
 log="$temp_dir/log"
 
+script=simulate_races.gd
+if [ "${1:-}" = career ]; then
+  script=simulate_careers.gd
+  shift
+fi
+# The simulated careers must not replace a career that someone keeps in a folder of theirs.
+mkdir "$temp_dir/saves" || die "cannot create a temporary folder"
+export BORA_SAVE_DIR="$temp_dir/saves"
+
 # Import first: it registers class names, which the simulation needs.
 "$GODOT" --headless --path "$project" --import >"$log" 2>&1 </dev/null || {
   cat "$log" >&2
@@ -37,7 +48,7 @@ log="$temp_dir/log"
 }
 # --fixed-fps lets the game run as fast as it can, with ticks of the usual length.
 "$GODOT" --headless --no-header --path "$project" --fixed-fps 60 \
-  -s res://tools/simulate_races.gd -- "$@" 2>&1 </dev/null | tee "$log"
+  -s "res://tools/$script" -- "$@" 2>&1 </dev/null | tee "$log"
 status=${PIPESTATUS[0]}
 
 # Godot exits 0 for most script errors.
