@@ -181,6 +181,16 @@ func test_slows_down_for_a_car_it_cannot_pass() -> void:
 	assert_lt(limits[3], 50.0, "too close, so slower than the other one")
 
 
+func test_follows_a_car_it_cannot_pass_at_the_speed_of_that_one() -> void:
+	for speed: float in [50.0, 200.0] as Array[float]:
+		var traffic := Traffic.new()
+		var me := _see(0.0, 0.0, 300.0)
+		var wall_to_wall := _see(2.0 * me.half_length + Traffic.FOLLOW_GAP, 0.0, speed)
+		wall_to_wall.half_width = 60.0
+		_update(traffic, me, [wall_to_wall])
+		assert_almost_eq(traffic.speed_limit, speed, 0.1, "neither catches up nor drops back")
+
+
 # A car that stands still cannot steer around anything.
 func test_keeps_moving_while_there_is_a_way_past() -> void:
 	var traffic := Traffic.new()
