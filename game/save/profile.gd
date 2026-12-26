@@ -116,6 +116,9 @@ func change(edit: Callable) -> ChangeResult:
 		_is_nested = true
 		push_error("Change the career that the edit gets, not the profile.")
 		return ChangeResult.REFUSED
+	if not edit.is_valid() or edit.get_argument_count() != 1:
+		push_error("An edit has to be a function that takes a career.")
+		return ChangeResult.REFUSED
 	if load_result == LoadResult.UNUSABLE:
 		return ChangeResult.UNUSABLE
 	var file := _open_file()
@@ -129,7 +132,12 @@ func change(edit: Callable) -> ChangeResult:
 	var has_changed := _take_over(loaded)
 	var draft := _career.copy()
 	var result := ChangeResult.REFUSED
-	if _is_wanted(edit, draft):
+	_is_nested = false
+	_is_changing = true
+	var is_wanted := _is_wanted(edit, draft)
+	# Not in that function, because a mistake in how the edit is called ends it early.
+	_is_changing = false
+	if is_wanted:
 		result = _save(file, draft)
 		has_changed = has_changed or result == ChangeResult.SAVED
 	if has_changed:
@@ -161,11 +169,8 @@ func start_over() -> bool:
 
 # Runs the edit and returns whether to save what it did.
 func _is_wanted(edit: Callable, draft: Career) -> bool:
-	_is_nested = false
-	_is_changing = true
 	# Null after a script error, or if the edit forgets to return something.
 	var answer: Variant = edit.call(draft)
-	_is_changing = false
 	if not answer is bool:
 		push_error("An edit has to return a bool: whether to go on.")
 		return false
