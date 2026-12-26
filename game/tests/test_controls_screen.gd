@@ -53,7 +53,7 @@ func after_each() -> void:
 func test_opens_from_the_start_screen_and_goes_back() -> void:
 	for way: String in ["button", "escape", "b"]:
 		await _open(StartScreen.PATH)
-		for i: int in 2:
+		for i: int in 3:
 			_tap(KEY_DOWN)
 		_tap(KEY_ENTER)
 		await _expect_scene(SCREEN)

@@ -128,6 +128,7 @@ func test_player_2_can_have_the_only_controller() -> void:
 	await _open_start_screen()
 	assert_eq(_shown_controls(), ["W A S D", "Arrow keys or controller"])
 	_tap_button(0, JOY_BUTTON_DPAD_DOWN)
+	_tap_button(0, JOY_BUTTON_DPAD_DOWN)
 	_tap_button(0, JOY_BUTTON_DPAD_RIGHT)
 	_tap_button(0, JOY_BUTTON_A)
 	await _expect_race()
@@ -151,6 +152,7 @@ func test_the_only_controller_drives_whoever_plays_alone() -> void:
 	for mode: String in [StartScreen.RACE_PATH, StartScreen.TIME_TRIAL_PATH]:
 		await _open_start_screen()
 		assert_eq(_shown_controls(), ["W A S D", "Arrow keys or controller"])
+		_tap_button(0, JOY_BUTTON_DPAD_DOWN)
 		if mode == StartScreen.TIME_TRIAL_PATH:
 			_tap_button(0, JOY_BUTTON_DPAD_DOWN)
 		_tap_button(0, JOY_BUTTON_A)
@@ -570,6 +572,7 @@ func test_a_controller_that_nobody_drives_with_does_not_pause() -> void:
 func test_starting_a_race_with_the_controller_counts_as_using_it() -> void:
 	_plug_in(0)
 	await _open_start_screen()
+	_tap_button(0, JOY_BUTTON_DPAD_DOWN)
 	_tap_button(0, JOY_BUTTON_A)
 	await _expect_race()
 	_unplug(0)
