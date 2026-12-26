@@ -1,0 +1,107 @@
+[gd_scene format=3 uid="uid://c6ipfexqxmwci"]
+
+[ext_resource type="Script" uid="uid://tipsn6ytmi3n" path="res://ui/career_screen.gd" id="1_career"]
+[ext_resource type="Theme" uid="uid://dkoug7aqkbwv" path="res://ui/panel_theme.tres" id="2_theme"]
+[ext_resource type="Script" uid="uid://cgpabjircr8ji" path="res://ui/menu_panel.gd" id="3_menu"]
+
+[node name="CareerScreen" type="Control" unique_id=796419569]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_career")
+
+[node name="Background" type="ColorRect" parent="." unique_id=1479015314]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.23, 0.42, 0.29, 1)
+
+[node name="Center" type="CenterContainer" parent="." unique_id=728549323]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("2_theme")
+
+[node name="Panel" type="PanelContainer" parent="Center" unique_id=651060169]
+layout_mode = 2
+script = ExtResource("3_menu")
+
+[node name="Rows" type="VBoxContainer" parent="Center/Panel" unique_id=1830626681]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Center/Panel/Rows" unique_id=655855679]
+layout_mode = 2
+theme_override_font_sizes/font_size = 40
+text = "Career"
+horizontal_alignment = 1
+
+[node name="Balance" type="Label" parent="Center/Panel/Rows" unique_id=1877485285]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+
+[node name="Message" type="Label" parent="Center/Panel/Rows" unique_id=252438508]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Cups" type="VBoxContainer" parent="Center/Panel/Rows" unique_id=1668751922]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 14
+
+[node name="Problem" type="HBoxContainer" parent="Center/Panel/Rows" unique_id=773107437]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Retry" type="Button" parent="Center/Panel/Rows/Problem" unique_id=648156498]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Try again"
+
+[node name="StartOver" type="Button" parent="Center/Panel/Rows/Problem" unique_id=685184707]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Start over"
+
+[node name="Confirm" type="HBoxContainer" parent="Center/Panel/Rows" unique_id=1966818688]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Yes" type="Button" parent="Center/Panel/Rows/Confirm" unique_id=1548444566]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Yes, start over"
+
+[node name="No" type="Button" parent="Center/Panel/Rows/Confirm" unique_id=1378956703]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Cancel"
+
+[node name="Actions" type="HBoxContainer" parent="Center/Panel/Rows" unique_id=1271647826]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Garage" type="Button" parent="Center/Panel/Rows/Actions" unique_id=1093275568]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Garage"
+
+[node name="Back" type="Button" parent="Center/Panel/Rows/Actions" unique_id=1647840011]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Back"

@@ -11,7 +11,7 @@ The driving contracts below were built in M1, and the [race states and clock](#s
 - Godot 4.8 stable, standard build, Compatibility renderer
 - 1280 × 720, stretch mode `canvas_items`, aspect `keep`, resizable window
 - 60 physics ticks per second with physics interpolation on
-- Main scene `res://ui/start_screen.tscn`, the [start screen](#start-screen). It opens a mode: `res://race/computer_race.tscn` is the [race against the computer](#race-against-the-computer), `res://race/race.tscn` the [time trial](#time-trial) and `res://race/versus.tscn` [versus](#versus)
+- Main scene `res://ui/start_screen.tscn`, the [start screen](#start-screen). It opens a mode: `res://race/computer_race.tscn` is the [race against the computer](#race-against-the-computer), `res://race/race.tscn` the [time trial](#time-trial) and `res://race/versus.tscn` [versus](#versus). The [career](#career-mode) has a screen of its own, `res://ui/career_screen.tscn`, and opens `res://career/career_race.tscn`
 
 | 2D physics layer | Used by |
 | --- | --- |
@@ -34,6 +34,7 @@ Race (Node2D)                    race/race.tscn, owns race state, clock and resu
     Starts (Marker2D children)   Start1, Start2 …, in the order of the cars under Cars
     Gates (Gate children)        Checkpoint1, Checkpoint2 … and Finish, in race order
     RacingLine (Path2D)          drawn in race direction, for autopilot and AI
+    HudPlaces (Node2D)           RaceTime, OnlyPlayer, Player1, Player2 and Finish, where the HUD goes, see HUD
   Cars (Node2D)                  instances of car/car.tscn. versus.tscn and computer_race.tscn add Car2
     Car (CharacterBody2D)        movement and collision response
       Outline (Line2D)           thin dark edge, hidden without a player
@@ -256,7 +257,7 @@ The automated tests measure these in the game, with Godot 4.8. The movement, ste
 - **Starting grid:** both places on the test oval take the same time for the first lap, within 0.03 seconds.
 - **Laps:** an autopilot drives the starter car for three laps in the race. Braking for the hairpin takes about 7.9 seconds per lap without touching a wall, and flat-out about 8.1. The [lap test](testing.md#lap-test) has the details.
 - **Whole loop:** two time trials from launch with only key presses: countdown, three laps, results, saved best time, Race again. The same for two versus races, with both players on their own keys, Rematch and the way back to the menu, and for winning and losing against the computer. In another race a car tries every cheat, and still gets three laps and the right total.
-- **Computer driver:** three laps without help and without touching a wall with five kinds of cars, on the test oval and on `tests/switchback_track.tscn`, a layout only for tests with bends both ways and 10 px between two roads. The starter car takes 7.83 seconds per lap on the oval, 0.19 less than if it never slowed down. Lap times at 30 and 120 ticks per second are within 2%. Laps also count from random places and directions, and after spins, resets and pushes. On a straight the steering turns back at most twice, and in these laps there are at least 0.4 seconds between letting go of the brake and pressing it again. Within one braking the pressure can go up and down a little.
+- **Computer driver:** three laps without help and without touching a wall with five kinds of cars, on the test oval and on `tracks/switchback_track.tscn`, a layout with bends both ways and 10 px between two roads. The starter car takes 7.83 seconds per lap on the oval, 0.19 less than if it never slowed down. Lap times at 30 and 120 ticks per second are within 2%. Laps also count from random places and directions, and after spins, resets and pushes. On a straight the steering turns back at most twice, and in these laps there are at least 0.4 seconds between letting go of the brake and pressing it again. Within one braking the pressure can go up and down a little.
 - **Recovery of computer cars:** cars trapped by walls, driving in circles, facing each other, with parked cars in the way and with somebody pushing against their nose for a whole race. Also a car whose tightest turn is wider than any hairpin here, from random places and directions. All get away and finish. Being put back never moves a car forward or onto another one, and never costs or gives a gate, a lap or a position.
 - **Avoidance:** at every level and on both layouts a computer car passes six parked cars in one lap, on straights, in bends and in or near the hairpin, and a slow car, all without touching. It stops behind cars that block the whole road. Alone it drives exactly as before avoidance was added. Outside the project check, 840 races of three laps with seven kinds of other drivers (parked, slow, erratic, clean, flat-out, weaving, equal computers), at all three levels and on both layouts: the computer drove nose first into the other car 0.04 times per race, and 1.17 times without avoidance. The average race took it 0.9 seconds less. Only behind a weaving driver on the switchback does the hard level lose a little, 0.2 seconds per race.
 - **Standings:** six races of four cars that drive at random, in reverse and the wrong way included, on the test oval and on a road with 10 px between its two straights. The positions match a second calculation from the cars' places alone.
@@ -348,13 +349,24 @@ The autopilots in the tests stay separate. They check the car's handling, so the
 
 ### HUD
 
-`ui/hud.tscn` shows the countdown (3, 2, 1, Go!), the race time, and the current lap and last lap time of the first two cars in `race.get_cars()`. It only reads `race` and `standings`, so removing it changes nothing about the race. After `Race.LAP_COUNT` laps it stays on the last one, such as "Lap 3/3".
+`ui/hud.tscn` shows the countdown (3, 2, 1, Go!), the race time, and the current lap and last lap time of the first two cars in `race.get_cars()`. It only reads `race` and `standings`, so removing it changes nothing about the race. After the last of `race.lap_count` laps it stays on the last one, such as "Lap 3/3".
 
-With more than one car, each car's lines are in the color of its [player](#players), below the name and [position](#standings). From the first finish until the race ends, the winner, the winning time and the seconds left take the place of the countdown. If only the computer has finished, there is no time limit, and "Finish your laps" stands there instead. When the results open, the players' lines disappear, because they would stick out from under that screen.
+With more than one car, each car's lines are in the color of its [player](#players), below the name and [position](#standings). From the first finish until the race ends, the winner, the winning time and the seconds left take the place of the countdown. If only the computer has finished, there is no time limit, and "Finish your laps" stands there instead. When the results open, the HUD disappears, because parts of it would stick out from under that screen.
 
 `TimeFormat.format_time()` in `ui/time_format.gd` writes every time as m:ss.mmm. Use it wherever a time is shown.
 
-The labels sit on the infield of the test oval, off the road and clear of the debug overlay. With two cars it is full: `versus.tscn` and `computer_race.tscn` move `Player1` a little to the left so that both fit side by side. A track with another shape needs another layout, and so do more than two players.
+**Places** Each track says where the texts go, with one rectangle for each under `HudPlaces`. Drag them in the track scene. They have red outlines in the editor and cannot be seen in the game.
+
+| Place | Text |
+| --- | --- |
+| `RaceTime` | The race time |
+| `OnlyPlayer` | Lap and last lap, if there is just one car |
+| `Player1`, `Player2` | The lines of each car, if there are two |
+| `Finish` | Winner, winning time and seconds left |
+
+A player's lines are below each other. In a place more than twice as wide as high they are beside each other, as on the switchback, where the two cars have one row each below the road.
+
+No text may cover the road while cars drive, or lie under the debug overlay. `test_hud.gd` checks this with the longest texts, for every scene in `tracks/` in all modes. Two texts are not part of it: the countdown, with "Go!" for the first second, is always in the same place, and so are the results. Both lie on the road of the switchback. Laps of ten minutes or more with two cars, and more than two players, need another layout.
 
 ### Gates and laps
 
@@ -378,7 +390,7 @@ The car with the shortest way left to the end of its last lap is first. The way 
 
 ### Finish and results
 
-A car finishes when it completes `Race.LAP_COUNT` (3) laps. It then ignores its driver, rolls to a stop and collects no more laps, while the other cars race on.
+A car finishes when it completes `race.lap_count` laps. That is `Race.LAP_COUNT` (3) unless something sets another number before the race enters the scene tree, as the [career](#career-mode) does. It then ignores its driver, rolls to a stop and collects no more laps, while the other cars race on.
 
 - **The players decide when the race ends**, not the computer. Race waits for every car whose driver is not a `ComputerDriver`. If only computers drive, it waits for all of them.
 - After the first player's finish the others have `Race.FINISH_SECONDS`, 30, to finish too. That is enough for someone who drives at half speed, and nobody waits forever for a player who has stopped. Who does not want to wait at all can restart or leave from the pause panel. `finish_deadline` is the `race_time` at which it ends.
@@ -398,7 +410,7 @@ The lowest total time wins. Times within `CarResult.DRAW_TOLERANCE`, 10 milliont
 
 ### Time trial
 
-`race.tscn` is the time trial. `TimeTrial` in `race/time_trial.gd` holds its rules in one place: one car, `Race.LAP_COUNT` laps and `starter_stats.tres`. `follows_rules(results)` tells whether a finished race kept to them. A race with other cars or stats runs as usual but saves no time.
+`race.tscn` is the time trial. `TimeTrial` in `race/time_trial.gd` holds its rules in one place: one car, `Race.LAP_COUNT` laps, whatever `race.lap_count` is, and `starter_stats.tres`. `follows_rules(results)` tells whether a finished race kept to them. A race with other cars or stats runs as usual but saves no time.
 
 When the car finishes, Race passes the total to `BestTimes.record()` and puts the answer in `best_time_attempt`, before `results_ready`. It stays null under other rules and when something calls `end_race()` early.
 
@@ -470,23 +482,36 @@ The colors of the players and the computer differ from each other, the road, the
 For both:
 
 - Against the computer, the line `Level` below the table says how good it was. It takes the place of `BestTime`, which such a race does not have.
-- For half a second after opening, `GUARD_SECONDS`, it ignores new presses of Enter, Space, Tab, Up, Down, the mouse, and the A button, D-pad and stick of a controller. The guard counts race ticks, so it waits during a pause.
+- For half a second after opening, `GUARD_SECONDS`, it ignores new presses of Enter, Space, Tab, the arrow keys, the mouse, and the A button, D-pad and stick of a controller. The guard counts race ticks, so it waits during a pause.
 - The first button has the focus. One press starts a fresh race of the same mode, also while the players still hold their driving keys. The focus comes back to it when the pause panel closes.
 - Each time is rounded on its own, so it reads the same as on the HUD, and the total is the finish time. The laps shown can add up to a millisecond or two more or less.
-- It covers the HUD on the infield of the test oval and leaves the straight below free, where the car rolls to a stop. A track with another shape needs another place.
+- The last button leads to `menu_path`, the start screen unless a scene says otherwise. The pause panel has the same setting.
+- It lies on the infield of the test oval and leaves the straight below free, where the car rolls to a stop. On the switchback it lies on the road.
 - The line `BestTime`, between `Times` and `RaceAgain`, says whether this was the first time, a new best or not beaten, with the time to compare with. If saving failed it says so, and the results stay. There is no room for another line above the road.
 
 ### Start screen
 
-`ui/start_screen.tscn` offers Race with its level, Time trial, Versus, Controls and Quit and shows the keys of both players. Race comes first and has the focus, because it is the main game for one person: one press of Enter starts a race against the computer. Then comes the other mode for one, then the one for two. The buttons are a grid of three rows with two columns. Left and Right move within a row, Up and Down within a column, and Tab goes through all six row by row. It is a placeholder until the menu of M8.
+`ui/start_screen.tscn` offers Career, Race with its level, Time trial, Versus, Controls and Quit and shows the keys of both players. Career comes first and has the focus, because it is the main game for one person. Then come the single races, the other mode for one and the one for two. Career has a row of its own, and below it the buttons are a grid of three rows with two columns. Left and Right move within a row, Up and Down within a column, and Tab goes through all seven row by row. It is a placeholder until the menu of M8.
 
-- Choosing a mode opens its race scene. For another mode, add a button and the path of its scene. A fourth row of buttons does not fit, because it would lie where the Menu buttons are, so Time trial and Versus share one.
-- Menu in the pause panel and in the results calls `StartScreen.open(tree)`, which unpauses the tree and replaces the race. Use it wherever something leads back. Nothing of the race is kept, and the mode is not remembered.
+- Choosing a mode opens its race scene. For another mode, add a button and the path of its scene. A fifth row of buttons does not fit, because it would lie where the Menu buttons are. For the same reason the panel is a little above the middle of the screen.
+- Menu in the pause panel and in the results calls `StartScreen.open(tree)`, which unpauses the tree and replaces the race. Use it wherever something leads back, and with a path as the second argument to open any other scene. Nothing of the race is kept, and the mode is not remembered.
 - Quit is only on the start screen. Pause and results keep three and two buttons that way, the results have no room for another line, and nobody closes the game by accident during a race.
 - The button beside Race shows the [level](#difficulty) of the computer. Each press goes on to the next one: normal, hard, easy. It has a fixed width, so the menu does not jump.
 - Escape does nothing on the start screen.
 - The Menu buttons and those of the start screen do not overlap, because the second click of a double click on Menu lands on the start screen. A test checks it, so mind it when moving a panel.
 - The key list shows the current [keys](#keys). "or controller" appears after them while the player has one.
+
+### Career screen
+
+`ui/career_screen.tscn` shows the balance and every cup with its events: laps, level, and whether each is finished, open or locked. An open event is a button that starts its race. The focus is on the first open event that is not finished, or not won if it is the last of a cup. So after a visit to the garage, one more press starts the next race.
+
+- Locked events are greyed out and cannot get the focus.
+- Back, Escape and B lead to the start screen. The Career button in the pause panel and in the results of a career race leads here.
+- For half a second after opening, and after its buttons have changed, it ignores clicks, Enter, Space and A, like the controls screen.
+- If the career is [unusable](#career), it says so instead of showing events. Try again loads the file again. Start over asks once more, with the focus on Cancel. All other modes still work.
+- If the career came from the backup, it says that the last change may be missing, until something is saved again.
+- Garage, beside Back, opens the [garage](#garage-screen). It is hidden while the career is unusable.
+- There is room for one cup and a little more. With the cups of M7 it needs pages or scrolling.
 
 ### Controls screen
 
@@ -549,7 +574,7 @@ Before raising a version, teach `SaveFile` to convert older files. Until then th
 
 ## Career
 
-`Career` in `save/career.gd` is what the game remembers about a career. `Profile` in `save/profile.gd` loads it from `profile.json` when the game starts, and saves each change. It is an autoload, reached through `Profile.current`. The [garage](#buying-and-choosing) changes it.
+`Career` in `save/career.gd` is what the game remembers about a career. `Profile` in `save/profile.gd` loads it from `profile.json` when the game starts, and saves each change. It is an autoload, reached through `Profile.current`. The [career mode](#career-mode) and the [garage](#buying-and-choosing) change it.
 
 | Field | Meaning | Valid |
 | --- | --- | --- |
@@ -559,10 +584,15 @@ Before raising a version, teach `SaveFile` to convert older files. Until then th
 | `owned_upgrades` | IDs of the upgrades. Each is bought once and fits every car | |
 | `selected_car` | The car for the next race | One of `owned_cars` |
 | `equipped_upgrades` | The upgrades in use, whichever car is selected | Only from `owned_upgrades` |
-| `unlocked_events` | Events that were unlocked by playing | The first event is open to everyone and need not be listed |
 | `finished_events` | Events that were finished at least once | |
+| `completed_cups` | Cups whose last event was won | May be missing, see below |
 
-An ID consists of English letters, digits and `_`, does not begin with a digit, and is in a list only once. If anything in the file is missing or impossible, the whole file counts as damaged. A new career has zero credits, the starter car and nothing else.
+An ID consists of English letters, digits and `_`, does not begin with a digit, and is in a list only once. If anything else in the file is missing or impossible, the whole file counts as damaged. A new career has zero credits, the starter car and nothing else.
+
+**Adding a field** Give it a default value in `_ADDED_LATER` in `career.gd`. A career that was saved without the field gets that value and keeps everything else. `completed_cups` is the first one: without it, no cup counts as won. Raise the version instead if
+
+- no default value is right for the careers that players already have, or the meaning of an old field changes, or
+- it would hurt to lose the field. An older copy of the game does not know it and drops it when it saves. It leaves files with a higher version alone.
 
 **Unknown IDs are kept.** An ID that the game does not know, for example from a newer version, is not a mistake and is saved again. So whoever starts a race must not use the selection as it is. [`Loadout`](#buying-and-choosing) compares it with the catalog, and falls back to the starter car and to no upgrade.
 
@@ -579,7 +609,7 @@ var result := Profile.current.change(func(career: Career) -> bool:
 | Result | Meaning |
 | --- | --- |
 | `SAVED` | Done |
-| `REFUSED` | `edit` returned false, or left an impossible career. Also after a mistake in the code, which gives an error: `edit` returned no bool, or changed the profile instead of the career it got |
+| `REFUSED` | `edit` returned false, or left an impossible career. Also after a mistake in the code, which gives an error: `edit` returned no bool, does not take just a career, or changed the profile instead of the career it got |
 | `NOT_SAVED` | The file could not be written. Offer to try again |
 | `UNUSABLE` | The career could not be loaded, see below. This can also turn out during the change |
 
@@ -599,6 +629,32 @@ An unusable career is never replaced by itself: `change()` refuses until the pla
 If the files get damaged while the game runs, the next change saves the career in memory again. A copy of the game that began as `NEW` has none, so for it the career becomes unusable.
 
 **Two copies of the game** can run at once. `change()` reads the file again first. If the other copy has changed the career, `edit` gets that newer one, so both changes count and the same credits cannot be spent twice. That is why `edit` has to check everything itself instead of relying on what the screen shows. There is no lock: if both save within the same few milliseconds, one change can still be lost.
+
+## Career mode
+
+`career/career_race.tscn` is the [race against the computer](#race-against-the-computer) for one event. `CareerRace.open(tree, event)` opens it. Before anything in the race enters the tree, `CareerRace` puts in the track of the event, its laps and its level, and gives the player's car the [selected car and upgrades](#buying-and-choosing). The computer always has the starter car. The level that the player chose for single races is neither used nor changed. A restart is the same event again.
+
+**Events are data.** An event is a `CareerEvent` file and a cup a `CareerCup` file with its events in order. `CareerEvents.CUPS` lists the cups.
+
+| Field of an event | Meaning |
+| --- | --- |
+| `id` | Its name in the save. Never change it |
+| `title` | The name that players see |
+| `track` | The track scene, with at least two start markers |
+| `lap_count`, `level` | How long it is and how well the computer drives |
+| `prizes` | Credits by position, 100 and 60 unless changed. Later positions get nothing |
+| `unlocks` | The `id` of the event that opens after this one, also in another cup. The save does not say which events are open: `CareerEvents.is_open(event, career)` works it out from the finished events and won cups. So an event that is added later is open at once to those who did what opens it. The other way around, changing `unlocks` or removing the event before can close an event that a player had opened but not finished |
+| `is_open_from_start` | Whether it is open to everyone, as the first event is |
+
+To add an event, make its file and put it into a cup. To add a cup, make its file and add a line to `CareerEvents.CUPS`. No other code changes. All events have the same rules so far. Combat (M6) needs a field for that.
+
+The **Practice Cup** stands in until the Rio cup of M7: First Laps on the test oval at easy, Switchback at normal, and Practice Final with five laps on the oval at hard. The names and laps are first values.
+
+**Finishing pays and unlocks**, won or lost. Winning the last event of a cup wins the cup, and only that opens what comes after the cup. Every event can be driven again, for free, and pays again. A draw for first place counts as a win.
+
+**Once per race.** The results of a career race, `ui/career_results.gd`, make one `CareerReward` when they open. Its `pay()` changes balance, finished events and won cups in a single [change of the career](#career), and does nothing once that has worked. So restarting, racing again, leaving or pressing twice cannot pay again, and a race that is left before the finish pays nothing. If saving fails, nothing has changed. The results say so and offer Try again, and leaving gives the prize up.
+
+The results show the prize, the new balance and what was unlocked. The focus is on Next event after a win, on Race again after a loss, on Career after the last event, and on Try again if saving failed. Race again, Garage and Career share a row, because there is no room for another one. Garage is hidden until the prize is saved, because there is nothing new to spend and leaving gives the prize up.
 
 ## Content and storage
 
@@ -653,7 +709,7 @@ After anything but `DONE` the career is as before. The checks run on the saved c
 
 ### Garage screen
 
-`ui/garage_screen.tscn` shows everything in the catalog, with the balance, the state of each item in words, and what the item in focus would change. `GarageScreen.open(tree)` opens it. No button leads there yet, and Back opens the start screen.
+`ui/garage_screen.tscn` shows everything in the catalog, with the balance, the state of each item in words, and what the item in focus would change. `GarageScreen.open(tree)` opens it. The career screen and the results of a career race have a button for it. Back, Escape and B lead to the career screen.
 
 - **Buying takes two presses**, because credits cannot come back. The first one asks, and shows the balance that would be left. After any press on an item, that item ignores more of them for half a second, so a double press neither buys nor takes something off again. Moving away, Escape or B cancels, and so does a career that changed meanwhile.
 - **Selecting, equipping and removing take one press**, and one more undoes them.
@@ -682,4 +738,4 @@ Limits of what is saved today:
 - **No lock.** Two copies of the game that run at once share the files, and one can undo what the other saved. For best times that is acceptable. The career [reads its file again](#career) before each change.
 - **A crash is a killed program, not a power cut.** Nothing forces the data onto the disk, so a power cut can lose or damage more than the last save.
 
-Apply rewards once on entering Results in career. Save balance and unlocks together. Never store mutable player data in the project folder.
+Never store mutable player data in the project folder.

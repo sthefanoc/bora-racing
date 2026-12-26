@@ -76,7 +76,7 @@ func before_each() -> void:
 func test_two_cars_race_on_every_layout() -> void:
 	var layouts := RaceSimulation.find_layouts()
 	assert_has(layouts, "res://tracks/test_oval.tscn")
-	assert_has(layouts, "res://tests/switchback_track.tscn")
+	assert_has(layouts, "res://tracks/switchback_track.tscn")
 	assert_eq(RaceSimulation.find_name_clash(layouts), "")
 	for layout: String in layouts:
 		_simulation.layout = load(layout)

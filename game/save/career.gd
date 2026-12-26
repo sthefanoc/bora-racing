@@ -16,8 +16,12 @@ const _OWNED_CARS := "owned_cars"
 const _OWNED_UPGRADES := "owned_upgrades"
 const _SELECTED_CAR := "selected_car"
 const _EQUIPPED := "equipped_upgrades"
-const _UNLOCKED_EVENTS := "unlocked_events"
 const _FINISHED_EVENTS := "finished_events"
+const _COMPLETED_CUPS := "completed_cups"
+## Fields that the first careers were saved without, with the value that stands for them
+## there. Every new field belongs in here. docs/architecture.md says when it needs a new
+## version of the file instead.
+const _ADDED_LATER: Dictionary = {_COMPLETED_CUPS: []}
 
 ## From 0 to [constant MOST_CREDITS].
 var credits := 0
@@ -29,11 +33,11 @@ var owned_upgrades: Array[StringName] = []
 var selected_car := STARTER_STATS.id
 ## The upgrades in use, whichever car is selected. All are in [member owned_upgrades].
 var equipped_upgrades: Array[StringName] = []
-## Events that were unlocked by playing. The first event of the career is open to everyone
-## and need not be in here.
-var unlocked_events: Array[StringName] = []
-## Events that the player finished at least once.
+## Events that the player finished at least once. [method CareerEvents.is_open] works out
+## from these and the cups which events are open.
 var finished_events: Array[StringName] = []
+## Cups whose last event the player won.
+var completed_cups: Array[StringName] = []
 
 
 ## Adds a reward. The balance stops at [constant MOST_CREDITS]. Returns false and changes
@@ -77,35 +81,37 @@ func to_data() -> Dictionary:
 		_OWNED_UPGRADES: _to_strings(owned_upgrades),
 		_SELECTED_CAR: String(selected_car),
 		_EQUIPPED: _to_strings(equipped_upgrades),
-		_UNLOCKED_EVENTS: _to_strings(unlocked_events),
 		_FINISHED_EVENTS: _to_strings(finished_events),
+		_COMPLETED_CUPS: _to_strings(completed_cups),
 	}
 
 
 ## Returns the career in [param data], which has to be valid.
 static func from_data(data: Dictionary) -> Career:
+	data = data.merged(_ADDED_LATER)
 	var career := Career.new()
 	career.credits = roundi(data[_CREDITS] as float)
 	career.owned_cars = _to_ids(data[_OWNED_CARS] as Array)
 	career.owned_upgrades = _to_ids(data[_OWNED_UPGRADES] as Array)
 	career.selected_car = StringName(data[_SELECTED_CAR] as String)
 	career.equipped_upgrades = _to_ids(data[_EQUIPPED] as Array)
-	career.unlocked_events = _to_ids(data[_UNLOCKED_EVENTS] as Array)
 	career.finished_events = _to_ids(data[_FINISHED_EVENTS] as Array)
+	career.completed_cups = _to_ids(data[_COMPLETED_CUPS] as Array)
 	return career
 
 
 ## Returns whether [param data] is a possible career. It can be anything that a file or
 ## [method to_data] can contain. IDs that the game does not know are fine.
 static func is_valid(data: Dictionary) -> bool:
+	data = data.merged(_ADDED_LATER)
 	var amount: Variant = data.get(_CREDITS)
 	# All numbers from JSON are floats.
 	if not (amount is float or amount is int):
 		return false
 	if amount < 0 or amount > MOST_CREDITS or amount != floorf(amount as float):
 		return false
-	for key: String in [_OWNED_CARS, _OWNED_UPGRADES, _EQUIPPED, _UNLOCKED_EVENTS,
-			_FINISHED_EVENTS]:
+	for key: String in [_OWNED_CARS, _OWNED_UPGRADES, _EQUIPPED, _FINISHED_EVENTS,
+			_COMPLETED_CUPS]:
 		if not _is_id_list(data.get(key)):
 			return false
 	var cars: Array = data[_OWNED_CARS]

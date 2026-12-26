@@ -7,7 +7,7 @@ extends GutTest
 ## a road without touching.
 
 const OVAL := "res://tracks/test_oval.tscn"
-const SWITCHBACK := "res://tests/switchback_track.tscn"
+const SWITCHBACK := "res://tracks/switchback_track.tscn"
 const RACE_SCENE := preload("res://race/computer_race.tscn")
 const CAR_SCENE := preload("res://car/car.tscn")
 const LapTest := preload("res://tests/test_laps.gd")

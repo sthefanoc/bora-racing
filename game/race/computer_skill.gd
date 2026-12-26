@@ -1,6 +1,5 @@
 class_name ComputerSkill extends Node
-## Gives the computer drivers in a race the level that the player chose, once, when the
-## race opens.
+## Gives the computer drivers in a race their level, once, when the race opens.
 
 ## The parent of the cars. Those without a [ComputerDriver] are left alone.
 @export var cars: Node2D
@@ -9,12 +8,14 @@ class_name ComputerSkill extends Node
 ## unless it already has one. 0 makes every race a little different.
 @export var random_seed := 0
 
-## The level of this race. Read only.
+## The level of this race. The one that the player chose, unless something else is set
+## before the race enters the scene tree.
 var level: Difficulty
 
 
 func _ready() -> void:
-	level = DifficultySettings.get_level()
+	if level == null:
+		level = DifficultySettings.get_level()
 	var random := RandomNumberGenerator.new()
 	if random_seed != 0:
 		random.seed = random_seed

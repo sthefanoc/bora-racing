@@ -38,7 +38,7 @@ text = "0:00.000"
 label_settings = SubResource("LabelSettings_time")
 horizontal_alignment = 1
 
-[node name="Player1" type="VBoxContainer" parent="." unique_id=1167818314]
+[node name="Player1" type="BoxContainer" parent="." unique_id=1167818314]
 offset_left = 610.0
 offset_top = 393.0
 offset_right = 810.0
@@ -46,25 +46,29 @@ offset_bottom = 528.0
 mouse_filter = 2
 theme_override_constants/separation = 0
 alignment = 2
+vertical = true
 
 [node name="Title" type="Label" parent="Player1" unique_id=1702845316]
 visible = false
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.9
 text = "Player 1  1st"
 label_settings = SubResource("LabelSettings_player")
 
 [node name="Lap" type="Label" parent="Player1" unique_id=1397486299]
 layout_mode = 2
-size_flags_horizontal = 0
+size_flags_horizontal = 3
 text = "Lap 1/3"
 label_settings = SubResource("LabelSettings_player")
 
 [node name="LastLap" type="Label" parent="Player1" unique_id=1861139528]
+custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
 size_flags_horizontal = 0
 label_settings = SubResource("LabelSettings_player")
 
-[node name="Player2" type="VBoxContainer" parent="." unique_id=940517263]
+[node name="Player2" type="BoxContainer" parent="." unique_id=940517263]
 visible = false
 offset_left = 815.0
 offset_top = 393.0
@@ -73,19 +77,23 @@ offset_bottom = 528.0
 mouse_filter = 2
 theme_override_constants/separation = 0
 alignment = 2
+vertical = true
 
 [node name="Title" type="Label" parent="Player2" unique_id=1384602957]
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.9
 text = "Player 2  1st"
 label_settings = SubResource("LabelSettings_player")
 
 [node name="Lap" type="Label" parent="Player2" unique_id=571930482]
 layout_mode = 2
-size_flags_horizontal = 0
+size_flags_horizontal = 3
 text = "Lap 1/3"
 label_settings = SubResource("LabelSettings_player")
 
 [node name="LastLap" type="Label" parent="Player2" unique_id=2046193875]
+custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
 size_flags_horizontal = 0
 label_settings = SubResource("LabelSettings_player")

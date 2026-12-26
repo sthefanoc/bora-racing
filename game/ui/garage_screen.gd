@@ -83,7 +83,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _leave() -> void:
-	StartScreen.open(get_tree())
+	StartScreen.open(get_tree(), StartScreen.CAREER_PATH)
 
 
 func _on_item_focused(index: int) -> void:
@@ -175,7 +175,7 @@ func _show_career() -> void:
 	_show_item(_shown)
 	if not _is_usable():
 		_back.grab_focus()
-		_message.text = "Your career could not be loaded. Open Career to try again or start over"
+		_message.text = "Your career could not be loaded. Go back to try again or start over"
 
 
 ## Describes an item and what it changes. A purchase that was not confirmed is off.

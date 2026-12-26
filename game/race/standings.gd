@@ -90,7 +90,7 @@ func _get_distance_left(car: Car) -> float:
 	var to_gate := fposmod(next_gate - _get_offset(car) + GATE_TOLERANCE, _length) - GATE_TOLERANCE
 	# Nothing is left behind the finish line, which is the last gate.
 	var gate_to_finish := fposmod(_gate_offsets[-1] - next_gate, _length)
-	return to_gate + gate_to_finish + (Race.LAP_COUNT - 1 - race.get_laps(car)) * _length
+	return to_gate + gate_to_finish + (race.lap_count - 1 - race.get_laps(car)) * _length
 
 
 func _get_offset(node: Node2D) -> float:

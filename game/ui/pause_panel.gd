@@ -6,6 +6,9 @@ extends CanvasLayer
 ## The scene sets process_mode to Always, because this has to hear Escape both
 ## while the game runs and while it is paused.
 
+## The scene that the last button leads to.
+@export_file("*.tscn") var menu_path := StartScreen.PATH
+
 # The players who lost their controller while driving with it.
 var _without_controller: Array[int] = []
 
@@ -18,7 +21,7 @@ var _without_controller: Array[int] = []
 func _ready() -> void:
 	_resume.pressed.connect(_set_paused.bind(false))
 	_restart.pressed.connect(func() -> void: RaceRestart.restart(get_tree()))
-	_menu.pressed.connect(func() -> void: StartScreen.open(get_tree()))
+	_menu.pressed.connect(func() -> void: StartScreen.open(get_tree(), menu_path))
 	Controllers.current.changed.connect(_on_controller_changed)
 
 
@@ -61,7 +64,7 @@ func _update_note() -> void:
 	var lines := _without_controller.map(func(player: int) -> String:
 		return "Player %d's controller disconnected" % player)
 	# It can come back as the other player's, see Controllers.deal().
-	lines.append("If it is back but does not drive, choose Menu")
+	lines.append("If it is back but does not drive, choose %s" % _menu.text)
 	_note.text = "\n".join(lines)
 
 

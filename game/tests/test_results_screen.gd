@@ -543,16 +543,15 @@ func _assert_row_color(row: int, color: Color) -> void:
 		assert_eq(cell.modulate, color, cell.text)
 
 
-## Checks that the screen is inside the view and covers the clock behind it, and that it
-## leaves the straight free.
+## Checks that the screen is inside the view and leaves the straight free, and that the HUD
+## makes way for it.
 func _assert_fits() -> void:
 	# The panel and the HUD follow in the next drawn frame.
 	await _run_ticks(2)
 	var panel := (_screen().get_node(^"Center/Panel") as Control).get_global_rect()
 	assert_true(_race.get_viewport_rect().encloses(panel), "on screen: %s" % panel)
 	assert_lt(panel.end.y, 560.0, "above the straight")
-	assert_true(panel.encloses((_race.get_node(^"HUD/RaceTime") as Label).get_global_rect()))
-	for path: NodePath in [^"HUD/Player1", ^"HUD/Player2", ^"HUD/Finish"]:
+	for path: NodePath in [^"HUD/RaceTime", ^"HUD/Player1", ^"HUD/Player2", ^"HUD/Finish"]:
 		assert_false((_race.get_node(path) as Control).visible, str(path))
 
 

@@ -37,7 +37,7 @@ enum State {
 	RESULTS,
 }
 
-## Laps in a race.
+## Laps in a race, unless [member lap_count] says otherwise.
 const LAP_COUNT := 3
 ## How long the others can still finish after the first player did. Enough for someone
 ## who drives at half speed, and nobody has to wait forever for one who has stopped.
@@ -46,6 +46,8 @@ const FINISH_SECONDS := 30.0
 ## Length of the countdown. Set it before adding the race to the scene tree, for
 ## example to 0 to start driving on the first physics tick.
 @export_range(0, 10, 0.5, "suffix:s") var countdown_seconds := 3.0
+## Laps to drive. Set it before adding the race to the scene tree.
+@export_range(1, 20) var lap_count := LAP_COUNT
 
 ## Read only.
 var state := State.COUNTDOWN
@@ -186,7 +188,7 @@ func _end_race_if_over() -> void:
 
 
 func _has_finished(car: Car) -> bool:
-	return _progress[car].laps >= LAP_COUNT
+	return _progress[car].laps >= lap_count
 
 
 func _change_state(next: State) -> void:

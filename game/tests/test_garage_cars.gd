@@ -5,7 +5,7 @@ extends GutTest
 ## The cars are not in the group [code]cars[/code], so they share the road without touching.
 
 const OVAL := "res://tracks/test_oval.tscn"
-const SWITCHBACK := "res://tests/switchback_track.tscn"
+const SWITCHBACK := "res://tracks/switchback_track.tscn"
 const CAR_SCENE := preload("res://car/car.tscn")
 const LapTest := preload("res://tests/test_laps.gd")
 const KIT: Upgrade = preload("res://garage/grip_kit.tres")

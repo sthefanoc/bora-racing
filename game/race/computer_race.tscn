@@ -27,13 +27,8 @@ gates = NodePath("../../../Track/Gates")
 script = ExtResource("6_skill")
 cars = NodePath("../Cars")
 
-[node name="Player1" parent="HUD" parent_id_path=PackedInt32Array(843878269) index="2" unique_id=1167818314]
-offset_left = 575.0
-offset_right = 775.0
-
 [node name="ResultsScreen" parent="." index="6" unique_id=1637769782 node_paths=PackedStringArray("computer_skill")]
 computer_skill = NodePath("../ComputerSkill")
 
 [editable path="Cars/Car"]
 [editable path="Cars/Car2"]
-[editable path="HUD"]

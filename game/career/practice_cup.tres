@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CareerCup" format=3 uid="uid://d0fr05f64segw"]
+
+[ext_resource type="Script" uid="uid://h8nfbaanppan" path="res://career/career_cup.gd" id="1_cup"]
+[ext_resource type="Script" uid="uid://dnlev7itjkieo" path="res://career/career_event.gd" id="2_event"]
+[ext_resource type="Resource" uid="uid://cg6wn8jpv2ris" path="res://career/practice_1.tres" id="3_practice"]
+[ext_resource type="Resource" uid="uid://b6kq6emnh0ptn" path="res://career/practice_2.tres" id="4_practice"]
+[ext_resource type="Resource" uid="uid://bdm7s51b2ulp0" path="res://career/practice_3.tres" id="5_practice"]
+
+[resource]
+script = ExtResource("1_cup")
+id = &"practice_cup"
+title = "Practice Cup"
+events = Array[ExtResource("2_event")]([ExtResource("3_practice"), ExtResource("4_practice"), ExtResource("5_practice")])

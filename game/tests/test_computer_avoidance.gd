@@ -5,7 +5,7 @@ extends GutTest
 ## The first tests give [Traffic] made-up cars. The others drive on the real layouts.
 
 const OVAL := "res://tracks/test_oval.tscn"
-const SWITCHBACK := "res://tests/switchback_track.tscn"
+const SWITCHBACK := "res://tracks/switchback_track.tscn"
 const LAYOUTS: Array[String] = [OVAL, SWITCHBACK]
 const CAR_SCENE := preload("res://car/car.tscn")
 const STARTER := preload("res://car/starter_stats.tres")

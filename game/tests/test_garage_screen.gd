@@ -337,7 +337,7 @@ func test_an_unusable_career() -> void:
 			FileAccess.WRITE).store_string("{")
 	_profile.load_saved()
 	await _open()
-	assert_eq(_text("Message"), "Your career could not be loaded. Open Career to try again or start over")
+	assert_eq(_text("Message"), "Your career could not be loaded. Go back to try again or start over")
 	assert_false(_control("Content").is_visible_in_tree())
 	assert_false(_control("Balance").visible)
 	for key: Key in [KEY_DOWN, KEY_UP, KEY_TAB, KEY_LEFT]:
@@ -354,7 +354,7 @@ func test_an_unusable_career() -> void:
 	assert_eq(_focused(), "Back", "the focus must not stay on something hidden")
 	_tap(KEY_ENTER)
 	await _run_ticks(3)
-	assert_true(get_tree().current_scene is StartScreen)
+	assert_eq(get_tree().current_scene.scene_file_path, StartScreen.CAREER_PATH)
 
 
 # --- Getting around
@@ -369,7 +369,7 @@ func test_back_escape_and_b_leave() -> void:
 		assert_true(get_tree().current_scene is GarageScreen)
 		leave.call()
 		await _run_ticks(3)
-		assert_true(get_tree().current_scene is StartScreen)
+		assert_eq(get_tree().current_scene.scene_file_path, StartScreen.CAREER_PATH)
 
 
 func test_every_input_reaches_everything_with_eight_items() -> void:

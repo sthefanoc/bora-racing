@@ -57,15 +57,15 @@ func test_everything_survives_a_relaunch() -> void:
 		career.owned_upgrades.append(GRIP_KIT)
 		career.selected_car = &"light"
 		career.equipped_upgrades.append(GRIP_KIT)
-		career.unlocked_events.append(&"rio_2")
 		career.finished_events.append(&"rio_1")
+		career.completed_cups.append(&"rio")
 		return true), Profile.ChangeResult.SAVED)
 	var profile := _launch()
 	assert_eq(profile.load_result, Profile.LoadResult.LOADED)
 	assert_eq(profile.get_career().to_data(), {
 		"credits": 340, "owned_cars": ["starter", "light"], "owned_upgrades": ["grip_kit"],
 		"selected_car": "light", "equipped_upgrades": ["grip_kit"],
-		"unlocked_events": ["rio_2"], "finished_events": ["rio_1"],
+		"finished_events": ["rio_1"], "completed_cups": ["rio"],
 	})
 
 
@@ -78,8 +78,8 @@ func test_two_copies_of_the_game_keep_what_both_did() -> void:
 	OS.execute(OS.get_executable_path(), ["--headless", "--path",
 			ProjectSettings.globalize_path("res://"), "-s", "res://tests/profile_tool.gd"],
 			output, true)
-	assert_string_contains(str(output[0]), 'BEFORE: {"credits":100,')
-	assert_string_contains(str(output[0]), 'AFTER: {"credits":160,')
+	assert_string_contains(str(output[0]), 'BEFORE: {"completed_cups":[],"credits":100,')
+	assert_string_contains(str(output[0]), 'AFTER: {"completed_cups":[],"credits":160,')
 	assert_eq(profile.get_career().credits, 100, "has not looked yet")
 	assert_eq(_buy(profile), Profile.ChangeResult.SAVED)
 	assert_eq(profile.get_career().credits, 100)
@@ -170,6 +170,28 @@ func test_an_edit_has_to_return_a_bool() -> void:
 	assert_eq(_buy(profile), Profile.ChangeResult.SAVED, "the next one works")
 
 
+# A mistake in one screen must not stop all others from saving until the next launch.
+func test_an_edit_that_cannot_be_called_blocks_nothing() -> void:
+	var profile := _launch()
+	profile.add_credits(100)
+	var gone := Career.new()
+	var edit_of_gone := gone.add_credits
+	gone = null
+	for edit: Callable in [
+		Callable(), edit_of_gone, func() -> bool: return true,
+		func(career: Career, amount: int) -> bool: return career.add_credits(amount),
+	] as Array[Callable]:
+		assert_eq(profile.change(edit), Profile.ChangeResult.REFUSED)
+		assert_push_error("An edit has to be a function")
+		assert_eq(profile.spend_credits(1), Profile.ChangeResult.SAVED, "the next one works")
+	# This only turns out when it is called.
+	assert_eq(profile.change(func(amount: int) -> bool: return amount > 0),
+			Profile.ChangeResult.REFUSED)
+	assert_engine_error("Cannot convert argument")
+	assert_eq(profile.spend_credits(1), Profile.ChangeResult.SAVED, "the next one works")
+	assert_eq(_launch().get_career().credits, 95)
+
+
 func test_nobody_can_change_the_career_behind_its_back() -> void:
 	var profile := _launch()
 	profile.get_career().credits = 500
@@ -235,6 +257,7 @@ func test_the_backup_is_used_and_the_caller_is_told() -> void:
 		assert_eq(profile.load_result, Profile.LoadResult.FROM_BACKUP, text)
 		assert_eq(profile.get_career().credits, 100, "without the last change")
 		assert_eq(profile.add_credits(1), Profile.ChangeResult.SAVED)
+		assert_eq(profile.load_result, Profile.LoadResult.LOADED, "nothing more to tell")
 		assert_eq(_launch().get_career().credits, 101)
 		assert_eq(_text_in("profile.damaged-1.json"), text, "kept")
 

@@ -6,7 +6,7 @@ extends GutTest
 ## without touching. The tests at the end run real races.
 
 const OVAL := "res://tracks/test_oval.tscn"
-const SWITCHBACK := "res://tests/switchback_track.tscn"
+const SWITCHBACK := "res://tracks/switchback_track.tscn"
 const LAYOUTS: Array[String] = [OVAL, SWITCHBACK]
 const RACE_SCENE := preload("res://race/race.tscn")
 const VERSUS_SCENE := preload("res://race/versus.tscn")

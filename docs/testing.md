@@ -15,7 +15,8 @@ Run the relevant rows after each feature. Repeat all implemented rows before a m
 | Controllers | Do the [controller test](playtests/README.md#5-controller-test) with real controllers | Every step works. Never done yet: so far only synthetic input has been tested | |
 | Restart | Pause during lap two, resume, then restart. After the results, race again | Time freezes on pause. Both start over with a countdown, no laps and a clock at zero | |
 | Combat | Cross strip twice in one lap, fire, hit during immunity | One charge, one spend, no repeated slowdown | |
-| Career | Lose once, reopen results, buy grip, relaunch | 60 earned once, zero left, grip owned | |
+| Career | Finish the first event as second, choose Race again and leave through the pause panel, then close the game and open it again | 60 credits once, and the second event is open, also after the relaunch | |
+| Garage | With 60 credits, buy grip, relaunch | Zero left, grip owned | |
 | Versus | Finish a local match and reopen career | Career unchanged | |
 | Recovery | Use a disposable test profile with an invalid save | Backup loads or recovery is offered without overwriting original | |
 | City progression | Win the Rio final, relaunch, then win the São Paulo cup | São Paulo stays unlocked after relaunch and its final unlocks Salvador | |
@@ -39,7 +40,7 @@ GODOT=/Applications/Godot.app/Contents/MacOS/Godot game/tools/check.sh
 | --- | --- |
 | import | Assets import without errors |
 | load | Every script, scene and resource outside `addons` loads, even if nothing uses it yet, no scene loses nodes, and no two files share a UID |
-| smoke | The main scene opens, and key presses lead through a race against the computer, a time trial and a versus race. Each runs for 240 frames, which includes the countdown and a second of racing, without errors. Then the garage opens and closes |
+| smoke | The main scene opens, and key presses lead to the career, into its garage and back, and through a career race, a race against the computer, a time trial and a versus race. Each runs for 240 frames, which includes the countdown and a second of racing, without errors |
 | tests | Every GUT test runs and passes, and no test is left out because of its name or folder |
 
 It exits 0 if everything passed, 1 if a step failed and 2 if it could not start. A step that takes longer than 180 seconds is stopped and fails. Set `CHECK_TIMEOUT` to change the limit, and `CHECK_LOG_DIR` to keep the full logs.
