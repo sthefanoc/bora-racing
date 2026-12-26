@@ -88,6 +88,23 @@ func test_the_grip_kit_changes_only_the_grip() -> void:
 		assert_eq(_get_values(car.get_stats([KIT, KIT])), expected, "bought once, fitted once")
 
 
+func test_an_unknown_upgrade_does_nothing() -> void:
+	var stats := LIGHTWEIGHT.get_stats([null, KIT, Catalog.find_upgrade(&"no_such_item")])
+	assert_eq(_get_values(stats), _get_values(LIGHTWEIGHT.get_stats([KIT])))
+
+
+# The lap times and races in the pull request belong to these numbers. After changing one,
+# compare the cars again: the test in test_garage_cars.gd notices only clear differences.
+func test_the_lightweight_car_differs_from_the_starter_only_in_these_numbers() -> void:
+	var expected := _get_values(Catalog.STARTER.stats)
+	expected["id"] = &"lightweight"
+	expected["max_speed"] = 350.0
+	expected["acceleration"] = 320.0
+	expected["steer_rate"] = 4.0
+	expected["wall_speed_loss"] = 0.9
+	assert_eq(_get_values(LIGHTWEIGHT.stats), expected)
+
+
 func test_another_upgrade_needs_only_data() -> void:
 	var tuning := Upgrade.new()
 	tuning.factors = {&"max_speed": 1.1, &"acceleration": 0.5, &"lateral_grip": 2.0}
@@ -152,8 +169,19 @@ func test_every_shape_fills_the_collision_box_and_looks_different() -> void:
 			box = box.expand(point)
 		assert_eq(box, Rect2(-COLLISION_SIZE / 2.0, COLLISION_SIZE), String(car.id))
 		assert_gt(Geometry2D.triangulate_polygon(car.shape).size(), 0, "can be drawn")
+		assert_lt(_get_width_at(car.shape, box.end.x), _get_width_at(car.shape, box.position.x),
+				"%s is narrower at the front, so players see where it points" % car.id)
 		assert_does_not_have(shapes, car.shape)
 		shapes.append(car.shape)
+
+
+## Returns how wide the shape is at its end at [param x], in px.
+func _get_width_at(shape: PackedVector2Array, x: float) -> float:
+	var ends: Array[float] = []
+	for point: Vector2 in shape:
+		if point.x == x:
+			ends.append(point.y)
+	return ends.max() - ends.min()
 
 
 func _get_items() -> Array[ShopItem]:
