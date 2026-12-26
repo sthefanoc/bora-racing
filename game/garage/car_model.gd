@@ -12,12 +12,13 @@ class_name CarModel extends ShopItem
 
 
 ## Returns the stats of this car with [param upgrades], as a copy that belongs to the caller.
-## An upgrade that is in the list twice counts once. The order makes no difference.
+## An upgrade that is in the list twice counts once, and null, which stands for an unknown
+## one, does nothing. The order makes no difference.
 func get_stats(upgrades: Array[Upgrade] = []) -> CarStats:
 	var copy: CarStats = stats.duplicate()
 	var fitted: Array[Upgrade] = []
 	for upgrade: Upgrade in upgrades:
-		if upgrade not in fitted:
+		if upgrade != null and upgrade not in fitted:
 			upgrade.apply_to(copy)
 			fitted.append(upgrade)
 	return copy

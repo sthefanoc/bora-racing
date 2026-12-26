@@ -9,4 +9,4 @@ stats = ExtResource("2_y2wta")
 shape = PackedVector2Array(-14, -7, 4, -7, 14, -2, 14, 2, 4, 7, -14, 7)
 id = &"starter"
 title = "Starter car"
-description = "Fast on straights and forgiving at walls."
+description = "Fastest on long straights, but slower to pick up speed."
