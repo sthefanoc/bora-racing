@@ -18,6 +18,7 @@ var _guard_left := 0.0
 @onready var _start_over: Button = $Center/Panel/Rows/Problem/StartOver
 @onready var _confirm: Button = $Center/Panel/Rows/Confirm/Yes
 @onready var _cancel: Button = $Center/Panel/Rows/Confirm/No
+@onready var _garage: Button = $Center/Panel/Rows/Actions/Garage
 @onready var _back: Button = $Center/Panel/Rows/Actions/Back
 
 
@@ -26,6 +27,7 @@ func _ready() -> void:
 	_start_over.pressed.connect(_ask_to_start_over)
 	_confirm.pressed.connect(_on_confirm_pressed)
 	_cancel.pressed.connect(_show_career)
+	_garage.pressed.connect(func() -> void: GarageScreen.open(get_tree()))
 	_back.pressed.connect(func() -> void: StartScreen.open(get_tree()))
 	# A controller that was plugged in during a race becomes someone's here.
 	Controllers.current.deal()
@@ -68,6 +70,7 @@ func _show_career() -> void:
 		_show_message(("Your career cannot be opened, or is from a newer version of the game."
 				if profile.is_protected else "Your career file is damaged.")
 				+ " All other modes still work.")
+	_garage.visible = is_usable
 	_show_buttons(not is_usable, false)
 	if is_usable:
 		_get_event_button(CareerEvents.get_suggested(career)).grab_focus()
@@ -158,7 +161,7 @@ func _add_label(parent: Node, text: String, font_size: int) -> Label:
 	return label
 
 
-# Every row has one button, except for those that are side by side when there is a problem.
+# Every event has a row of its own. All other buttons are side by side in pairs.
 func _link_buttons() -> void:
 	var rows: Array[Array] = []
 	for button: Button in _cups.find_children("*", "Button", true, false):
@@ -167,7 +170,7 @@ func _link_buttons() -> void:
 	for pair: Array in [[_retry, _start_over], [_confirm, _cancel]]:
 		if (pair[0] as Button).get_parent_control().visible:
 			rows.append(pair)
-	rows.append([_back])
+	rows.append([_garage, _back] if _garage.visible else [_back])
 	var order: Array[Button] = []
 	for row: Array in rows:
 		order.append_array(row)

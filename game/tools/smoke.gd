@@ -1,11 +1,10 @@
 extends SceneTree
-## Opens the main scene and goes through all modes with the keyboard: the career, a race
-## against the computer, a time trial and a versus race, each from the start screen. Then it
-## visits the garage. Run by check.sh.
+## Opens the main scene and goes through all modes with the keyboard: the career with
+## its garage, a race against the computer, a time trial and a versus race. Run by check.sh.
 
 # Long enough to get through the three-second countdown and race for a second.
 const RACE_FRAMES := 240
-# The career screen ignores presses for its first half second.
+# The career screen and the garage ignore presses for their first half second.
 const GUARD_FRAMES := 35
 # More than everything below takes. A script error ends a function that awaits
 # without a word, and the run would go on until check.sh stops it.
@@ -51,6 +50,8 @@ func _play() -> void:
 	# The start screen has the focus on Career, and the career on its first event.
 	await _press([KEY_ENTER])
 	await _run_frames(GUARD_FRAMES)
+	if not await _visit_garage():
+		return
 	if not await _race([KEY_ENTER], CareerRace.PATH):
 		return
 	# Career in the pause panel, back to the start screen, then the button below Career.
@@ -64,23 +65,20 @@ func _play() -> void:
 	if not await _race([KEY_ESCAPE, KEY_UP, KEY_ENTER, KEY_DOWN, KEY_DOWN,
 			KEY_RIGHT, KEY_ENTER], StartScreen.VERSUS_PATH):
 		return
-	if not await _visit_garage():
-		return
 	# check.sh requires this line, so stopping early never counts as success.
 	print("CHECK OK: ran all four modes for %d frames each" % RACE_FRAMES)
 	quit(0)
 
 
-## Opens the garage and leaves it with Escape. No button leads there yet.
+## Opens the garage from the career screen and leaves it with Escape.
 func _visit_garage() -> bool:
-	GarageScreen.open(self)
-	await _run_frames(5)
+	# Up from the first event is the last row, which begins with Garage.
+	await _press([KEY_UP, KEY_ENTER])
+	await _run_frames(GUARD_FRAMES)
 	var is_open := current_scene is GarageScreen
-	_send_key(KEY_ESCAPE, true)
-	await _run_frames(2)
-	_send_key(KEY_ESCAPE, false)
-	await _run_frames(5)
-	if is_open and current_scene is StartScreen:
+	await _press([KEY_ESCAPE])
+	await _run_frames(GUARD_FRAMES)
+	if is_open and current_scene.scene_file_path == StartScreen.CAREER_PATH:
 		return true
 	printerr("ERROR: the garage did not open and close")
 	quit(1)

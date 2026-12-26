@@ -503,14 +503,14 @@ For both:
 
 ### Career screen
 
-`ui/career_screen.tscn` shows the balance and every cup with its events: laps, level, and whether each is finished, open or locked. An open event is a button that starts its race. The focus is on the first open event that is not finished.
+`ui/career_screen.tscn` shows the balance and every cup with its events: laps, level, and whether each is finished, open or locked. An open event is a button that starts its race. The focus is on the first open event that is not finished, or not won if it is the last of a cup. So after a visit to the garage, one more press starts the next race.
 
 - Locked events are greyed out and cannot get the focus.
 - Back, Escape and B lead to the start screen. The Career button in the pause panel and in the results of a career race leads here.
 - For half a second after opening, and after its buttons have changed, it ignores clicks, Enter, Space and A, like the controls screen.
 - If the career is [unusable](#career), it says so instead of showing events. Try again loads the file again. Start over asks once more, with the focus on Cancel. All other modes still work.
 - If the career came from the backup, it says that the last change may be missing, until something is saved again.
-- The garage gets a button in the row `Actions`, beside Back.
+- Garage, beside Back, opens the [garage](#garage-screen). It is hidden while the career is unusable.
 - There is room for one cup and a little more. With the cups of M7 it needs pages or scrolling.
 
 ### Controls screen
@@ -654,7 +654,7 @@ The **Practice Cup** stands in until the Rio cup of M7: First Laps on the test o
 
 **Once per race.** The results of a career race, `ui/career_results.gd`, make one `CareerReward` when they open. Its `pay()` changes balance, finished events and won cups in a single [change of the career](#career), and does nothing once that has worked. So restarting, racing again, leaving or pressing twice cannot pay again, and a race that is left before the finish pays nothing. If saving fails, nothing has changed. The results say so and offer Try again, and leaving gives the prize up.
 
-The results show the prize, the new balance and what was unlocked. The focus is on Next event after a win, on Race again after a loss, on Career after the last event, and on Try again if saving failed. Race again and Career share a row, because there is no room for another one.
+The results show the prize, the new balance and what was unlocked. The focus is on Next event after a win, on Race again after a loss, on Career after the last event, and on Try again if saving failed. Race again, Garage and Career share a row, because there is no room for another one. Garage is hidden until the prize is saved, because there is nothing new to spend and leaving gives the prize up.
 
 ## Content and storage
 
@@ -709,7 +709,7 @@ After anything but `DONE` the career is as before. The checks run on the saved c
 
 ### Garage screen
 
-`ui/garage_screen.tscn` shows everything in the catalog, with the balance, the state of each item in words, and what the item in focus would change. `GarageScreen.open(tree)` opens it. No button leads there yet, and Back opens the start screen.
+`ui/garage_screen.tscn` shows everything in the catalog, with the balance, the state of each item in words, and what the item in focus would change. `GarageScreen.open(tree)` opens it. The career screen and the results of a career race have a button for it. Back, Escape and B lead to the career screen.
 
 - **Buying takes two presses**, because credits cannot come back. The first one asks, and shows the balance that would be left. After any press on an item, that item ignores more of them for half a second, so a double press neither buys nor takes something off again. Moving away, Escape or B cancels, and so does a career that changed meanwhile.
 - **Selecting, equipping and removing take one press**, and one more undoes them.

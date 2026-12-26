@@ -33,6 +33,12 @@ text = "Next event"
 layout_mode = 2
 theme_override_constants/separation = 14
 
+[node name="Garage" type="Button" parent="ResultsScreen/Center/Panel/Rows/Others" unique_id=1429360817]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Garage"
+
 [node name="RaceAgain" parent="ResultsScreen/Center/Panel/Rows" parent_id_path=PackedInt32Array(1637769782, 1625824496) index="8" unique_id=679346703]
 size_flags_horizontal = 3
 

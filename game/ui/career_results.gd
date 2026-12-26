@@ -8,13 +8,16 @@ var _reward: CareerReward
 @onready var _retry: Button = $Center/Panel/Rows/Retry
 @onready var _next: Button = $Center/Panel/Rows/Next
 @onready var _others: HBoxContainer = $Center/Panel/Rows/Others
+@onready var _garage: Button = $Center/Panel/Rows/Others/Garage
 
 
 func _ready() -> void:
 	super()
 	# Side by side, because there is no room for another row.
 	_race_again.reparent(_others)
+	_others.move_child(_race_again, 0)
 	_menu.reparent(_others)
+	_garage.pressed.connect(func() -> void: GarageScreen.open(get_tree()))
 	_retry.pressed.connect(_on_retry_pressed)
 	_next.pressed.connect(func() -> void: CareerRace.open(get_tree(), _get_next_event()))
 
@@ -46,6 +49,8 @@ func _show_reward() -> void:
 	var next := _get_next_event()
 	_next.visible = is_paid and next != null \
 			and CareerEvents.is_open(next, Profile.current.get_career())
+	# Without the prize there is nothing new to spend, and leaving would lose it.
+	_garage.visible = is_paid
 	_link_buttons()
 	if _reward == null:
 		return
@@ -85,10 +90,13 @@ func _get_next_event() -> CareerEvent:
 	return CareerEvents.find_event((race as CareerRace).event.unlocks)
 
 
-# Left and right change between the two buttons below, up and down between the rows.
+# Left and right change between the buttons below, up and down between the rows.
 func _link_buttons() -> void:
 	var first := _retry if _retry.visible else _next
-	var order: Array[Button] = [_race_again, _menu]
+	var others: Array[Button] = [_race_again, _menu]
+	if _garage.visible:
+		others.insert(1, _garage)
+	var order: Array[Button] = others.duplicate()
 	if first.visible:
 		order.push_front(first)
 	for i: int in order.size():
@@ -96,8 +104,9 @@ func _link_buttons() -> void:
 		button.focus_next = button.get_path_to(order[(i + 1) % order.size()])
 		button.focus_previous = button.get_path_to(order[i - 1])
 		var is_first := button == first
-		_link(button, SIDE_LEFT, button if is_first else _race_again)
-		_link(button, SIDE_RIGHT, button if is_first else _menu)
+		var place := others.find(button)
+		_link(button, SIDE_LEFT, button if is_first else others[maxi(place - 1, 0)])
+		_link(button, SIDE_RIGHT, button if is_first else others[mini(place + 1, others.size() - 1)])
 		var other := button
 		if first.visible:
 			other = _race_again if is_first else first

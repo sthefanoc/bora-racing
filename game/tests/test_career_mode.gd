@@ -201,6 +201,83 @@ func test_the_whole_cup_with_the_keyboard_or_a_controller() -> void:
 			assert_eq(_status(number), "Finished")
 
 
+# With the keyboard and with a controller, from the results and from the career screen.
+func test_a_prize_buys_an_upgrade_for_the_next_race() -> void:
+	for with_controller: bool in [false, true]:
+		for from_results: bool in [true, false]:
+			_use_new_saves()
+			if with_controller:
+				_plug(true)
+			await _open(SCREEN)
+			await _run_ticks(GUARD_TICKS)
+			_accept()
+			var race := await _expect_race(1)
+			var grip := race.get_cars()[0].stats.lateral_grip
+			await _finish(race, true)
+			await _run_ticks(GUARD_TICKS)
+			_move(SIDE_BOTTOM)
+			_move(SIDE_RIGHT)
+			if not from_results:
+				_move(SIDE_RIGHT)
+				assert_eq(_focused(), "Menu")
+				_accept()
+				await _expect_scene(SCREEN)
+				await _run_ticks(GUARD_TICKS)
+				_move(SIDE_BOTTOM)
+			assert_eq(_focused(), "Garage")
+			_accept()
+			await _expect_scene(GarageScreen.PATH)
+			await _run_ticks(GUARD_TICKS)
+			assert_eq(_label("Balance"), "100 credits")
+			_move(SIDE_BOTTOM)
+			_move(SIDE_BOTTOM)
+			assert_eq(_focused(), "grip_kit")
+			# Ask, buy, take off and put on again.
+			for equipped: int in [0, 1, 0, 1]:
+				_accept()
+				assert_eq(_career().equipped_upgrades.size(), equipped)
+				await _run_ticks(GUARD_TICKS)
+			_cancel()
+			await _expect_scene(SCREEN)
+			assert_eq(_label("Balance"), "Balance: 40 credits")
+			assert_eq(_focused(), "practice_2", "one press to the next race")
+			await _run_ticks(GUARD_TICKS)
+			_accept()
+			race = await _expect_race(2)
+			assert_almost_eq(race.get_cars()[0].stats.lateral_grip, grip * 1.15, 0.01)
+			assert_eq(race.get_cars()[1].stats, TimeTrial.STATS, "the computer has the starter")
+			_relaunch()
+			assert_eq(_career().equipped_upgrades, [&"grip_kit"] as Array[StringName])
+			assert_eq(_career().credits, 40)
+		if with_controller:
+			_plug(false)
+
+
+# A slip on the way in or out neither buys anything nor starts a race.
+func test_double_presses_around_the_garage_do_nothing_more() -> void:
+	Profile.current.add_credits(500)
+	for with_mouse: bool in [false, true]:
+		await _open(SCREEN)
+		await _run_ticks(GUARD_TICKS)
+		var press := _click_at.bind(_garage_button().get_global_rect().get_center()) \
+				if with_mouse else _tap.bind(KEY_ENTER)
+		_garage_button().grab_focus()
+		for scene: String in [GarageScreen.PATH, SCREEN]:
+			press.call()
+			await _expect_scene(scene)
+			for tick: int in 20:
+				press.call()
+				await _run_ticks(1)
+			assert_eq(get_tree().current_scene.scene_file_path, scene)
+			assert_eq(_career().credits, 500)
+			await _run_ticks(GUARD_TICKS)
+			if scene == GarageScreen.PATH:
+				var back: Button = _rows().get_node(^"Back")
+				back.grab_focus()
+				if with_mouse:
+					press = _click_at.bind(back.get_global_rect().get_center())
+
+
 # From one event to the next without leaving, with cars that really drive.
 func test_automated_players_race_through_the_cup() -> void:
 	CareerRace.open(get_tree(), _event(1))
@@ -235,6 +312,12 @@ func test_losing_the_final_does_not_win_the_cup() -> void:
 	assert_false(_results_button("Next").visible, "nothing comes after it")
 	assert_eq(_career().completed_cups, [] as Array[StringName])
 	assert_eq(_career().finished_events, [&"practice_3"] as Array[StringName])
+	# With the events before it finished too, the final is the one to try again.
+	Profile.current.change(func(career: Career) -> bool:
+		career.finished_events.append_array([&"practice_1", &"practice_2"])
+		return true)
+	await _open(SCREEN)
+	assert_eq(_focused(), "practice_3")
 
 
 # As it will be with a second cup. Any other event opens the next one for the loser too.
@@ -378,6 +461,7 @@ func test_a_prize_that_cannot_be_saved_can_be_tried_again() -> void:
 		assert_eq(_result("Reward"), failure)
 		assert_eq(_focused(), "Retry")
 		assert_false(_results_button("Next").visible, "not unlocked")
+		assert_false(_results_button("Garage").visible, "nothing new to spend")
 		assert_eq(_career().credits, 0)
 		await _expect_to_fit(race)
 		await _run_ticks(GUARD_TICKS)
@@ -450,8 +534,9 @@ func test_the_results_fit_and_the_keys_reach_every_button() -> void:
 	# From, then left, right, up, down and Tab.
 	var ways: Dictionary[String, Array] = {
 		"Next": ["Next", "Next", "RaceAgain", "RaceAgain", "RaceAgain"],
-		"RaceAgain": ["RaceAgain", "Menu", "Next", "Next", "Menu"],
-		"Menu": ["RaceAgain", "Menu", "Next", "Next", "Next"],
+		"RaceAgain": ["RaceAgain", "Garage", "Next", "Next", "Garage"],
+		"Garage": ["RaceAgain", "Menu", "Next", "Next", "Menu"],
+		"Menu": ["Garage", "Menu", "Next", "Next", "Next"],
 	}
 	for number: int in [1, 2, 3]:
 		CareerRace.open(get_tree(), _event(number))
@@ -483,7 +568,8 @@ func test_only_open_events_can_be_chosen() -> void:
 		await _run_ticks(3)
 		assert_eq(get_tree().current_scene.scene_file_path, SCREEN)
 	for key: Key in [KEY_DOWN, KEY_TAB]:
-		for expected: String in ["Back", "practice_1"]:
+		for expected: String in ["Garage", "practice_1"] if key == KEY_DOWN \
+				else ["Garage", "Back", "practice_1"]:
 			_tap(key)
 			assert_eq(_focused(), expected)
 	_click(_event_button(1))
@@ -496,6 +582,7 @@ func test_both_ways_back() -> void:
 		if with == "Back":
 			await _run_ticks(GUARD_TICKS)
 			_tap(KEY_UP)
+			_tap(KEY_RIGHT)
 			assert_eq(_focused(), "Back")
 			_tap(KEY_ENTER)
 		else:
@@ -561,6 +648,10 @@ func test_an_unusable_career_can_be_tried_again() -> void:
 		assert_eq(_focused(), "Retry")
 		assert_false((_rows().get_node(^"Balance") as Label).visible)
 		assert_eq(_rows().get_node(^"Cups").get_child_count(), 0, "no events")
+		assert_false(_garage_button().visible)
+		for key: Key in [KEY_DOWN, KEY_UP]:
+			_tap(key)
+			assert_eq(_focused(), "Back" if key == KEY_DOWN else "Retry")
 		await _run_ticks(GUARD_TICKS)
 		_tap(KEY_ENTER)
 		assert_eq(_focused(), "Retry", "still unusable")
@@ -575,6 +666,7 @@ func test_an_unusable_career_can_be_tried_again() -> void:
 		_tap(KEY_ENTER)
 		assert_eq(_label("Balance"), "Balance: 70 credits")
 		assert_false((_rows().get_node(^"Problem") as Control).visible)
+		assert_true(_garage_button().visible)
 		assert_eq(_focused(), "practice_1")
 		# The second press must not start the event.
 		_tap(KEY_ENTER)
@@ -759,6 +851,7 @@ func _ask_to_start_over() -> void:
 		_tap(KEY_ENTER)
 		assert_eq(_focused(), "No")
 		assert_string_contains(_label("Message"), "Start a new career without credits?")
+		assert_false(_garage_button().visible)
 	await _run_ticks(GUARD_TICKS)
 
 
@@ -776,6 +869,10 @@ func _label(label: String) -> String:
 
 func _event_button(number: int) -> Button:
 	return _rows().get_node(^"Cups").find_child("practice_%d" % number, true, false)
+
+
+func _garage_button() -> Button:
+	return _rows().get_node(^"Actions/Garage")
 
 
 func _status(number: int) -> String:
@@ -804,12 +901,30 @@ func _run_ticks(count: int) -> void:
 
 ## Presses Enter, or A if there is a controller.
 func _accept() -> void:
+	_tap_either(KEY_ENTER, JOY_BUTTON_A)
+
+
+## Presses Escape, or B if there is a controller.
+func _cancel() -> void:
+	_tap_either(KEY_ESCAPE, JOY_BUTTON_B)
+
+
+## Presses an arrow key, or the D-pad if there is a controller.
+func _move(side: Side) -> void:
+	var keys: Array[Key] = [KEY_LEFT, KEY_UP, KEY_RIGHT, KEY_DOWN]
+	var buttons: Array[JoyButton] = [
+		JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_DOWN,
+	]
+	_tap_either(keys[side], buttons[side])
+
+
+func _tap_either(key: Key, button: JoyButton) -> void:
 	if not _has_controller:
-		_tap(KEY_ENTER)
+		_tap(key)
 		return
 	for pressed: bool in [true, false]:
 		var event := InputEventJoypadButton.new()
-		event.button_index = JOY_BUTTON_A
+		event.button_index = button
 		event.pressed = pressed
 		Input.parse_input_event(event)
 		Input.flush_buffered_events()

@@ -96,6 +96,11 @@ text = "Cancel"
 layout_mode = 2
 theme_override_constants/separation = 14
 
+[node name="Garage" type="Button" parent="Center/Panel/Rows/Actions" unique_id=1093275568]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Garage"
+
 [node name="Back" type="Button" parent="Center/Panel/Rows/Actions" unique_id=1647840011]
 layout_mode = 2
 size_flags_horizontal = 3
