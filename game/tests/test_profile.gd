@@ -401,6 +401,7 @@ func test_starting_over_can_fail_and_be_tried_again() -> void:
 		profile.moves_left = moves
 		assert_false(profile.start_over())
 		assert_eq(profile.add_credits(1), Profile.ChangeResult.UNUSABLE, "still")
+		assert_eq(_launch().load_result, Profile.LoadResult.UNUSABLE, "also after a crash")
 		profile.moves_left = 1000
 		assert_true(profile.start_over())
 		assert_eq(profile.add_credits(1), Profile.ChangeResult.SAVED)
