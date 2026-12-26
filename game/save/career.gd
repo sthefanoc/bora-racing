@@ -27,9 +27,8 @@ var owned_cars: Array[StringName] = [STARTER_STATS.id]
 var owned_upgrades: Array[StringName] = []
 ## One of [member owned_cars].
 var selected_car := STARTER_STATS.id
-## The upgrades in use on each car, all of them from [member owned_upgrades]. A car
-## without any need not be in here. The values are arrays of [StringName].
-var equipped_upgrades: Dictionary[StringName, Array] = {}
+## The upgrades in use, whichever car is selected. All are in [member owned_upgrades].
+var equipped_upgrades: Array[StringName] = []
 ## Events that were unlocked by playing. The first event of the career is open to everyone
 ## and need not be in here.
 var unlocked_events: Array[StringName] = []
@@ -61,14 +60,9 @@ func get_car_to_drive(known_cars: Array[StringName]) -> StringName:
 	return selected_car if selected_car in known_cars else STARTER_STATS.id
 
 
-## Returns the upgrades in use on [param car] that are in [param known_upgrades], the IDs
-## in the catalog.
-func get_upgrades_to_use(car: StringName, known_upgrades: Array[StringName]) -> Array[StringName]:
-	var upgrades: Array[StringName] = []
-	for id: StringName in equipped_upgrades.get(car, []):
-		if id in known_upgrades:
-			upgrades.append(id)
-	return upgrades
+## Returns the upgrades in use that are in [param known_upgrades], the IDs in the catalog.
+func get_upgrades_to_use(known_upgrades: Array[StringName]) -> Array[StringName]:
+	return equipped_upgrades.filter(func(id: StringName) -> bool: return id in known_upgrades)
 
 
 func copy() -> Career:
@@ -77,15 +71,12 @@ func copy() -> Career:
 
 ## Returns everything in a form that JSON can hold.
 func to_data() -> Dictionary:
-	var equipped: Dictionary = {}
-	for car: StringName in equipped_upgrades:
-		equipped[String(car)] = _to_strings(equipped_upgrades[car])
 	return {
 		_CREDITS: credits,
 		_OWNED_CARS: _to_strings(owned_cars),
 		_OWNED_UPGRADES: _to_strings(owned_upgrades),
 		_SELECTED_CAR: String(selected_car),
-		_EQUIPPED: equipped,
+		_EQUIPPED: _to_strings(equipped_upgrades),
 		_UNLOCKED_EVENTS: _to_strings(unlocked_events),
 		_FINISHED_EVENTS: _to_strings(finished_events),
 	}
@@ -98,9 +89,7 @@ static func from_data(data: Dictionary) -> Career:
 	career.owned_cars = _to_ids(data[_OWNED_CARS] as Array)
 	career.owned_upgrades = _to_ids(data[_OWNED_UPGRADES] as Array)
 	career.selected_car = StringName(data[_SELECTED_CAR] as String)
-	var equipped: Dictionary = data[_EQUIPPED]
-	for car: String in equipped:
-		career.equipped_upgrades[StringName(car)] = _to_ids(equipped[car] as Array)
+	career.equipped_upgrades = _to_ids(data[_EQUIPPED] as Array)
 	career.unlocked_events = _to_ids(data[_UNLOCKED_EVENTS] as Array)
 	career.finished_events = _to_ids(data[_FINISHED_EVENTS] as Array)
 	return career
@@ -115,21 +104,16 @@ static func is_valid(data: Dictionary) -> bool:
 		return false
 	if amount < 0 or amount > MOST_CREDITS or amount != floorf(amount as float):
 		return false
-	for key: String in [_OWNED_CARS, _OWNED_UPGRADES, _UNLOCKED_EVENTS, _FINISHED_EVENTS]:
+	for key: String in [_OWNED_CARS, _OWNED_UPGRADES, _EQUIPPED, _UNLOCKED_EVENTS,
+			_FINISHED_EVENTS]:
 		if not _is_id_list(data.get(key)):
 			return false
 	var cars: Array = data[_OWNED_CARS]
 	if not String(STARTER_STATS.id) in cars or not data.get(_SELECTED_CAR) in cars:
 		return false
-	if not data.get(_EQUIPPED) is Dictionary:
-		return false
-	var equipped: Dictionary = data[_EQUIPPED]
-	for car: Variant in equipped:
-		if not car in cars or not _is_id_list(equipped[car]):
+	for upgrade: String in data[_EQUIPPED]:
+		if not upgrade in data[_OWNED_UPGRADES]:
 			return false
-		for upgrade: String in equipped[car]:
-			if not upgrade in data[_OWNED_UPGRADES]:
-				return false
 	return true
 
 

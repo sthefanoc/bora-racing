@@ -19,7 +19,7 @@ func test_everything_survives_json() -> void:
 	var career := Career.from_data(data)
 	assert_eq(career.to_data(), _full())
 	assert_eq(career.credits, 340)
-	assert_eq(career.equipped_upgrades[&"light"], [&"grip_kit"] as Array[StringName])
+	assert_eq(career.equipped_upgrades, [&"pulse_gun", &"grip_kit"] as Array[StringName])
 
 
 func test_a_copy_shares_nothing() -> void:
@@ -28,8 +28,7 @@ func test_a_copy_shares_nothing() -> void:
 	other.credits = 1
 	other.owned_cars.append(&"other")
 	other.owned_upgrades.clear()
-	other.equipped_upgrades[&"light"].clear()
-	other.equipped_upgrades[&"other"] = []
+	other.equipped_upgrades.clear()
 	other.unlocked_events.clear()
 	other.finished_events.clear()
 	assert_eq(career.to_data(), _full())
@@ -57,15 +56,14 @@ func test_only_uses_what_the_game_knows() -> void:
 	career.selected_car = &"light"
 	assert_eq(career.get_car_to_drive([&"starter", &"light"]), &"light")
 	assert_eq(career.get_car_to_drive([&"starter"]), &"starter")
-	assert_eq(career.get_upgrades_to_use(&"starter", [&"grip_kit"]), [&"grip_kit"] as Array[StringName])
-	assert_eq(career.get_upgrades_to_use(&"starter", []), [] as Array[StringName])
-	assert_eq(career.get_upgrades_to_use(&"unknown", [&"grip_kit"]), [] as Array[StringName])
+	assert_eq(career.get_upgrades_to_use([&"grip_kit", &"not_owned"]), [&"grip_kit"] as Array[StringName])
+	assert_eq(career.get_upgrades_to_use([]), [] as Array[StringName])
 
 
 func test_possible_values() -> void:
 	for change: Array in [
 		["credits", 0.0], ["credits", 999999.0], ["owned_upgrades", ["grip_kit", "pulse_gun", "new"]],
-		["equipped_upgrades", {}], ["equipped_upgrades", {"starter": []}],
+		["equipped_upgrades", []], ["equipped_upgrades", ["grip_kit"]],
 		["unlocked_events", []], ["finished_events", ["from_a_newer_version"]],
 	] as Array[Array]:
 		assert_true(Career.is_valid(_with(change[0] as String, change[1])), str(change))
@@ -74,21 +72,19 @@ func test_possible_values() -> void:
 func test_impossible_values() -> void:
 	for value: Variant in [-1.0, 0.5, 1000000.0, 1e300, INF, NAN, "5", null, true, [], {}]:
 		assert_false(Career.is_valid(_with("credits", value)), "credits: %s" % [value])
-	for key: String in ["owned_cars", "owned_upgrades", "unlocked_events", "finished_events"]:
+	for key: String in ["owned_cars", "owned_upgrades", "equipped_upgrades", "unlocked_events",
+			"finished_events"]:
 		var good: Array = _full()[key]
 		for value: Variant in [null, 1.0, "starter", {}, good + [""], good + [null], good + [1.0],
 				good + [[]], good + ["São Paulo"], good + [good[0]]]:
 			assert_false(Career.is_valid(_with(key, value)), "%s: %s" % [key, value])
 	for value: Variant in [null, 1.0, "", "not_owned", ["starter"], {}]:
 		assert_false(Career.is_valid(_with("selected_car", value)), "selected: %s" % [value])
-	for value: Variant in [null, 1.0, "starter", ["starter"], {"not_owned": []}, {"starter": null},
-			{"starter": ["not_owned"]}, {"starter": "grip_kit"}, {"starter": [1.0]},
-			{"starter": ["grip_kit", "grip_kit"]}]:
-		assert_false(Career.is_valid(_with("equipped_upgrades", value)), "equipped: %s" % [value])
+	assert_false(Career.is_valid(_with("equipped_upgrades", ["not_owned"])))
+	assert_false(Career.is_valid(_with("owned_upgrades", ["grip_kit"])), "still uses the other one")
 	assert_false(Career.is_valid(_with("owned_cars", [])))
 	var without_starter := _with("owned_cars", ["light"])
 	without_starter["selected_car"] = "light"
-	without_starter["equipped_upgrades"] = {}
 	assert_false(Career.is_valid(without_starter))
 
 
@@ -111,7 +107,7 @@ func _full() -> Dictionary:
 		"owned_cars": ["starter", "light"],
 		"owned_upgrades": ["grip_kit", "pulse_gun"],
 		"selected_car": "starter",
-		"equipped_upgrades": {"starter": ["pulse_gun", "grip_kit"], "light": ["grip_kit"]},
+		"equipped_upgrades": ["pulse_gun", "grip_kit"],
 		"unlocked_events": ["rio_2", "rio_3"],
 		"finished_events": ["rio_1", "rio_2"],
 	}

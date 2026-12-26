@@ -558,13 +558,13 @@ Before raising a version, teach `SaveFile` to convert older files. Until then th
 | `owned_cars` | IDs of the cars | Always includes the starter car, the `id` in `starter_stats.tres` |
 | `owned_upgrades` | IDs of the upgrades. Each is bought once and fits every car | |
 | `selected_car` | The car for the next race | One of `owned_cars` |
-| `equipped_upgrades` | For each car, the upgrades in use | Only from `owned_cars` and `owned_upgrades`. A car can be missing if it has none |
+| `equipped_upgrades` | The upgrades in use, whichever car is selected | Only from `owned_upgrades` |
 | `unlocked_events` | Events that were unlocked by playing | The first event is open to everyone and need not be listed |
 | `finished_events` | Events that were finished at least once | |
 
 An ID consists of English letters, digits and `_`, does not begin with a digit, and is in a list only once. If anything in the file is missing or impossible, the whole file counts as damaged. A new career has zero credits, the starter car and nothing else.
 
-**Unknown IDs are kept.** An ID that the game does not know, for example from a newer version, is not a mistake and is saved again. So whoever starts a race must not use the selection as it is: `get_car_to_drive(known_cars)` and `get_upgrades_to_use(car, known_upgrades)` compare it with the IDs in the catalog, and fall back to the starter car and to no upgrade.
+**Unknown IDs are kept.** An ID that the game does not know, for example from a newer version, is not a mistake and is saved again. So whoever starts a race must not use the selection as it is: `get_car_to_drive(known_cars)` and `get_upgrades_to_use(known_upgrades)` compare it with the IDs in the catalog, and fall back to the starter car and to no upgrade.
 
 **Changing it** `Profile.current.change(edit)` is the only way. `edit` gets a `Career`, changes as much of it as it likes, and returns whether to go on. All of it is saved in one step, so a purchase or a reward cannot happen by half:
 

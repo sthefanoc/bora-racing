@@ -56,7 +56,7 @@ func test_everything_survives_a_relaunch() -> void:
 		career.owned_cars.append(&"light")
 		career.owned_upgrades.append(GRIP_KIT)
 		career.selected_car = &"light"
-		career.equipped_upgrades[&"light"] = [GRIP_KIT]
+		career.equipped_upgrades.append(GRIP_KIT)
 		career.unlocked_events.append(&"rio_2")
 		career.finished_events.append(&"rio_1")
 		return true), Profile.ChangeResult.SAVED)
@@ -64,7 +64,7 @@ func test_everything_survives_a_relaunch() -> void:
 	assert_eq(profile.load_result, Profile.LoadResult.LOADED)
 	assert_eq(profile.get_career().to_data(), {
 		"credits": 340, "owned_cars": ["starter", "light"], "owned_upgrades": ["grip_kit"],
-		"selected_car": "light", "equipped_upgrades": {"light": ["grip_kit"]},
+		"selected_car": "light", "equipped_upgrades": ["grip_kit"],
 		"unlocked_events": ["rio_2"], "finished_events": ["rio_1"],
 	})
 
