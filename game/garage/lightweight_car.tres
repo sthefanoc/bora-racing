@@ -9,5 +9,5 @@ stats = ExtResource("2_wnxyv")
 shape = PackedVector2Array(-14, -7, -6, -7, -5, -3.5, 4, -3, 5, -7, 10, -7, 10, -2, 14, -1.5, 14, 1.5, 10, 2, 10, 7, 5, 7, 4, 3, -5, 3.5, -6, 7, -14, 7)
 id = &"lightweight"
 title = "Lightweight car"
-description = "Quick away and in bends, but slower on straights and at walls."
+description = "Quick to pick up speed, but slower on long straights."
 price = 240

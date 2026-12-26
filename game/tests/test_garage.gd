@@ -192,7 +192,7 @@ func test_what_to_race_with() -> void:
 	loadout.apply_to(car)
 	for stats: CarStats in [loadout.get_stats(), car.stats] as Array[CarStats]:
 		assert_eq(stats.id, LIGHT)
-		assert_almost_eq(stats.lateral_grip, 760.0 * 1.15, 0.001)
+		assert_almost_eq(stats.lateral_grip, 700.0 * 1.15, 0.001)
 	assert_eq((car.get_node(^"Body") as Polygon2D).polygon, Catalog.find_car(LIGHT).shape)
 
 
