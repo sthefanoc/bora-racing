@@ -579,9 +579,9 @@ var result := Profile.current.change(func(career: Career) -> bool:
 | Result | Meaning |
 | --- | --- |
 | `SAVED` | Done |
-| `REFUSED` | `edit` returned false, or left an impossible career |
+| `REFUSED` | `edit` returned false, or left an impossible career. Also after a mistake in the code, which gives an error: `edit` returned no bool, or changed the profile instead of the career it got |
 | `NOT_SAVED` | The file could not be written. Offer to try again |
-| `UNUSABLE` | The career could not be loaded, see below |
+| `UNUSABLE` | The career could not be loaded, see below. This can also turn out during the change |
 
 After anything but `SAVED` the change did not happen, in memory as well, so the screen never shows credits that are gone after a relaunch. `get_career()` returns a copy to look at. The signal `changed` says when to look again.
 
@@ -589,12 +589,14 @@ After anything but `SAVED` the change did not happen, in memory as well, so the 
 
 | Result | Meaning |
 | --- | --- |
-| `NEW` | Nothing was saved yet |
-| `LOADED` | The usual case |
+| `NEW` | Nothing was saved yet, and there is no trace of a career |
+| `LOADED` | The usual case, also once a change has been saved |
 | `FROM_BACKUP` | The file was missing or damaged. The last change is lost, and the player should be told |
-| `UNUSABLE` | There is a career, but it cannot be used. If `is_protected` is true, it is from a newer version or cannot be opened right now, so it may be fine |
+| `UNUSABLE` | There is or was a career, but it cannot be used. If `is_protected` is true, it is from a newer version or it or the save folder cannot be opened right now, so it may be fine |
 
-An unusable career is never replaced by itself: `change()` refuses until the player retries with `load_saved()` or chooses `start_over()`, which renames the old files and keeps them. A file from a newer version makes the career unusable even beside a good backup, because nothing could be saved.
+An unusable career is never replaced by itself: `change()` refuses until the player retries with `load_saved()` or chooses `start_over()`, which renames the old files and keeps them. A file from a newer version makes the career unusable even beside a good backup, because nothing could be saved. If there is neither a file nor a backup, but a file that was set aside as damaged or kept, the career is unusable too: the game may have crashed before it saved a new one. After `start_over()` there is a file again, so the old ones do not matter any more.
+
+If the files get damaged while the game runs, the next change saves the career in memory again. A copy of the game that began as `NEW` has none, so for it the career becomes unusable.
 
 **Two copies of the game** can run at once. `change()` reads the file again first. If the other copy has changed the career, `edit` gets that newer one, so both changes count and the same credits cannot be spent twice. That is why `edit` has to check everything itself instead of relying on what the screen shows. There is no lock: if both save within the same few milliseconds, one change can still be lost.
 
@@ -609,16 +611,18 @@ Store shared car stats and shop definitions in Godot Resources with stable IDs. 
 | Item | ID | Price | Effect |
 | --- | --- | --- | --- |
 | Starter car | `starter` | 0 | `car/starter_stats.tres`, the car of all other modes |
-| Lightweight car | `lightweight` | 240 | `car/lightweight_stats.tres`: 350 px/s instead of 360, acceleration 320 instead of 240, `steer_rate` 4 instead of 3.5, grip 760 instead of 700, `wall_speed_loss` 0.9 instead of 0.8 |
+| Lightweight car | `lightweight` | 240 | `car/lightweight_stats.tres`: 350 px/s instead of 360, acceleration 320 instead of 240, `steer_rate` 4 instead of 3.5, `wall_speed_loss` 0.9 instead of 0.8. The grip is the same |
 | Grip kit | `grip_kit` | 60 | 15% more `lateral_grip` for any car |
 
-- **Another car** needs a `CarStats` file, a `CarModel` file with its shape, and a line in `Catalog.CARS`. **Another stat upgrade** needs an `Upgrade` file and a line in `Catalog.UPGRADES`. Its `factors` name the numbers of `CarStats` and what to multiply them by. Neither needs other code. Let Godot create the files, so that each gets its own UID.
+- **Another car** needs a `CarStats` file, a `CarModel` file with its shape, and a line in `Catalog.CARS`. **Another stat upgrade** needs an `Upgrade` file and a line in `Catalog.UPGRADES`. Its `factors` name the numbers of `CarStats` and what to multiply them by. Neither needs other code, only a line in the price test in `test_catalog.gd`. Let Godot create the files, so that each gets its own UID.
 - **Stats with upgrades** come only from `CarModel.get_stats(upgrades)`. It always returns a copy, so the shared files never change. An upgrade counts once, even if it is in the list twice. The garage shows these numbers and the race drives with them.
 - **`CarModel.apply_to(car, upgrades)`** gives a car those stats and the shape of the model. Color, tag and driver stay. Every shape fills the same 28 × 14 px collision rectangle, so no car is easier to hit or fits through a smaller gap.
 - **Time trial, versus and Race do not use the catalog.** They keep the stats of `car.tscn`. `TimeTrial.follows_rules()` accepts only the shared starter file itself, so a car from `apply_to()` never saves a best time, not even the starter without upgrades.
-- **The kit works above 200 px/s only** with the starter, and 190 px/s with the lightweight car. Below that `steer_rate` limits the turning, so slow turns feel the same. The gain then grows gradually to 15% at top speed.
+- **The kit works above 200 px/s only** with the starter, and above 175 px/s with the lightweight car. Below that `steer_rate` limits the turning, so slow turns feel the same. The gain then grows gradually to 15% at top speed.
 
-The lightweight car is quicker away and in bends, and slower on straights and along walls. On the test oval it is about 0.1 seconds per lap slower for a fast driver. With more bends the two are about even, and it helps drivers who take bends slowly. `test_garage_cars.gd` checks this on both layouts, with and without the kit. It prints the lap times and fails if they leave the limits in the file. After changing a value on purpose, compare the printed times and adjust those limits.
+The lightweight car picks up speed quicker and turns tighter in slow bends, but its top speed is lower. More grip is what the kit is for. Alone on the road, for a whole race with the start, a fast driver is 0.3 to 0.4 seconds faster with the starter on both layouts, and one who is slow in bends is 0.3 to 0.4 seconds faster with the lightweight car. In between they are even. On twistier tracks the lightweight car gains more, and on long straights the starter. Along walls the lightweight car keeps less speed, but picks it up again quicker, so a short scrape costs both about the same.
+
+`test_garage_cars.gd` drives all cars on both layouts, with and without the kit, and prints the lap times. It fails if a car is not clearly the best choice for at least one layout and level, so no car can be the best everywhere. After changing a value on purpose, compare the printed times.
 
 ### Buying and choosing
 
