@@ -6,7 +6,7 @@ Snapshot from 2026-12-26. GitHub has live status: [milestones](https://github.co
 
 [M5 · Career and garage](https://github.com/sthefanoc/bora-racing/milestone/6): earn credits, buy cars and upgrades, and go through a cup of events. The owner approved starting it with the prizes and prices in the [design](design.md#progression) as first values.
 
-[M4 · Computer opponents](https://github.com/sthefanoc/bora-racing/milestone/5): race against the computer. All its tasks, BR-052 to BR-062, are done and on `staging`. In its [exit check](simulations/2026-12-25-computer-races.md) every computer car finished every race, without help. M4 now waits for the owner's playtest, step 3 of the [next tasks](#next-recommended-tasks).
+[M4 · Computer opponents](https://github.com/sthefanoc/bora-racing/milestone/5): race against the computer. All its tasks, BR-052 to BR-062, are done and on `staging`. In its [exit check](simulations/2026-12-25-computer-races.md) every computer car finished every race, without help. M4 now waits for the owner's playtest, number 2 of the [next tasks](#next-recommended-tasks).
 
 [M3 · Local multiplayer](https://github.com/sthefanoc/bora-racing/milestone/4), where two people race and rematch on one screen, is built but not complete. It waits for the owner's playtest with two people, BR-051 ([#90](https://github.com/sthefanoc/bora-racing/issues/90)). The version to test, and the candidate for its promotion to `production`, is `087725f` on `staging`, the last commit before M4.
 
@@ -112,13 +112,38 @@ The second playtest, on 2026-12-24, led to no changes. The owner found the count
 
 ## Next recommended tasks
 
-1. As soon as the owner has a computer: BR-051 · Playtest with two people ([#90](https://github.com/sthefanoc/bora-racing/issues/90)), on `087725f`. The automated versus race it asks for came with BR-048. Ask whether 30 seconds is the right time to wait for the second player. Use the [playtest page of that commit](https://github.com/sthefanoc/bora-racing/blob/087725f/docs/playtests/README.md), not the newest one, but skip its commands for getting the newest version. Instead, with Godot closed, run `git fetch` and `git switch --detach 087725f` in the project folder, and afterwards `git switch staging`. If Git refuses to switch, stop and ask for help; nothing is lost.
-2. On the newest `staging`, try a real controller with the [controller test](playtests/README.md#5-controller-test), and step 10 of the [playtest instructions](playtests/README.md#3-what-to-try) on a Mac: are the key names right, and are new keys kept after a relaunch?
-3. Play against the computer, step 8 of the same instructions. The owner decides whether the end of the race feels right: it ends with the player's finish, without a time limit. Also:
-   - Race each level. Is easy too slow, or normal too hard? Between them is the biggest gap. A `cornering` of about 0.75 for normal would make it smaller. The owner chooses the [final values](architecture.md#difficulty).
-   - Block the computer's car on purpose and watch it get away. Then try to hold it up for as long as you can. In a test, a driver that copied each of its moves at once could do so without end, but one that reacted as fast as a person cost it only 0.6 seconds.
-4. Without the owner: [#141](https://github.com/sthefanoc/bora-racing/issues/141), because the owner should play the career only after it, and BR-076 ([#135](https://github.com/sthefanoc/bora-racing/issues/135)). Those are the last tasks of M5.
-5. After the playtest: collisions that cost speed depending on where a car was hit ([#92](https://github.com/sthefanoc/bora-racing/issues/92)).
+### For the owner
+
+The playtests, in this order. Each can be done on another day. Send the answers in any form, or use the [report](playtests/README.md#4-write-it-down).
+
+| | What | Needs | Version | Time |
+| --- | --- | --- | --- | --- |
+| 1 | [Career session](playtests/README.md#6-career-session) (M5) | Only you | Newest `staging`, once #141 and BR-076 are merged | 20 min |
+| 2 | [Step 8](playtests/README.md#3-what-to-try), against the computer (M4), and step 10, your own keys | Only you | Newest `staging` | 15 min |
+| 3 | [Controller test](playtests/README.md#5-controller-test) | Xbox controller. A second person for step 6 | Newest `staging` | 10 min |
+| 4 | Two players, BR-051 ([#90](https://github.com/sthefanoc/bora-racing/issues/90)) (M3) | A second person | `087725f` | 20 min |
+
+1 and 2 need nothing but the Mac. If someone is there to play with, begin with 4, because M3 has waited the longest and its promotion to `production` depends on it.
+
+**For 2**, also:
+
+- Is easy too slow, or normal too hard? Between them is the biggest gap. A `cornering` of about 0.75 for normal would make it smaller. The owner chooses the [final values](architecture.md#difficulty).
+- Does it feel right that the race ends when you finish, without a time limit?
+- Block the computer's car on purpose and watch it get away. Then hold it up for as long as you can.
+
+**For 4**, use the version from before the computer opponents. With Godot closed, type this in the project folder:
+
+```sh
+git fetch
+git switch --detach 087725f
+```
+
+Follow the [playtest page of that version](https://github.com/sthefanoc/bora-racing/blob/087725f/docs/playtests/README.md), but skip its commands for getting the newest one. Two questions matter most: is 30 seconds the right time to wait for the second player, and how do bumps feel? They are to cost speed later, depending on where a car was hit ([#92](https://github.com/sthefanoc/bora-racing/issues/92)). Afterwards go back with `git switch staging`. If Git refuses to switch, stop and ask for help; nothing is lost.
+
+### For development
+
+- After playtest 4: collisions that cost speed depending on where a car was hit ([#92](https://github.com/sthefanoc/bora-racing/issues/92)).
+- After playtest 1: decide on the suggestions of the [economy report](simulations/2026-12-26-career-economy.md).
 
 Still open from BR-023 ([#24](https://github.com/sthefanoc/bora-racing/issues/24)): someone new to Godot follows the [playtest instructions](playtests/README.md) from start to finish. The owner's playtest used a short version of them.
 
