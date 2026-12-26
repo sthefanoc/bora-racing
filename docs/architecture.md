@@ -604,7 +604,25 @@ Store shared car stats and shop definitions in Godot Resources with stable IDs. 
 
 The [career](#career) is in `profile.json`. If loading or saving it fails, show a retry option. Best times stay in their own file, so a problem with one does not affect the other.
 
-Limits of what is saved today:
+### Cars and upgrades
+
+`Catalog` in `garage/catalog.gd` lists everything that can be owned. Every item is a `ShopItem` with an ID, a title, a short description and a price in credits. `find_car(id)` and `find_upgrade(id)` return null for an unknown ID, because a save can name an item that no longer exists.
+
+| Item | ID | Price | Effect |
+| --- | --- | --- | --- |
+| Starter car | `starter` | 0 | `car/starter_stats.tres`, the car of all other modes |
+| Lightweight car | `lightweight` | 240 | `car/lightweight_stats.tres`: 350 px/s instead of 360, acceleration 320 instead of 240, `steer_rate` 4 instead of 3.5, grip 760 instead of 700, `wall_speed_loss` 0.9 instead of 0.8 |
+| Grip kit | `grip_kit` | 60 | 15% more `lateral_grip` for any car |
+
+- **Another car** needs a `CarStats` file, a `CarModel` file with its shape, and a line in `Catalog.CARS`. **Another stat upgrade** needs an `Upgrade` file and a line in `Catalog.UPGRADES`. Its `factors` name the numbers of `CarStats` and what to multiply them by. Neither needs other code. Let Godot create the files, so that each gets its own UID.
+- **Stats with upgrades** come only from `CarModel.get_stats(upgrades)`. It always returns a copy, so the shared files never change. An upgrade counts once, even if it is in the list twice. The garage shows these numbers and the race drives with them.
+- **`CarModel.apply_to(car, upgrades)`** gives a car those stats and the shape of the model. Color, tag and driver stay. Every shape fills the same 28 × 14 px collision rectangle, so no car is easier to hit or fits through a smaller gap.
+- **Time trial, versus and Race do not use the catalog.** They keep the stats of `car.tscn`. `TimeTrial.follows_rules()` accepts only the shared starter file itself, so a car from `apply_to()` never saves a best time, not even the starter without upgrades.
+- **The kit works above 200 px/s only** with the starter, and 190 px/s with the lightweight car. Below that `steer_rate` limits the turning, so slow turns feel the same. The gain then grows gradually to 15% at top speed.
+
+The lightweight car is quicker away and in bends, and slower on straights and along walls. On the test oval it is about 0.1 seconds per lap slower for a fast driver. With more bends the two are about even, and it helps drivers who take bends slowly. `test_garage_cars.gd` checks this on both layouts, with and without the kit. It prints the lap times and fails if they leave the limits in the file. After changing a value on purpose, compare the printed times and adjust those limits.
+
+### Limits of saving
 
 - **Best times know only the track.** After a change to the car stats or to a layout that keeps its `id`, the old times stay, and may be impossible to beat. Decide then whether to give the layout a new `id` or to drop the old times.
 - **No lock.** Two copies of the game that run at once share the files, and one can undo what the other saved. For best times that is acceptable. The career [reads its file again](#career) before each change.

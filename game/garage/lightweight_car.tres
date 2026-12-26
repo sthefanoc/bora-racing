@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CarModel" format=3 uid="uid://w01s6ua4xqsf"]
+
+[ext_resource type="Script" uid="uid://g3tejy2mfvta" path="res://garage/car_model.gd" id="1_msj23"]
+[ext_resource type="Resource" uid="uid://wlu0d44wr5je" path="res://car/lightweight_stats.tres" id="2_wnxyv"]
+
+[resource]
+script = ExtResource("1_msj23")
+stats = ExtResource("2_wnxyv")
+shape = PackedVector2Array(-14, -7, -6, -7, -5, -3.5, 4, -3, 5, -7, 10, -7, 10, -2, 14, -1.5, 14, 1.5, 10, 2, 10, 7, 5, 7, 4, 3, -5, 3.5, -6, 7, -14, 7)
+id = &"lightweight"
+title = "Lightweight car"
+description = "Quick away and in bends, but slower on straights and at walls."
+price = 240
