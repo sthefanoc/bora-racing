@@ -1,6 +1,6 @@
 # Progress
 
-Snapshot from 2026-12-26. GitHub has live status: [milestones](https://github.com/sthefanoc/bora-racing/milestones), [issues](https://github.com/sthefanoc/bora-racing/issues), [pull requests](https://github.com/sthefanoc/bora-racing/pulls). Update this page at meaningful handoffs. Task BR-NNN is issue NNN + 1 for BR-001 to BR-024, so BR-010 is #11. The M2 tasks, BR-025 to BR-039, are issues #51 to #65, which is NNN + 26. The M3 tasks, BR-040 to BR-051, are #79 to #90, which is NNN + 39. The follow-up on speed loss when cars collide is #92. The M4 tasks, BR-052 to BR-062, are #104 to #114, which is NNN + 52. The M5 tasks, BR-063 to BR-076, are #122 to #135, which is NNN + 59. BR-077 onward has no issues yet; they are created as each milestone approaches.
+Snapshot from 2026-12-27. GitHub has live status: [milestones](https://github.com/sthefanoc/bora-racing/milestones), [issues](https://github.com/sthefanoc/bora-racing/issues), [pull requests](https://github.com/sthefanoc/bora-racing/pulls). Update this page at meaningful handoffs. Task BR-NNN is issue NNN + 1 for BR-001 to BR-024, so BR-010 is #11. The M2 tasks, BR-025 to BR-039, are issues #51 to #65, which is NNN + 26. The M3 tasks, BR-040 to BR-051, are #79 to #90, which is NNN + 39. The follow-up on speed loss when cars collide is #92. The M4 tasks, BR-052 to BR-062, are #104 to #114, which is NNN + 52. The M5 tasks, BR-063 to BR-076, are #122 to #135, which is NNN + 59. BR-077 onward has no issues yet; they are created as each milestone approaches.
 
 ## Current milestone
 
@@ -78,10 +78,10 @@ M5 tasks merged to `staging`:
 - BR-071 + BR-072 + BR-073 · Purchases, ownership and racing with what was bought ([#138](https://github.com/sthefanoc/bora-racing/pull/138))
 - BR-074 + BR-075 · Garage screen that shows what each item would change ([#139](https://github.com/sthefanoc/bora-racing/pull/139)), reached from the career since #140
 - BR-066 + BR-068 · [Career mode](architecture.md#career-mode): events, a placeholder cup, prizes and unlocks ([#140](https://github.com/sthefanoc/bora-racing/pull/140))
+- [#141](https://github.com/sthefanoc/bora-racing/issues/141) · The computer gets past players who are slow only in bends ([#142](https://github.com/sthefanoc/bora-racing/pull/142)). Careful players can still hold up easy, and sometimes normal, for a whole race on the switchback
 
 ## Active tasks
 
-- A computer car cannot pass a player who is slow only in bends ([#141](https://github.com/sthefanoc/bora-racing/issues/141)). To be done before the owner plays the career
 - BR-076 · Test the economy and saving, the last M5 task ([#135](https://github.com/sthefanoc/bora-racing/issues/135))
 
 The M3 and M4 playtests wait for the owner.
@@ -118,7 +118,7 @@ The playtests, in this order. Each can be done on another day. Send the answers 
 
 | | What | Needs | Version | Time |
 | --- | --- | --- | --- | --- |
-| 1 | [Career session](playtests/README.md#6-career-session) (M5) | Only you | Newest `staging`, once #141 and BR-076 are merged | 20 min |
+| 1 | [Career session](playtests/README.md#6-career-session) (M5) | Only you | Newest `staging`, once BR-076 is merged | 20 min |
 | 2 | [Step 8](playtests/README.md#3-what-to-try), against the computer (M4), and step 10, your own keys | Only you | Newest `staging` | 15 min |
 | 3 | [Controller test](playtests/README.md#5-controller-test) | Xbox controller. A second person for step 6 | Newest `staging` | 10 min |
 | 4 | Two players, BR-051 ([#90](https://github.com/sthefanoc/bora-racing/issues/90)) (M3) | A second person | `087725f` | 20 min |
@@ -143,6 +143,7 @@ Follow the [playtest page of that version](https://github.com/sthefanoc/bora-rac
 ### For development
 
 - After playtest 4: collisions that cost speed depending on where a car was hit ([#92](https://github.com/sthefanoc/bora-racing/issues/92)).
+- Before the first circuit of M7 with narrow roads: a least road width, or better passing where there is little room ([#143](https://github.com/sthefanoc/bora-racing/issues/143)).
 - After playtest 1: decide on the suggestions of the [economy report](simulations/2026-12-26-career-economy.md).
 
 Still open from BR-023 ([#24](https://github.com/sthefanoc/bora-racing/issues/24)): someone new to Godot follows the [playtest instructions](playtests/README.md) from start to finish. The owner's playtest used a short version of them.

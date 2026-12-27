@@ -183,6 +183,7 @@ About 20 minutes, alone, with the keyboard or a controller. Get the newest versi
 4. **Switchback** Race the second event.
    - *Can you find the clock and the laps while driving? They are in another place than on the first track.*
    - *Does it feel harder than First Laps?*
+   - Drive slowly through the hairpins, with the computer behind you. *Does it look natural when it passes?*
 5. **Quit in between** Choose **Quit** in the main menu and press Play again. Are your credits, your kit and the open events still there?
 6. **Practice Final** Race it until you win, or five times.
    - *Is it too hard, too easy or right? How many tries did you need?*
