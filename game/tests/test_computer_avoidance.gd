@@ -15,6 +15,22 @@ const LEVELS: Array[Difficulty] = [
 	preload("res://race/difficulty/hard.tres"),
 ]
 const TICK := 1.0 / 60.0
+## For [member Careful.share]: with these, a lap takes about 1, 2 and 3 seconds longer than
+## the computer needs at that level. On the oval, which has a single tight bend, nobody can
+## lose more than 2.3 to 2.9 seconds to normal and hard, so the last ones there are the
+## slowest that make a difference.
+const CAREFUL_SHARES: Dictionary[String, Dictionary] = {
+	OVAL: {
+		&"easy": [0.72, 0.63, 0.55],
+		&"normal": [0.71, 0.59, 0.37],
+		&"hard": [0.67, 0.56, 0.37],
+	},
+	SWITCHBACK: {
+		&"easy": [0.92, 0.85, 0.8],
+		&"normal": [0.89, 0.82, 0.76],
+		&"hard": [0.83, 0.77, 0.71],
+	},
+}
 
 var _track: Track
 var _line: Path2D
@@ -33,6 +49,19 @@ class Slow extends Blind:
 
 	func _hold_speed(car: Car, target: float) -> void:
 		super(car, minf(target, fastest))
+
+
+## Drives like a computer that is alone, but takes the tight bends slower.
+class Careful extends Blind:
+	## Speed in tight bends, as a share of the usual one.
+	var share := 1.0
+
+	func _get_bend_beside(bend: float) -> float:
+		var tightness := super(bend)
+		# As fast as ever where nobody has to brake. The speed in a bend goes with the root.
+		if STARTER.get_bend_speed(tightness) >= STARTER.max_speed:
+			return tightness
+		return tightness / (share * share)
 
 
 ## Counts for how many ticks a car touches others. It has to look before the cars are moved
@@ -166,6 +195,59 @@ func test_finishes_passing_a_car_that_gets_faster() -> void:
 	assert_eq(traffic.side, 0.0, "starts afresh")
 
 
+# On a straight after a bend, both are equally fast. It waits there for the next bend.
+func test_stays_out_for_a_while_behind_a_car_that_was_slower() -> void:
+	var traffic := Traffic.new()
+	var me := _see(0.0, 0.0, 300.0)
+	_update(traffic, me, [_see(60.0, 0.0, 250.0)], 60)
+	assert_almost_eq(absf(traffic.side), 22.0, 0.1)
+	_update(traffic, me, [_see(60.0, 0.0, 300.0)], 60 * 3)
+	assert_almost_eq(absf(traffic.side), 22.0, 0.1, "after 3 seconds")
+	_update(traffic, me, [_see(60.0, 0.0, 300.0)], 60 * 2)
+	assert_eq(traffic.side, 0.0, "after 5 seconds")
+
+
+func test_does_not_stay_out_far_behind_a_car() -> void:
+	for free: float in [65.0, 75.0] as Array[float]:
+		var traffic := Traffic.new()
+		var me := _see(0.0, 0.0, 300.0)
+		_update(traffic, me, [_see(60.0, 0.0, 200.0)], 60)
+		_update(traffic, me, [_see(28.0 + free, 0.0, 300.0)], 60)
+		assert_eq(traffic.side != 0.0, free == 65.0, "%d px between the bumpers" % free)
+
+
+func test_only_stays_out_for_the_car_that_was_slower() -> void:
+	var traffic := Traffic.new()
+	var me := _see(0.0, 0.0, 300.0)
+	_update(traffic, me, [_see(60.0, 0.0, 200.0)], 60)
+	var another := _see(60.0, 0.0, 300.0)
+	another.id = 1
+	_update(traffic, me, [another], 60)
+	assert_eq(traffic.side, 0.0)
+
+
+func test_being_beside_a_car_is_not_a_reason_to_stay_out_behind_it() -> void:
+	var traffic := Traffic.new()
+	var me := _see(0.0, 22.0, 300.0)
+	_update(traffic, me, [_see(0.0, 0.0, 290.0)], 60)
+	_update(traffic, me, [_see(60.0, 0.0, 300.0)], 60)
+	assert_eq(traffic.side, 0.0, "it was never clearly slower")
+
+
+# Cars swing out before a bend and come back in it.
+func test_does_not_go_for_a_gap_on_the_line_that_will_close() -> void:
+	for side: float in [-25.0, 25.0] as Array[float]:
+		for speed: float in [0.0, 200.0] as Array[float]:
+			var traffic := Traffic.new()
+			_update(traffic, _see(0.0, 0.0, 300.0), [_see(100.0, side, speed)], 60)
+			var wanted := -signf(side) * 22.0 if speed > 0.0 else 0.0
+			assert_almost_eq(traffic.side, wanted, 0.1, "at %d px and %d px/s" % [side, speed])
+	# Once it is beside or behind, only the place where it is counts.
+	var beside := Traffic.new()
+	_update(beside, _see(0.0, 0.0, 300.0), [_see(-10.0, 25.0, 200.0)], 60)
+	assert_eq(beside.side, 0.0)
+
+
 func test_slows_down_for_a_car_it_cannot_pass() -> void:
 	var limits: Array[float] = []
 	for gap: float in [400.0, 200.0, 100.0, 30.0] as Array[float]:
@@ -213,6 +295,8 @@ func test_sees_a_car_as_it_is_on_the_road() -> void:
 	car.velocity = car.transform.x * 80.0
 	var seen := Sighting.of(car, _line, _place_of(spot.origin))
 	seen.find_edges(_line)
+	assert_eq(seen.id, Sighting.of(car, _line, 0.0).id, "the same car")
+	assert_ne(seen.id, 0)
 	assert_almost_eq(seen.gap, 100.0, 0.5)
 	assert_almost_eq(seen.side, 15.0, 0.5, "left is positive")
 	assert_almost_eq(seen.speed, 80.0, 0.5)
@@ -267,7 +351,8 @@ func test_a_bend_is_tighter_on_the_inside() -> void:
 	var pilot: ComputerDriver = autofree(ComputerDriver.new())
 	pilot._side = -40.0
 	assert_almost_eq(1.0 / pilot._get_bend_beside(0.01), 60.0, 0.1, "right of a bend to the right")
-	assert_almost_eq(1.0 / pilot._get_bend_beside(-0.01), 140.0, 0.1, "right of a bend to the left")
+	assert_almost_eq(1.0 / pilot._get_bend_beside(-0.01), 120.0, 0.1,
+			"right of a bend to the left, where only half of the 40 px count")
 
 
 # At every level, on straights, in bends and in the hairpin, left, right and in the middle.
@@ -336,6 +421,20 @@ func test_overtakes_a_slow_car() -> void:
 		assert_eq(hits[0], 0, "gets past without touching")
 		assert_gt(hits[1], 100, "pushes if it does not look")
 		assert_lt(times[0], times[1] - 30, "and is faster like this")
+
+
+# As fast as the computer on the straights, so there is no advantage to see there.
+func test_passes_a_player_who_is_slow_only_in_bends() -> void:
+	for path: String in LAYOUTS:
+		for level: Difficulty in LEVELS:
+			var seconds: Array[float] = []
+			for share: float in CAREFUL_SHARES[path][level.id]:
+				seconds.append(await _time_to_pass(path, level, share))
+			gut.p("%s, %s: past after %.1f, %.1f and %.1f s" % ([path.get_file(), level.id] + seconds))
+			if level.id == &"easy":
+				# One who is just a second slower may keep this level behind for a whole race.
+				seconds.remove_at(0)
+			assert_does_not_have(seconds, INF, "%s, %s: gets past" % [path, level.id])
 
 
 func test_brakes_behind_cars_that_block_the_whole_road() -> void:
@@ -407,6 +506,28 @@ func _see(gap: float, side: float, speed: float) -> Sighting:
 	seen.left_edge = 70.0
 	seen.right_edge = -70.0
 	return seen
+
+
+## Lets the computer start 80 px behind a [Careful] player. Returns after how many seconds it
+## is well past, or INF if it is not within a race.
+func _time_to_pass(path: String, level: Difficulty, share: float) -> float:
+	await _add_track(path)
+	var player := Careful.new()
+	player.share = share
+	_add_car(_on_line(180.0), player, level)
+	var computer := ComputerDriver.new()
+	_add_car(_on_line(100.0), computer, level)
+	var seconds := INF
+	var race_way := _length * Race.LAP_COUNT
+	for tick: int in 60 * 90:
+		await _run_ticks(1)
+		if computer._way > player._way + 80.0 + 60.0:
+			seconds = tick * TICK
+			break
+		if player._way > race_way:
+			break
+	_track.free()
+	return seconds
 
 
 ## Lets the cars drive until the lap is done, and returns how many ticks it took.

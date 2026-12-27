@@ -11,6 +11,12 @@ const SEEN_AHEAD_TIME := 1.6
 ## It only begins to pass a car that is slower by more than this, in px/s. Else it would
 ## swing out behind an equal one in every bend.
 const LEAST_ADVANTAGE := 20.0
+## Once a car was slower by that much, the driver stays out beside its path for up to this
+## many seconds, even while both are equally fast. So it is not stuck behind a player who
+## only loses time in bends: it can brake later beside the player for the next one.
+const MEMORY_TIME := 4.0
+## But only up to this distance, in px between the bumpers. Farther back it takes the line.
+const STAY_OUT_GAP := 70.0
 ## It stops to matter when it is this far behind, in px between the bumpers.
 const CLEAR_GAP := 6.0
 ## Room to leave beside another car, and beside a wall, in px. It never holds its place
@@ -28,7 +34,8 @@ const BRAKE_SHARE := 0.7
 ## Distance to a car that it cannot pass, in px between the bumpers.
 const FOLLOW_GAP := 10.0
 ## It drives at least this fast while there is a way past, in px/s. A car that stands still
-## cannot steer around anything.
+## cannot steer around anything. A car that is slower than this may also stay where it is,
+## while a faster one will probably come back to the line.
 const CRAWL_SPEED := 60.0
 
 ## Where to drive, as the side of the line. 0 without other cars.
@@ -38,6 +45,8 @@ var speed_limit := INF
 
 # The side that it is changing over to.
 var _goal := 0.0
+# For how many more seconds it remembers that a car was slower, by the car's ID.
+var _slower_cars: Dictionary[int, float] = {}
 # Whether there is room beside every car that matters.
 var _has_way := false
 
@@ -46,6 +55,7 @@ var _has_way := false
 func clear() -> void:
 	side = 0.0
 	_goal = 0.0
+	_slower_cars.clear()
 	speed_limit = INF
 
 
@@ -54,6 +64,8 @@ func clear() -> void:
 func update(me: Sighting, others: Array[Sighting], slowing: float, delta: float) -> void:
 	var relevant: Array[Sighting] = []
 	speed_limit = INF
+	for id: int in _slower_cars:
+		_slower_cars[id] -= delta
 	for other: Sighting in others:
 		if _matters(me, other):
 			relevant.append(other)
@@ -66,16 +78,20 @@ func update(me: Sighting, others: Array[Sighting], slowing: float, delta: float)
 
 
 ## Returns whether to think of [param other] at all. One that is just as fast does not matter
-## while it is ahead, and none does once it is behind.
+## while it is ahead, unless it was slower a moment ago, and none does once it is behind.
 func _matters(me: Sighting, other: Sighting) -> bool:
 	var length := me.half_length + other.half_length
 	if other.gap < 0.0:
 		return -other.gap < length + CLEAR_GAP
 	var free := other.gap - length
 	var faster_by := other.own_speed - other.speed
-	if _goal == 0.0:
-		faster_by -= LEAST_ADVANTAGE
-	return free < 0.0 or free < faster_by * SEEN_AHEAD_TIME
+	var advantage := faster_by - LEAST_ADVANTAGE
+	if advantage > 0.0 and free < advantage * SEEN_AHEAD_TIME:
+		_slower_cars[other.id] = MEMORY_TIME
+	# While it is already passing, a smaller advantage is enough.
+	if free < 0.0 or free < (faster_by if _goal != 0.0 else advantage) * SEEN_AHEAD_TIME:
+		return true
+	return free < STAY_OUT_GAP and _slower_cars.get(other.id, 0.0) > 0.0
 
 
 ## Returns the highest speed at which the car can still slow down behind another one, or
@@ -103,8 +119,9 @@ func _choose_side(me: Sighting, cars: Array[Sighting]) -> float:
 		left_edge = minf(left_edge, other.left_edge - me.half_width - WALL_ROOM)
 		right_edge = maxf(right_edge, other.right_edge + me.half_width + WALL_ROOM)
 		var room := me.half_width + other.half_width + SIDE_ROOM
-		choices.append(_guess_side(me, other) + room)
-		choices.append(_guess_side(me, other) - room)
+		var path := _guess_path(me, other)
+		choices.append(path.y + room)
+		choices.append(path.x - room)
 	var best := _goal
 	var lowest := INF
 	for choice: float in choices:
@@ -125,16 +142,23 @@ func _choose_side(me: Sighting, cars: Array[Sighting]) -> float:
 
 ## Returns whether [param other] is in the way of driving at the side [param choice].
 func _is_blocked(choice: float, me: Sighting, other: Sighting) -> bool:
-	var there := _guess_side(me, other)
+	var path := _guess_path(me, other)
 	var is_beside := absf(other.gap) < me.half_length + other.half_length
 	# It cannot change to the far side through a car that is right beside it.
-	if is_beside and signf(choice - there) != signf(me.side - other.side):
+	if is_beside and signf(choice - other.side) != signf(me.side - other.side):
 		return true
 	# A little less than for the choices themselves, because of rounding.
-	return absf(choice - there) < me.half_width + other.half_width + SIDE_ROOM - 0.01
+	var room := me.half_width + other.half_width + SIDE_ROOM - 0.01
+	return choice > path.x - room and choice < path.y + room
 
 
-## Returns where the other car probably is when this one gets there.
-func _guess_side(me: Sighting, other: Sighting) -> float:
+## Returns between which sides the other car probably is when this one gets there: x is the
+## right one and y the left one.
+func _guess_path(me: Sighting, other: Sighting) -> Vector2:
+	if other.gap > 0.0 and other.speed > CRAWL_SPEED:
+		# Cars swing to the side for a bend and then come back to the line. The gap that this
+		# leaves there closes again, so going for it would end behind the other car.
+		return Vector2(minf(other.side, 0.0), maxf(other.side, 0.0))
 	var closing := maxf(me.speed - other.speed, 1.0)
-	return other.side + other.side_speed * clampf(other.gap / closing, 0.0, GUESS_TIME)
+	var there := other.side + other.side_speed * clampf(other.gap / closing, 0.0, GUESS_TIME)
+	return Vector2(there, there)
