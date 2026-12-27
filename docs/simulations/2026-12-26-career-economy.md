@@ -2,12 +2,18 @@
 
 What the first prizes and prices lead to, from [simulated careers](../testing.md#career-simulations): six kinds of computer-driven players, from a beginner to one as good as the hard computer.
 
-**These numbers are provisional.** They are from before the computer learned to pass slower cars ([#141](https://github.com/sthefanoc/bora-racing/issues/141)), on commit `a951343`, and will be replaced.
+**These numbers are provisional.** They are from before the computer learned to pass slower cars ([#141](https://github.com/sthefanoc/bora-racing/issues/141)), on commit `d5ae7fd`, and will be replaced.
 
-- **Every event can be won with the starter and no upgrades.** It takes a good driver: the final is out of reach for half of the players.
-- **Nobody runs out of credits or gets locked out.** Finishing opens the next event and pays at least 60. But the three weaker players never won the cup in 25 races, and buying everything did not change that.
-- **Everything is bought soon**: after 3 to 5 races, or 2 to 5 minutes of driving.
-- **The lightweight car costs the good players the final.** The best two won 32 of 40 finals with the starter, and none with the lightweight car, both without the kit.
+This page first says what the numbers show, and then what could be [changed](#options-for-the-levels). Nothing was changed.
+
+## What the numbers show
+
+- **Every event can be won with the starter and no upgrades**, but the final only by a good driver.
+- **Nobody runs out of credits or gets locked out.** Finishing opens the next event and pays at least 60.
+- **Half of the players never won the cup.** The three weaker ones did not in 25 races, and buying everything did not change that.
+- **Everything is bought soon**: after 3 to 5 races, or 2 to 5 minutes of driving. Winning all three events pays exactly the 300 credits that everything costs.
+- **The lightweight car costs the good players the final.** The best two won 32 of 40 finals with the starter and none with the lightweight car, both without the kit.
+- **"Good" won more finals than "Very good", because of #141.** "Very good" is the faster one: alone on the road it needs 40.1 seconds, "Good" 40.5. But the computer could not pass players who are slow only in bends, so it stayed behind "Good". With the fix, "Very good" won 34 of 40 finals and "Good" 15.
 
 Prizes are 100 for a win and 60 for second place. The grip kit costs 60 and the lightweight car 240.
 
@@ -57,19 +63,52 @@ Averages of 10 careers per row: how many races it took, and how many minutes of 
 
 Minutes are without menus, so real careers take longer.
 
+## Options for the levels
+
+Measured, but not in the game. Wins in 5 races with the starter and no upgrades, and the cups won in 2 careers that buy the kit first:
+
+**Wins on the Switchback**
+
+| Option | Beginner | Slow | Average | Practiced | Good | Very good |
+| --- | --- | --- | --- | --- | --- | --- |
+| As it is | 0 | 0 | 0 | 3 | 5 | 5 |
+| 1. Normal at `cornering` 0.75 | 0 | 0 | 0 | 5 | 5 | 5 |
+| 2. Final: 3 laps, normal | 0 | 0 | 0 | 3 | 5 | 5 |
+| 3. Both | 0 | 0 | 0 | 5 | 5 | 5 |
+
+**Wins in the final**
+
+| Option | Beginner | Slow | Average | Practiced | Good | Very good |
+| --- | --- | --- | --- | --- | --- | --- |
+| As it is | 0 | 0 | 0 | 1 | 5 | 2 |
+| 1. Normal at `cornering` 0.75 | 0 | 0 | 0 | 1 | 5 | 2 |
+| 2. Final: 3 laps, normal | 0 | 0 | 0 | 3 | 5 | 5 |
+| 3. Both | 0 | 0 | 1 | 5 | 5 | 5 |
+
+**Cups won**
+
+| Option | Beginner | Slow | Average | Practiced | Good | Very good |
+| --- | --- | --- | --- | --- | --- | --- |
+| As it is | 0 | 0 | 0 | 2, after 3.5 races | 2, after 3.0 races | 2, after 3.0 races |
+| 1. Normal at `cornering` 0.75 | 0 | 0 | 0 | 2, after 3.5 races | 2, after 3.0 races | 2, after 3.0 races |
+| 2. Final: 3 laps, normal | 0 | 0 | 2, after 9.5 races | 2, after 3.0 races | 2, after 3.0 races | 2, after 3.0 races |
+| 3. Both | 0 | 0 | 2, after 5.0 races | 2, after 3.0 races | 2, after 3.0 races | 2, after 3.0 races |
+
+In options 2 and 3 the final is a race of three laps against the normal level instead of five against hard. Option 1 changes normal in the race mode too.
+
 ## Suggestions
 
-Nothing was changed. The owner decides, best after the [career session](../playtests/README.md#6-career-session).
+These are opinions. The owner decides, best after the [career session](../playtests/README.md#6-career-session).
 
-1. **Prices: keep them for now.** The kit after the first race is a good start, even after a loss. A player who wins every race earns exactly the 300 credits that everything costs, just when the cup is won. More events and the pulse gun for 100 will stretch that. If the car should be a goal for longer before that, raise its price, not that of the kit.
-2. **The final: a smaller step.** The average player wins every race against easy and almost none against normal. A `cornering` of about 0.75 for normal, already suggested for the race mode, and a final a little below hard would let more players win the cup.
-3. **The lightweight car: more reason to buy it.** It is only faster for players who are slow in bends, and by less than the kit. A cup with a twistier final, or a little more top speed, would help. Buying it also selects it, so players should notice that they can go back to the starter.
+1. **Levels**: option 3, if more players should win the cup. The average player then sometimes wins the final and needs the kit for it, which gives buying a purpose. The best players win everything as before. No option helps the two weakest: they lose the final in any case, and for the beginner even easy is too fast. Try normal in the playtest first.
+2. **Prices**: keep them for now. More events and the pulse gun for 100 will give players more to save for. If the car should be a goal for longer before that, raise its price, not that of the kit, which is a good reward after the first race.
+3. **Lightweight car**: give it more use, with a twistier final or a little more top speed. It is only faster for players who are slow in bends, and by less than the kit. Buying it also selects it, so players should notice that they can go back to the starter.
 
 ## What ran
 
-`game/tools/simulate.sh career --races=20 --careers=10`, on Linux with Godot 4.8. Each player ran in a process of its own, with `--players`, which gives the same numbers.
+`game/tools/simulate.sh career --races=20 --careers=10`, on Linux with Godot 4.8. The options ran as `--cornering=normal:0.75` and `--change=practice_3:normal:3`.
 
 ## What it does not show
 
-- How real players do. The simulated ones drive the same all the time, do not learn, never take a break and hardly ever hit a wall.
+- How real players do. Simulated players drive the same all the time, do not learn, never take a break and hardly ever hit a wall. Like the real player they start on the racing line, with the computer beside it, so they are often in front from the start.
 - Whether the purchases feel worth it. That needs the playtest.
