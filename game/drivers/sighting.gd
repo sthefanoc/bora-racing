@@ -11,6 +11,8 @@ const WIDEST_ROAD := 300.0
 ## The physics layer of the walls, see the project settings.
 const WALLS := 1
 
+## Tells this car from others. The same each time that it is seen.
+var id := 0
 ## Where the car is on the line, in px from the beginning of the line.
 var place := 0.0
 var gap := 0.0
@@ -32,6 +34,7 @@ var own_speed := 0.0
 ## Looks at [param car] from [param from], a place on the line.
 static func of(car: Car, line: Path2D, from: float) -> Sighting:
 	var seen := Sighting.new()
+	seen.id = car.get_instance_id()
 	var length := line.curve.get_baked_length()
 	seen.place = line.curve.get_closest_offset(line.to_local(car.global_position))
 	seen.gap = wrapf(seen.place - from, -length / 2.0, length / 2.0)

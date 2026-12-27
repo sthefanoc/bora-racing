@@ -65,6 +65,10 @@ const SIGHT := 600.0
 ## It steers by up to this many px more to the side while it is not yet where it should be.
 ## Aiming at a point ahead alone would let it cut corners into the car beside it.
 const MOST_CORRECTION := 20.0
+## In a bend, driving outside of the line counts only this much, from 0 to 1. The bend is wider
+## there, but it takes time to get out there, and with the full speed for it the car would run
+## into the wall.
+const OUTSIDE_SHARE := 0.5
 ## For this it looks at where the car will be to the side in this many seconds. Else it would
 ## swing past the place, and into the wall if that is near.
 const SWING_TIME := 0.2
@@ -375,7 +379,10 @@ func _get_speed_for_bends(car: Car, from: float, look_ahead: float) -> float:
 ## Returns how tight a bend of the line is for a car that drives [member _side] px beside it:
 ## tighter on the inside, wider on the outside. [param bend] is positive to the right.
 func _get_bend_beside(bend: float) -> float:
-	return absf(bend) / maxf(1.0 + bend * _side, 0.3)
+	var outside := bend * _side
+	if outside > 0.0:
+		outside *= OUTSIDE_SHARE
+	return absf(bend) / maxf(1.0 + outside, 0.3)
 
 
 ## Sets the pedals to reach [param target] px/s and stay there.

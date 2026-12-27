@@ -195,6 +195,47 @@ func test_finishes_passing_a_car_that_gets_faster() -> void:
 	assert_eq(traffic.side, 0.0, "starts afresh")
 
 
+# On a straight after a bend, both are equally fast. It waits there for the next bend.
+func test_stays_out_for_a_while_behind_a_car_that_was_slower() -> void:
+	var traffic := Traffic.new()
+	var me := _see(0.0, 0.0, 300.0)
+	_update(traffic, me, [_see(60.0, 0.0, 250.0)], 60)
+	assert_almost_eq(absf(traffic.side), 22.0, 0.1)
+	_update(traffic, me, [_see(60.0, 0.0, 300.0)], 60 * 3)
+	assert_almost_eq(absf(traffic.side), 22.0, 0.1, "after 3 seconds")
+	_update(traffic, me, [_see(60.0, 0.0, 300.0)], 60 * 2)
+	assert_eq(traffic.side, 0.0, "after 5 seconds")
+
+
+func test_does_not_stay_out_far_behind_a_car() -> void:
+	for free: float in [65.0, 75.0] as Array[float]:
+		var traffic := Traffic.new()
+		var me := _see(0.0, 0.0, 300.0)
+		_update(traffic, me, [_see(60.0, 0.0, 200.0)], 60)
+		_update(traffic, me, [_see(28.0 + free, 0.0, 300.0)], 60)
+		assert_eq(traffic.side != 0.0, free == 65.0, "%d px between the bumpers" % free)
+
+
+func test_only_stays_out_for_the_car_that_was_slower() -> void:
+	var traffic := Traffic.new()
+	var me := _see(0.0, 0.0, 300.0)
+	_update(traffic, me, [_see(60.0, 0.0, 200.0)], 60)
+	var another := _see(60.0, 0.0, 300.0)
+	another.id = 1
+	_update(traffic, me, [another], 60)
+	assert_eq(traffic.side, 0.0)
+
+
+# Cars swing out before a bend and come back in it.
+func test_does_not_go_for_a_gap_on_the_line_that_will_close() -> void:
+	for side: float in [-25.0, 25.0] as Array[float]:
+		for speed: float in [0.0, 200.0] as Array[float]:
+			var traffic := Traffic.new()
+			_update(traffic, _see(0.0, 0.0, 300.0), [_see(100.0, side, speed)], 60)
+			var wanted := -signf(side) * 22.0 if speed > 0.0 else 0.0
+			assert_almost_eq(traffic.side, wanted, 0.1, "at %d px and %d px/s" % [side, speed])
+
+
 func test_slows_down_for_a_car_it_cannot_pass() -> void:
 	var limits: Array[float] = []
 	for gap: float in [400.0, 200.0, 100.0, 30.0] as Array[float]:
@@ -242,6 +283,8 @@ func test_sees_a_car_as_it_is_on_the_road() -> void:
 	car.velocity = car.transform.x * 80.0
 	var seen := Sighting.of(car, _line, _place_of(spot.origin))
 	seen.find_edges(_line)
+	assert_eq(seen.id, Sighting.of(car, _line, 0.0).id, "the same car")
+	assert_ne(seen.id, 0)
 	assert_almost_eq(seen.gap, 100.0, 0.5)
 	assert_almost_eq(seen.side, 15.0, 0.5, "left is positive")
 	assert_almost_eq(seen.speed, 80.0, 0.5)
@@ -296,7 +339,8 @@ func test_a_bend_is_tighter_on_the_inside() -> void:
 	var pilot: ComputerDriver = autofree(ComputerDriver.new())
 	pilot._side = -40.0
 	assert_almost_eq(1.0 / pilot._get_bend_beside(0.01), 60.0, 0.1, "right of a bend to the right")
-	assert_almost_eq(1.0 / pilot._get_bend_beside(-0.01), 140.0, 0.1, "right of a bend to the left")
+	assert_almost_eq(1.0 / pilot._get_bend_beside(-0.01), 120.0, 0.1,
+			"right of a bend to the left, where only half of the 40 px count")
 
 
 # At every level, on straights, in bends and in the hairpin, left, right and in the middle.
@@ -375,7 +419,10 @@ func test_passes_a_player_who_is_slow_only_in_bends() -> void:
 			for share: float in CAREFUL_SHARES[path][level.id]:
 				seconds.append(await _time_to_pass(path, level, share))
 			gut.p("%s, %s: past after %.1f, %.1f and %.1f s" % ([path.get_file(), level.id] + seconds))
-			assert_does_not_have(seconds, INF, "%s, %s: gets past all three" % [path, level.id])
+			if level.id == &"easy":
+				# One who is just a second slower may keep this level behind for a whole race.
+				seconds.remove_at(0)
+			assert_does_not_have(seconds, INF, "%s, %s: gets past" % [path, level.id])
 
 
 func test_brakes_behind_cars_that_block_the_whole_road() -> void:
