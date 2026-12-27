@@ -226,6 +226,14 @@ func test_only_stays_out_for_the_car_that_was_slower() -> void:
 	assert_eq(traffic.side, 0.0)
 
 
+func test_being_beside_a_car_is_not_a_reason_to_stay_out_behind_it() -> void:
+	var traffic := Traffic.new()
+	var me := _see(0.0, 22.0, 300.0)
+	_update(traffic, me, [_see(0.0, 0.0, 290.0)], 60)
+	_update(traffic, me, [_see(60.0, 0.0, 300.0)], 60)
+	assert_eq(traffic.side, 0.0, "it was never clearly slower")
+
+
 # Cars swing out before a bend and come back in it.
 func test_does_not_go_for_a_gap_on_the_line_that_will_close() -> void:
 	for side: float in [-25.0, 25.0] as Array[float]:
@@ -234,6 +242,10 @@ func test_does_not_go_for_a_gap_on_the_line_that_will_close() -> void:
 			_update(traffic, _see(0.0, 0.0, 300.0), [_see(100.0, side, speed)], 60)
 			var wanted := -signf(side) * 22.0 if speed > 0.0 else 0.0
 			assert_almost_eq(traffic.side, wanted, 0.1, "at %d px and %d px/s" % [side, speed])
+	# Once it is beside or behind, only the place where it is counts.
+	var beside := Traffic.new()
+	_update(beside, _see(0.0, 0.0, 300.0), [_see(-10.0, 25.0, 200.0)], 60)
+	assert_eq(beside.side, 0.0)
 
 
 func test_slows_down_for_a_car_it_cannot_pass() -> void:
