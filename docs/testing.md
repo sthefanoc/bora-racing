@@ -170,7 +170,7 @@ This lets the normal level take bends at 0.75, and makes the final a race of thr
 - **Never** means not within 25 races, and "(3 of 5)" that only three of five careers got there.
 - **It exits 0** if it ran, whatever came of it: reading the tables is up to you.
 
-The latest [report](simulations/2026-12-26-career-economy.md) says what the first prices lead to. The project check does not run this. Instead, `test_career_simulation.gd` makes sure that a good player can win every event with the starter and no upgrades, and `test_career_relaunch.gd` plays one career through the menus, with everything bought, a real relaunch at every critical moment and a damaged save in the middle.
+The latest [report](simulations/2026-12-27-career-economy.md) says what the first prices lead to. The project check does not run this. Instead, `test_career_simulation.gd` makes sure that a good player can win every event with the starter and no upgrades, and `test_career_relaunch.gd` plays one career through the menus, with everything bought, a real relaunch at every critical moment and a damaged save in the middle.
 
 ### Add an image or sound
 

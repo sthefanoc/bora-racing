@@ -144,7 +144,7 @@ Follow the [playtest page of that version](https://github.com/sthefanoc/bora-rac
 
 - After playtest 4: collisions that cost speed depending on where a car was hit ([#92](https://github.com/sthefanoc/bora-racing/issues/92)).
 - Before the first circuit of M7 with narrow roads: a least road width, or better passing where there is little room ([#143](https://github.com/sthefanoc/bora-racing/issues/143)).
-- After playtest 1: decide on the suggestions of the [economy report](simulations/2026-12-26-career-economy.md).
+- After playtest 1: decide on the suggestions of the [economy report](simulations/2026-12-27-career-economy.md).
 
 Still open from BR-023 ([#24](https://github.com/sthefanoc/bora-racing/issues/24)): someone new to Godot follows the [playtest instructions](playtests/README.md) from start to finish. The owner's playtest used a short version of them.
 
