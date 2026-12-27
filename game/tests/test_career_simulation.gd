@@ -127,6 +127,7 @@ func test_the_command_refuses_wrong_options() -> void:
 		"--processes=0": "--processes needs a whole number from 1",
 		"--cornering=normal": "Cannot understand --cornering=normal",
 		"--change=practice_1:normal": "Cannot understand --change=practice_1:normal",
+		"--change=practice_3:normal:3x": "Cannot understand --change=practice_3:normal:3x",
 		"--lapse=2": "Unknown option --lapse=2",
 	}
 	for option: String in problems:

@@ -351,7 +351,8 @@ func _change(option: String, parts: PackedStringArray) -> bool:
 		level.cornering = parts[1].to_float()
 		return true
 	var event := CareerEvents.find_event(parts[0])
-	if event == null or parts.size() != 3 or parts[2].to_int() < 1:
+	if event == null or parts.size() != 3 or not parts[2].is_valid_int() \
+			or parts[2].to_int() < 1:
 		return false
 	event.level = level
 	event.lap_count = parts[2].to_int()

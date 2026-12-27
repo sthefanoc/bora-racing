@@ -45,7 +45,7 @@ GODOT=/Applications/Godot.app/Contents/MacOS/Godot game/tools/check.sh
 
 It exits 0 if everything passed, 1 if a step failed and 2 if it could not start. It takes one to three minutes. If a test fails, the check says in which of the four parts, and prints the end of its log with the name of the test.
 
-A step that takes longer than ten minutes hangs, so it is stopped and fails. The last lines then name the test that was running. Set `CHECK_TIMEOUT` to another number of seconds to change the limit, and `CHECK_LOG_DIR` to keep the full logs. `gut_pre_run.gd` deals out the test files, the slowest first. If one part takes much longer than the others, update its list.
+A step that takes longer than ten minutes hangs, so it is stopped and fails. The last lines then name the test that was running. Set `CHECK_TIMEOUT` to another number of seconds to change the limit, and `CHECK_LOG_DIR` to keep the full logs. `gut_pre_run.gd` deals out the test files, the slowest first. In the end the check compares what the parts ran with the files in `game/tests`, and fails if one is missing or ran twice. If one part takes much longer than the others, update its list.
 
 ### CI
 

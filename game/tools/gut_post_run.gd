@@ -13,7 +13,11 @@ var _collected: Dictionary[Script, bool] = {}
 
 func run() -> void:
 	var problems: Array[String] = []
-	problems.append_array(_find_uncollected_tests())
+	var pre_run := gut.get_pre_run_script_instance() as PreRun
+	# Every part sees the same files, so one of them is enough to report lost tests.
+	# check.sh makes sure that the first part really ran.
+	if pre_run == null or pre_run.part == 1:
+		problems.append_array(_find_uncollected_tests(pre_run))
 	problems.append_array(_find_tests_not_run())
 	problems.append_array(_find_errors_outside_tests())
 
@@ -26,6 +30,12 @@ func run() -> void:
 			printerr("ERROR: ", problem)
 		set_exit_code(1)
 	elif totals.failing == 0:
+		var files: Dictionary[String, bool] = {}
+		for collected: Object in gut.get_test_collector().scripts:
+			files[collected.path] = true
+		# check.sh compares these with the files in the folder.
+		for path: String in files:
+			print("RAN: ", path)
 		# check.sh requires this line, so stopping early never counts as success.
 		print("CHECK OK: %d tests passed, %d pending or without asserts"
 				% [totals.passing_tests, totals.pending + totals.risky])
@@ -33,11 +43,10 @@ func run() -> void:
 
 # GUT ignores tests in files and classes that do not follow its naming rules, and
 # at most prints a warning. Helpers are fine as long as they do not look like tests.
-func _find_uncollected_tests() -> Array[String]:
+func _find_uncollected_tests(pre_run: PreRun) -> Array[String]:
 	var files_with_tests: Dictionary[String, bool] = {}
 	var known_files: Dictionary[String, bool] = {}
 	var all_collected: Array = gut.get_test_collector().scripts.duplicate()
-	var pre_run := gut.get_pre_run_script_instance() as PreRun
 	if pre_run != null:
 		all_collected.append_array(pre_run.others)
 	for collected: Object in all_collected:

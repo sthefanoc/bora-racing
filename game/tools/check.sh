@@ -134,9 +134,29 @@ step() {
   report "$name" "${step_statuses# }" "$log_dir/$name.log" "$proof"
 }
 
+# Makes sure that the parts together ran every test file once. A mistake in how the files
+# are shared would otherwise go unnoticed, because each part only knows its own files.
+check_test_files() {
+  local expected="$temp_dir/expected" ran="$temp_dir/ran" missing twice
+  (cd "$project" && find tests -name 'test_*.gd') | LC_ALL=C sort >"$expected"
+  cat "$log_dir"/tests-[0-9].log | sed -n 's|^RAN: res://||p' | LC_ALL=C sort >"$ran"
+  missing="$(LC_ALL=C comm -23 "$expected" "$ran")"
+  twice="$(uniq -d "$ran")"
+  [ -n "$missing$twice" ] || return 0
+  failed=$((failed + 1))
+  echo "FAIL  tests: the $TEST_PARTS parts did not run every test file once. See run_tests in"
+  echo "      check.sh and gut_pre_run.gd, which share the files"
+  if [ -n "$missing" ]; then echo "----- not run"; echo "$missing"; fi
+  if [ -n "$twice" ]; then echo "----- run more than once"; echo "$twice"; fi
+  echo "-----"
+  return 1
+}
+
 # Runs all tests, shared by TEST_PARTS processes. gut_pre_run.gd deals out the files.
 run_tests() {
   local part=1 status failed_before=$failed saves=$BORA_SAVE_DIR
+  # A log that an earlier check left in CHECK_LOG_DIR must not count for this one.
+  rm -f "$log_dir"/tests-[0-9].log
   while [ "$part" -le "$TEST_PARTS" ]; do
     # Each has its own saves, so that they cannot disturb each other.
     export BORA_TEST_PART="$part/$TEST_PARTS" BORA_SAVE_DIR="$saves-$part"
@@ -157,7 +177,8 @@ run_tests() {
     part=$((part + 1))
   done
   [ "$failed" -eq "$failed_before" ] || return
-  # Each log ends with "CHECK OK: 150 tests passed, 2 pending or without asserts".
+  check_test_files || return
+  # Each log has a line "CHECK OK: 150 tests passed, 2 pending or without asserts".
   cat "$log_dir"/tests-[0-9].log | awk '/^CHECK OK: / { passed += $3; pending += $6 }
     END { printf "ok    tests (%d tests passed, %d pending or without asserts)\n", passed, pending }'
 }

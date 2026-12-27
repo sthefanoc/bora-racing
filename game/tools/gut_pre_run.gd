@@ -25,13 +25,15 @@ const SLOWEST: Array[String] = [
 
 ## What the other processes run. gut_post_run.gd needs it to tell whether a file is lost.
 var others: Array[Object] = []
+## Which part this process runs, from 1. Without parts it is 1 too.
+var part := 1
 
 
 func run() -> void:
 	var value := OS.get_environment("BORA_TEST_PART")
 	if value == "":
 		return
-	var part := value.get_slice("/", 0).to_int()
+	part = value.get_slice("/", 0).to_int()
 	var count := value.get_slice("/", 1).to_int()
 	if part < 1 or part > count:
 		printerr("ERROR: BORA_TEST_PART should look like 1/4, but is ", value)

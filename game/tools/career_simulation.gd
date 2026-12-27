@@ -65,10 +65,6 @@ class RaceReport:
 	## Until the player finished, without the countdown.
 	var seconds := 0.0
 	var lap_times: Array[float] = []
-	## How many seconds the player was ahead of the computer at the finish, or below 0
-	## behind it. INF if the computer had not finished, because the race ends with the player.
-	var lead := INF
-	var wall_hits := 0
 
 
 ## What came of one career.
@@ -162,13 +158,10 @@ func race(event: CareerEvent, strength: Strength, random_seed: int) -> RaceRepor
 	race.lap_completed.connect(func(lapped: Car, _laps: int, _time: float) -> void:
 		if lapped == car:
 			player.begin_lap())
-	car.wall_hit.connect(func(_strength: float) -> void: report.wall_hits += 1)
 	race.results_ready.connect(func(results: Array[CarResult]) -> void:
 		for result: CarResult in results:
 			if result.car == car:
-				report.position = result.position
-			else:
-				report.lead = result.total_time - race.race_time)
+				report.position = result.position)
 	race.countdown_left = 0.0
 	var length := player.computer.racing_line.curve.get_baked_length()
 	var limit := event.lap_count * length / LEAST_PACE
