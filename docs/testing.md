@@ -143,7 +143,7 @@ Then comes a line for each car that was put back or did not finish: which race, 
 | 2 | Wrong options, or it could not start |
 | 3 | All cars finished, but some had to be put back |
 
-Results worth keeping go into `docs/simulations/`, with the command and the commit. The latest are from [2026-12-25](simulations/2026-12-25-computer-races.md).
+Results worth keeping go into `docs/simulations/`, with the command and the commit. The latest of these races are from [2026-12-25](simulations/2026-12-25-computer-races.md).
 
 The project check does not run it. Instead, `test_race_simulation.gd` runs one race on every layout, new ones included, and makes sure that the tool notices broken drivers.
 
@@ -155,7 +155,15 @@ The project check does not run it. Instead, `test_race_simulation.gd` runs one r
 GODOT=/Applications/Godot.app/Contents/MacOS/Godot game/tools/simulate.sh career
 ```
 
-It takes 10 to 15 minutes. `--help` lists the options, for example to run only one player, only the single races or only the careers. It never touches your own career.
+It takes a few minutes, because every processor core runs one process. `--help` lists the options: only some players, only the single races or only the careers, or more of them. It never touches your own career. The number of processes does not change the results.
+
+To see what a change would do before you make it, try it with an option. The files stay as they are:
+
+```sh
+GODOT=/Applications/Godot.app/Contents/MacOS/Godot game/tools/simulate.sh career --cornering=normal:0.75 --change=practice_3:normal:3
+```
+
+This lets the normal level take bends at 0.75, and makes the final a race of three laps against it.
 
 - **The players** are six strengths of the [computer driver](architecture.md#computer-drivers), from a beginner who is slower than the easy computer to one as good as the hard one. Each lap they take the bends a little faster or slower. They drive the same car all the time, do not learn and never give up, so real players will differ.
 - **In a career** they choose what the menus suggest and buy the next item as soon as they can pay for it, once with the cheapest item first and once with the most expensive. The minutes include countdowns, but not menus.
