@@ -7,6 +7,7 @@ const HANDICAP := 3.0
 ## Longer than the countdown, the handicap and three laps. A stuck car stops the drive here.
 const TICK_LIMIT := 3000
 const LapTest := preload("res://tests/test_laps.gd")
+const TempFolder := preload("res://tests/temp_folder.gd")
 ## The keys of each player: accelerate, brake, left and right.
 const PLAYER_KEYS: Array[Array] = [
 	[KEY_W, KEY_S, KEY_A, KEY_D],
@@ -21,7 +22,7 @@ var _held: Array[Key] = []
 
 func before_each() -> void:
 	_chosen_dir = OS.get_environment(SaveLocation.ENVIRONMENT_VARIABLE)
-	_temp_dir = DirAccess.create_temp("bora-test")
+	_temp_dir = TempFolder.create()
 	OS.set_environment(SaveLocation.ENVIRONMENT_VARIABLE, _temp_dir.get_current_dir())
 
 

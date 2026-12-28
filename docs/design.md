@@ -6,6 +6,19 @@ Miniature cars race on fictional circuits inspired by Brazilian cities. Keep the
 
 Each course has a painted charging strip on the longer route around one bend. Crossing it grants one charge, capped at two. Spend a charge on a brief boost or fire an equipped pulse gun. This gives the trailing driver a reason to take a different line. Add the strip only after basic racing works.
 
+## Hits and health
+
+A collision between cars costs speed, depending on who drove into whom and where ([#92](https://github.com/sthefanoc/bora-racing/issues/92)). The car that hits from behind pays clearly, the one in front nothing. A car hit in the side loses more than one hit from behind. The numbers still need a drive with two people. The [architecture](architecture.md#collisions-between-cars) has them.
+
+Health is planned for M6 and not in the game yet. The owner approved these starting values and rules on 2026-12-28. Each car has health ([#145](https://github.com/sthefanoc/bora-racing/issues/145)):
+
+- The starter has 100, the lightweight car 70. Easy multiplies that by 1.5, normal by 1 and hard by 0.7, for every car in the race. Versus uses normal.
+- Hard hits with walls and cars cost health, once per contact. The harder the hit, the more it costs. Light scrapes and leaning on each other cost nothing.
+- Low health does not slow a car down. At zero it explodes, and about a second later it stands on the road close by, with full health and a short time without damage. It gains no lap progress.
+- The time trial has no health, so best times stay comparable.
+
+Ramming must never be the best tactic: whoever drives into someone pays at least a fair share.
+
 ## Modes
 
 - Race is one player against one computer car with the same car, over three laps. It ends when the player finishes, however long that takes. The computer drives at one of three levels, easy, normal or hard, which change only how well it drives. No best time.
@@ -45,4 +58,4 @@ Start with zero credits. Award 100 for first and 60 for second. A permanent grip
 
 A boost adds 25% speed for 0.5 seconds. A pulse travels straight, disappears at a wall or after one second and slows the first rival hit by 30% for 0.6 seconds. Give the target one second of immunity after recovery. No stacking or elimination. Start each race with zero charge. One strip award per lap.
 
-Defer online services, split-screen, four drivers, a track editor and complex damage. Reconsider split-screen if cars become too small to read on the intended display.
+Defer online services, split-screen, four drivers, a track editor and complex damage, such as damaged parts, visible dents and paid repairs. Reconsider split-screen if cars become too small to read on the intended display.

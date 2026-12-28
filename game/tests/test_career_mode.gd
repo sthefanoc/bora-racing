@@ -8,6 +8,7 @@ const RACE_MODES: Array[String] = [
 ]
 const LIGHTWEIGHT: CarModel = preload("res://garage/lightweight_car.tres")
 const GRIP_KIT: Upgrade = preload("res://garage/grip_kit.tres")
+const TempFolder := preload("res://tests/temp_folder.gd")
 ## Menus ignore presses for this many ticks after opening.
 const GUARD_TICKS := 32
 ## Longer than five laps on any layout.
@@ -758,7 +759,7 @@ func _career() -> Career:
 
 
 func _use_new_saves() -> void:
-	_temp_dir = DirAccess.create_temp("bora-test")
+	_temp_dir = TempFolder.create()
 	OS.set_environment(SaveLocation.ENVIRONMENT_VARIABLE, _temp_dir.get_current_dir())
 	_relaunch()
 	DifficultySettings.load_saved()

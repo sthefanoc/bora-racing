@@ -2,6 +2,7 @@ extends GutTest
 ## Checks that a career is changed and saved in one step or not at all, whatever fails, and
 ## that it never disappears without a word. test_save_file.gd covers the files below it.
 
+const TempFolder := preload("res://tests/temp_folder.gd")
 const GRIP_KIT := &"grip_kit"
 const PRICE := 60
 const FILES: Array[String] = ["profile.json", "profile.backup.json"]
@@ -524,7 +525,7 @@ func _launch() -> Profile:
 
 
 func _use_new_dir() -> void:
-	_temp_dir = DirAccess.create_temp("bora-test")
+	_temp_dir = TempFolder.create()
 	OS.set_environment(SaveLocation.ENVIRONMENT_VARIABLE, _temp_dir.get_current_dir())
 
 
