@@ -16,6 +16,11 @@ On 2026-12-24 (UTC) the owner did the following on macOS, with `staging` at `fc3
 - passed the project check, which now includes the lap tests. The number of tests was not reported
 - played the time trial, with no errors or warnings in the Debugger. The [playtest report](playtests/2026-12-24-time-trial.md) has the details
 
+On 2026-12-28 (UTC) the owner did the following on macOS, with the newest `staging`, which was `43efc90` at that time:
+
+- passed the project check with Godot `4.8.stable.official.6b1d9928d`: 144 files loaded, all four modes ran, and 624 tests passed
+- played against the computer and through the career. They also raced another person, in a version they did not state. The [playtest report](playtests/2026-12-28-career.md) has the details
+
 Newer versions, and anything not listed here, have not been confirmed on a Mac.
 
 You need Git and Godot. VS Code is handy for the Markdown files. The first race needs no compiler, server, paid subscription or controller.

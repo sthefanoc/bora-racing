@@ -2,7 +2,7 @@
 
 A playtest is about 20 minutes of playing, with notes on what happened. You do not need to know Godot. The steps are for a Mac.
 
-**What was checked:** the Git commands, and the button positions in the Godot 4.8 editor, on Linux. On a Mac, the owner passed the project check at `fc3244b` and [played the time trial](2026-12-24-time-trial.md) from a short version of these steps. Nobody has followed this page itself from start to finish on a Mac yet, or confirmed the folder in step 6.
+**What was checked:** the Git commands, and the button positions in the Godot 4.8 editor, on Linux. On a Mac, the owner passed the project check at `fc3244b` and [played the time trial](2026-12-24-time-trial.md) from a short version of these steps. On 2026-12-28 they passed the check again and [played versus, against the computer and the career](2026-12-28-career.md). No report shows yet that someone followed this page itself from start to finish on a Mac, or confirmed the folder in step 6.
 
 ## 1. Get the staging build
 
@@ -68,10 +68,10 @@ If you only have a few minutes, do steps 1, 2, 6 and 8.
 
    Then check where it is kept: in Finder, choose **Go > Go to Folder** and paste `~/Library/Application Support/Godot/app_userdata/Bora Racing/`. The folder should exist and contain `best_times.json`. Do not change it.
 7. **Driving values** Turn them on with F3, drive a lap and turn them off.
-8. **Against the computer** Go back to the menu: press Esc and choose **Menu**. Then choose **Race**. You are the orange car with the 1, the computer is the purple one with the C. Race it three times and write down the level and who won, with both times. If you win, the race ends at once, and the computer is listed as "Still racing" if it was behind you. If the computer wins, you can finish your laps, however long that takes. Is that clear on the screen, and does it feel right, or would you rather have it end sooner? The button beside **Race** changes the level: race on easy, normal and hard. The results name the level. Can you win on easy, is normal a close race, and how is hard? Is the level still the one you chose after you quit and open the game again? Does the computer get in your way, also when it is parked after its finish? Can you tell the two cars apart at a glance?
+8. **Against the computer** Go back to the menu: press Esc and choose **Menu**. Then choose **Race**. You are the orange car with the 1, the computer is the purple one with the C. Write down the level and who won. If you win, the race ends at once, and the computer is listed as "Still racing" if it was behind you. If the computer wins, you can finish your laps, however long that takes. Is that clear on the screen? The button beside **Race** changes the level, and the results name it. Is the level still the one you chose after you quit and open the game again? Does the computer get in your way when it is parked after its finish? Can you tell the two cars apart at a glance?
 9. **Two players** Go back to the menu: press Esc and choose **Menu**. Then choose **Versus**. Player 1 is orange and drives with W/A/S/D, player 2 is blue and uses the arrow keys. The cars bump into each other. The screen shows the laps and the position of each of you, and R moves both cars. Can you both find your car at any moment? Is the position right when you overtake each other? Finish a race and let one player stop on the way: after the other one wins, the race ends within 30 seconds. Is that too long or too short? The results should name the winner, and show the other player as not finished with the laps they did. Can you tell at a glance who won? Press Return once for a rematch, while the other player still holds a driving key, and race again. Then go back to the menu and finish a time trial: the results should still know your best time from before.
 10. **Your own keys** Go back to the menu and open **Controls**. Press the button of a key, then the new key. Try one that the other player has: the two are swapped. Try R: the game says that it needs it. Are the names those printed on your keyboard? Race with the new keys, quit, open the game again and check that they are still there. Then choose **Reset to defaults**.
-11. **Career** Do the [career session](#6-career-session). It takes about 20 minutes on its own.
+11. **Career** Do the [career session](#6-career-session). It takes about 15 minutes on its own.
 
 If you are watching someone else, do not help. Note where they first lose control and what they say.
 
@@ -112,7 +112,7 @@ Copy this report into a new file here named after the date and subject, such as 
 - Best time before quitting, and after opening the game again:
 - `best_times.json` is in the folder from step 6: yes / no
 - F3 (needed Fn?):
-- Against the computer (level, who won and times for each race, which level was too slow or too fast, what happened at the end):
+- Against the computer (level, who won, anything unclear at the end):
 - Two players (keys that did not work together, losing sight of your car, positions, waiting after the first finish, results and rematch):
 - Your own keys (names wrong, keys that did not work or were not kept):
 - [Controller test](#5-controller-test), steps that failed:
@@ -170,26 +170,18 @@ Write down the controller model, the macOS version, Bluetooth or USB, and which 
 
 ## 6. Career session
 
-About 20 minutes, alone, with the keyboard or a controller. Get the newest version as in [part 1](#1-get-the-staging-build) and start the game. If something is unclear, note it before you look for the answer: that is the most useful thing you can find.
+About 15 minutes, alone, with the keyboard or a controller. The owner has [answered most questions](2026-12-28-career.md) about the garage, the second track and the final. The ones below are still open. Get the newest version as in [part 1](#1-get-the-staging-build) and start the game. If something is unclear, note it before you look for the answer: that is the most useful thing you can find.
 
-1. **First race** Choose **Career**, then **First Laps**. Write down whether you won, here and in every later race.
-2. **Kit** Go to the **Garage** from the results and look at the grip kit before you buy it. Then buy it.
-   - *Are the four ratings clear? Do you know what will change?*
-   - *Buying takes two presses. Does that feel right, or is it annoying?*
-3. **Is it noticeable?** Choose **Back** and race First Laps again. Then take the kit off in the garage and race once more.
-   - *Do you feel the kit? Where?*
-
-   Put it back on, unless you like it better without.
-4. **Switchback** Race the second event.
-   - *Can you find the clock and the laps while driving? They are in another place than on the first track.*
-   - *Does it feel harder than First Laps?*
-   - Drive slowly through the hairpins, with the computer behind you. *Does it look natural when it passes?*
-5. **Quit in between** Choose **Quit** in the main menu and press Play again. Are your credits, your kit and the open events still there?
-6. **Practice Final** Race it until you win, or five times.
-   - *Is it too hard, too easy or right? How many tries did you need?*
+1. **First race** Choose **Career**, then **First Laps**.
+2. **Garage** Go to the **Garage** from the results and buy the grip kit, if you do not have it yet.
+3. **Quit in between** Write down your credits. Go back to the main menu, choose **Quit** and press Play again.
+   - *Are your credits, your purchases and the open events still there?*
+4. **The other events** Race Switchback, then Practice Final until you win, or five times.
+   - *Does Switchback feel harder than First Laps?*
+   - *How many tries did the final take?*
    - *After each race one button is already selected. Is it the one you wanted?*
-7. **Lightweight car** Buy it as soon as you have 240 credits. If you are short, race any event again. Drive it on both tracks.
-   - *Is it worth 240 credits, or do you prefer the starter?*
+5. **Lightweight car** Buy it as soon as you have 240 credits, if you do not have it yet. If you are short, race any event again. Drive it on both tracks.
+   - *Do you prefer it or the starter?*
    - *Did you get everything too soon, too late or at the right time?*
 
 At the end: *would you play a second cup?*

@@ -57,6 +57,6 @@ The lap times leave out the first lap of each race, which begins from a standsti
 
 ## What it does not show
 
-- How it feels to race against these cars. No person took part, and a person drives less predictably. That needs the owner's playtest.
+- How it feels to race against these cars. No person took part, and a person drives less predictably. The owner's [playtest](../playtests/2026-12-28-career.md) came later.
 - Whether a car gets away when it is stuck, because none was. `test_computer_recovery.gd` checks that.
 - Other tracks. A new track joins the simulations by itself, and needs a run of its own.

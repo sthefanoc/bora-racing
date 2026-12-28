@@ -1,18 +1,20 @@
 # Progress
 
-Snapshot from 2026-12-27. GitHub has live status: [milestones](https://github.com/sthefanoc/bora-racing/milestones), [issues](https://github.com/sthefanoc/bora-racing/issues), [pull requests](https://github.com/sthefanoc/bora-racing/pulls). Update this page at meaningful handoffs. Task BR-NNN is issue NNN + 1 for BR-001 to BR-024, so BR-010 is #11. The M2 tasks, BR-025 to BR-039, are issues #51 to #65, which is NNN + 26. The M3 tasks, BR-040 to BR-051, are #79 to #90, which is NNN + 39. The follow-up on speed loss when cars collide is #92. The M4 tasks, BR-052 to BR-062, are #104 to #114, which is NNN + 52. The M5 tasks, BR-063 to BR-076, are #122 to #135, which is NNN + 59. BR-077 onward has no issues yet; they are created as each milestone approaches.
+Snapshot from 2026-12-28. GitHub has live status: [milestones](https://github.com/sthefanoc/bora-racing/milestones), [issues](https://github.com/sthefanoc/bora-racing/issues), [pull requests](https://github.com/sthefanoc/bora-racing/pulls). Update this page at meaningful handoffs. Task BR-NNN is issue NNN + 1 for BR-001 to BR-024, so BR-010 is #11. The M2 tasks, BR-025 to BR-039, are issues #51 to #65, which is NNN + 26. The M3 tasks, BR-040 to BR-051, are #79 to #90, which is NNN + 39. The M4 tasks, BR-052 to BR-062, are #104 to #114, which is NNN + 52. The M5 tasks, BR-063 to BR-076, are #122 to #135, which is NNN + 59. M6 starts with two issues without a BR number: #92, collisions that cost speed, and #145, car health. BR-077 onward has no issues yet; they are created as the work approaches.
 
 ## Current milestone
 
-[M5 · Career and garage](https://github.com/sthefanoc/bora-racing/milestone/6): earn credits, buy cars and upgrades, and go through a cup of events. The owner approved starting it with the prizes and prices in the [design](design.md#progression) as first values.
+[M6 · Arcade combat](https://github.com/sthefanoc/bora-racing/milestone/7): cars that suffer from hits, then charge, boost and weapons. It starts with collisions that cost speed ([#92](https://github.com/sthefanoc/bora-racing/issues/92)) and car health ([#145](https://github.com/sthefanoc/bora-racing/issues/145)), as the owner decided on 2026-12-28.
 
-[M4 · Computer opponents](https://github.com/sthefanoc/bora-racing/milestone/5): race against the computer. All its tasks, BR-052 to BR-062, are done and on `staging`. In its [exit check](simulations/2026-12-25-computer-races.md) every computer car finished every race, without help. M4 now waits for the owner's playtest, number 2 of the [next tasks](#next-recommended-tasks).
-
-[M3 · Local multiplayer](https://github.com/sthefanoc/bora-racing/milestone/4), where two people race and rematch on one screen, is built but not complete. It waits for the owner's playtest with two people, BR-051 ([#90](https://github.com/sthefanoc/bora-racing/issues/90)). The version to test, and the candidate for its promotion to `production`, is `087725f` on `staging`, the last commit before M4.
-
-Nothing has been promoted to `production` since M2.
+M3, M4 and M5 are built, and the owner played them in the [third recorded playtest](playtests/2026-12-28-career.md). Only the controller test of M3 is still open. The three go to `production` together, in one pull request without any M6 work. Until then `production` is at M2.
 
 ## Completed milestones
+
+[M5 · Career and garage](https://github.com/sthefanoc/bora-racing/milestone/6) is complete: BR-063 to BR-076. Races earn credits, which buy a grip kit and a second car in the garage, and a placeholder cup of three events unlocks step by step. An [automated test](testing.md#automated-check) earns, buys, relaunches and finds everything still there. The owner did not mention that part in the playtest.
+
+[M4 · Computer opponents](https://github.com/sthefanoc/bora-racing/milestone/5) is complete: BR-052 to BR-062. The player races the computer at one of three levels. In its [exit check](simulations/2026-12-25-computer-races.md) every computer car finished every race, without help. The owner said that the levels feel right.
+
+[M3 · Local multiplayer](https://github.com/sthefanoc/bora-racing/milestone/4) is complete except for the [controller test](playtests/README.md#5-controller-test): BR-040 to BR-051. Two people race on one screen, each with their own keys or controller. The owner raced someone else and found the experience fine.
 
 [M2 · Race system](https://github.com/sthefanoc/bora-racing/milestone/3) is complete: BR-025 to BR-039. The game is a three-lap time trial with a countdown, laps that cannot be faked, a clock, pause and restart, results and a best time that survives closing the game. The owner played it on a Mac in the [second recorded playtest](playtests/2026-12-24-time-trial.md). Its promotion to `production`, [#93](https://github.com/sthefanoc/bora-racing/pull/93), was merged on 2026-12-24 (`0bab2ca`).
 
@@ -79,21 +81,17 @@ M5 tasks merged to `staging`:
 - BR-074 + BR-075 · Garage screen that shows what each item would change ([#139](https://github.com/sthefanoc/bora-racing/pull/139)), reached from the career since #140
 - BR-066 + BR-068 · [Career mode](architecture.md#career-mode): events, a placeholder cup, prizes and unlocks ([#140](https://github.com/sthefanoc/bora-racing/pull/140))
 - [#141](https://github.com/sthefanoc/bora-racing/issues/141) · The computer gets past players who are slow only in bends ([#142](https://github.com/sthefanoc/bora-racing/pull/142)). Careful players can still hold up easy, and sometimes normal, for a whole race on the switchback
+- BR-076 · Tests of the economy and saving, and the [economy report](simulations/2026-12-27-career-economy.md) ([#144](https://github.com/sthefanoc/bora-racing/pull/144))
 
 ## Active tasks
 
-- BR-076 · Test the economy and saving, the last M5 task ([#135](https://github.com/sthefanoc/bora-racing/issues/135))
-
-The M3 and M4 playtests wait for the owner.
+- Promotion of M3, M4 and M5 to `production`, in one pull request
+- Collisions that cost speed, depending on where a car was hit ([#92](https://github.com/sthefanoc/bora-racing/issues/92))
+- Car health, with an explosion and a respawn ([#145](https://github.com/sthefanoc/bora-racing/issues/145)), after #92, because both need to know who hit whom, where and how hard
 
 ## Blockers
 
-The owner has had no computer at hand since 2026-12-25 and asked to continue development meanwhile. These wait for it:
-
-- The playtest against the computer, and with it the end of M4
-- BR-051, the playtest with two people ([#90](https://github.com/sthefanoc/bora-racing/issues/90)), and with it the end of M3 and its promotion
-- Collisions that cost speed depending on where a car was hit ([#92](https://github.com/sthefanoc/bora-racing/issues/92)), which needs the answers from that playtest
-- The tests with a real controller and of the key names on a Mac
+- The controller test waits for the owner's Xbox controller. It is the last open part of M3, does not hold up the promotion or M6, and stays in [#90](https://github.com/sthefanoc/bora-racing/issues/90).
 
 ## Owner decisions
 
@@ -110,51 +108,43 @@ The owner also chose to count that drive as the first playtest.
 
 The second playtest, on 2026-12-24, led to no changes. The owner found the countdown "about right" and curves "a bit hard", but fine with practice. Watch for that when someone new plays.
 
+After the [third playtest](playtests/2026-12-28-career.md), on 2026-12-28, the owner decided:
+
+- The levels and prices stay as they are. The [economy report](simulations/2026-12-27-career-economy.md#suggestions) suggested an easier final as an option.
+- M3, M4 and M5 are promoted together in one pull request, instead of one for each milestone.
+- M6 starts with #92 and #145. The owner approved the starting values and rules for health in [#145](https://github.com/sthefanoc/bora-racing/issues/145), and judges the final ones in a playtest.
+
 ## Next recommended tasks
 
 ### For the owner
 
-The playtests, in this order. Each can be done on another day. Send the answers in any form, or use the [report](playtests/README.md#4-write-it-down).
+- **Controller test**, once a controller is at hand: [the steps](playtests/README.md#5-controller-test), with the newest `staging`. It takes 10 minutes, and step 6 needs a second person.
+- **Promotion**: approve the pull request for M3, M4 and M5 when it is ready.
 
-| | What | Needs | Version | Time |
-| --- | --- | --- | --- | --- |
-| 1 | [Career session](playtests/README.md#6-career-session) (M5) | Only you | Newest `staging`, once BR-076 is merged | 20 min |
-| 2 | [Step 8](playtests/README.md#3-what-to-try), against the computer (M4), and step 10, your own keys | Only you | Newest `staging` | 15 min |
-| 3 | [Controller test](playtests/README.md#5-controller-test) | Xbox controller. A second person for step 6 | Newest `staging` | 10 min |
-| 4 | Two players, BR-051 ([#90](https://github.com/sthefanoc/bora-racing/issues/90)) (M3) | A second person | `087725f` | 20 min |
+If you play anyway, the last playtest left a few small things open. None of them is urgent:
 
-1 and 2 need nothing but the Mac. If someone is there to play with, begin with 4, because M3 has waited the longest and its promotion to `production` depends on it.
-
-**For 2**, also:
-
-- Is easy too slow, or normal too hard? Between them is the biggest gap. A `cornering` of about 0.75 for normal would make it smaller. The owner chooses the [final values](architecture.md#difficulty).
-- Does it feel right that the race ends when you finish, without a time limit?
-- Block the computer's car on purpose and watch it get away. Then hold it up for as long as you can.
-
-**For 4**, use the version from before the computer opponents. With Godot closed, type this in the project folder:
-
-```sh
-git fetch
-git switch --detach 087725f
-```
-
-Follow the [playtest page of that version](https://github.com/sthefanoc/bora-racing/blob/087725f/docs/playtests/README.md), but skip its commands for getting the newest one. Two questions matter most: is 30 seconds the right time to wait for the second player, and how do bumps feel? They are to cost speed later, depending on where a car was hit ([#92](https://github.com/sthefanoc/bora-racing/issues/92)). Afterwards go back with `git switch staging`. If Git refuses to switch, stop and ask for help; nothing is lost.
+- Are your credits and purchases still there after you quit and open the game again?
+- Change a driving key. Is its name right, and is it kept?
+- With two players: does a rematch work, is 30 seconds the right time to wait for the second player, and do any keys not work together?
 
 ### For development
 
-- After playtest 4: collisions that cost speed depending on where a car was hit ([#92](https://github.com/sthefanoc/bora-racing/issues/92)).
-- Before the first circuit of M7 with narrow roads: a least road width, or better passing where there is little room ([#143](https://github.com/sthefanoc/bora-racing/issues/143)).
-- After playtest 1: decide on the suggestions of the [economy report](simulations/2026-12-27-career-economy.md).
+1. Collisions that cost speed ([#92](https://github.com/sthefanoc/bora-racing/issues/92)). Decide on harsher walls ([#50](https://github.com/sthefanoc/bora-racing/issues/50)) together with it, so that hitting a car and hitting a wall feel related.
+2. Car health ([#145](https://github.com/sthefanoc/bora-racing/issues/145)).
+3. An owner playtest of both, with two people for the collisions.
+4. Issues for the rest of M6, BR-077 to BR-089.
 
-Still open from BR-023 ([#24](https://github.com/sthefanoc/bora-racing/issues/24)): someone new to Godot follows the [playtest instructions](playtests/README.md) from start to finish. The owner's playtest used a short version of them.
+Before the first circuit of M7 with narrow roads: a least road width, or better passing where there is little room ([#143](https://github.com/sthefanoc/bora-racing/issues/143)).
 
-Also ready, at low priority: [#43](https://github.com/sthefanoc/bora-racing/issues/43), protecting hand-added track walls, and [#50](https://github.com/sthefanoc/bora-racing/issues/50), making wall hits cost a little more.
+Still open from BR-023 ([#24](https://github.com/sthefanoc/bora-racing/issues/24)): someone new to Godot follows the [playtest instructions](playtests/README.md) from start to finish. No playtest so far is recorded as doing that.
 
-The [roadmap](roadmap.md#m5--career-and-garage) lists every M5 task.
+Also ready, at low priority: [#43](https://github.com/sthefanoc/bora-racing/issues/43), protecting hand-added track walls.
+
+The [roadmap](roadmap.md#m6--arcade-combat) lists every M6 task.
 
 ## Important technical decisions
 
 - [0001 · Branch and merge workflow](decisions/0001-branch-and-merge-workflow.md)
 - [0002 · Vendored GUT behind a check script](decisions/0002-vendored-gut-and-check-script.md)
 - [0003 · Grip-limited steering and wall response](decisions/0003-grip-and-wall-response.md), approved by the owner on 2026-12-23
-- [0004 · Collisions between cars](decisions/0004-collisions-between-cars.md), waiting for the owner's drive
+- [0004 · Collisions between cars](decisions/0004-collisions-between-cars.md). [#92](https://github.com/sthefanoc/bora-racing/issues/92) will change what a hit costs
