@@ -55,13 +55,6 @@ func get_position(car: Car) -> int:
 	return _positions.get(car, 1)
 
 
-## Returns how far it is from [param place] to the next gate at [param gate], both in px from
-## the beginning of a closed line with this [param length]. A little below 0 for a car that is
-## just past a gate that did not report it.
-static func get_way_to_gate(place: float, gate: float, length: float) -> float:
-	return fposmod(gate - place + GATE_TOLERANCE, length) - GATE_TOLERANCE
-
-
 func _update() -> void:
 	if _order.is_empty() and _positions.is_empty():
 		_order = race.get_cars()
@@ -94,7 +87,7 @@ func _update() -> void:
 ## passing every gate that is missing.
 func _get_distance_left(car: Car) -> float:
 	var next_gate := _gate_offsets[race.get_next_gate(car)]
-	var to_gate := get_way_to_gate(_get_offset(car), next_gate, _length)
+	var to_gate := fposmod(next_gate - _get_offset(car) + GATE_TOLERANCE, _length) - GATE_TOLERANCE
 	# Nothing is left behind the finish line, which is the last gate.
 	var gate_to_finish := fposmod(_gate_offsets[-1] - next_gate, _length)
 	return to_gate + gate_to_finish + (race.lap_count - 1 - race.get_laps(car)) * _length

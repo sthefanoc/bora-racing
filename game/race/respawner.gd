@@ -5,11 +5,10 @@ class_name Respawner extends Node
 
 ## How long a car is gone after it has exploded, in seconds.
 const WAIT := 1.0
-## A car comes back this far behind the place where it exploded, in px along the road.
+## A car comes back this far behind the place where it exploded, in px along the road. It has
+## to be clearly more than [constant Standings.GATE_TOLERANCE]: a car can be a few px past the
+## gate that it has to pass next, and still needs the chance to pass it.
 const WAY_BACK := 30.0
-## But at least this far before the gate that it has to pass next, in px. A car can explode
-## right at the line and be a few px past it without having crossed it.
-const GATE_DISTANCE := 20.0
 ## Close to that place it waits for others to pass, for up to this many seconds. After that
 ## it also takes one farther back.
 const PATIENCE := 1.0
@@ -59,21 +58,9 @@ func _on_exploded(car: Car) -> void:
 func _try_to_put_back(car: Car) -> void:
 	var line: Path2D = race.get_node(^"Track/RacingLine")
 	var count := CLOSE_PLACES if _wait_left[car] > -PATIENCE else RoadPlace.COUNT
-	var place := RoadPlace.find(line, _get_place(car, line), car, count)
+	var exploded_at := line.curve.get_closest_offset(line.to_local(car.global_position))
+	var place := RoadPlace.find(line, exploded_at - WAY_BACK, car, count)
 	if is_nan(place):
 		return
 	_wait_left.erase(car)
 	CarHealth.of(car).come_back(RoadPlace.get_transform(line, place))
-
-
-## Returns where the car should come back, in px from the beginning of [param line].
-func _get_place(car: Car, line: Path2D) -> float:
-	var gate: Gate = race.get_node(^"Track/Gates").get_child(race.get_next_gate(car))
-	var place := _get_offset(car, line)
-	var to_gate := Standings.get_way_to_gate(
-			place, _get_offset(gate, line), line.curve.get_baked_length())
-	return place - maxf(WAY_BACK, GATE_DISTANCE - to_gate)
-
-
-func _get_offset(node: Node2D, line: Path2D) -> float:
-	return line.curve.get_closest_offset(line.to_local(node.global_position))

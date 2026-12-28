@@ -13,6 +13,18 @@ const RATE := CarHealth.DAMAGE_PER_SPEED
 ## The bottom straight of the oval runs along y = 630, and its lower wall is at y = 700.
 const WALL_Y := 700.0
 
+
+## Reports a wall that it scrapes along, with a wrong direction in one tick.
+class OddCar extends Car:
+	const DIRECTIONS: Array[float] = [0.1, 0.1, 0.1, 0.95, 0.1, 0.1]
+
+	var _tick := 0
+
+	func _get_into_wall() -> float:
+		_tick += 1
+		return DIRECTIONS[_tick - 1] if _tick <= DIRECTIONS.size() else 0.0
+
+
 var _race: Race
 var _cars: Array[Car] = []
 
@@ -96,7 +108,9 @@ func test_only_the_hardest_moment_of_a_contact_counts() -> void:
 	var health := CarHealth.of(car)
 	car.wall_hit.emit(100.0)
 	for strength: float in [100.0, 170.0, 90.0, 160.0, 260.0, 0.0] as Array[float]:
+		var before := health.health
 		car.wall_pushed.emit(strength)
+		assert_lte(health.health, before, "never heals")
 	assert_almost_eq(health.health, 100.0 - (260.0 - FREE) * RATE, 0.001)
 
 
@@ -107,6 +121,22 @@ func test_a_hit_counts_only_if_the_next_tick_agrees() -> void:
 	car.wall_hit.emit(300.0)
 	car.wall_pushed.emit(40.0)
 	assert_eq(CarHealth.of(car).health, 100.0)
+
+
+# The same in the middle of a scrape.
+func test_a_single_wrong_direction_during_a_scrape_costs_nothing() -> void:
+	var car := OddCar.new()
+	var shape: CollisionShape2D = (_new_car().get_node(^"Collision") as Node).duplicate()
+	car.add_child(shape)
+	car.stats = Catalog.STARTER.stats
+	car.throttle = 1.0
+	car.speed = 300.0
+	var strengths: Array[float] = []
+	car.wall_pushed.connect(func(strength: float) -> void: strengths.append(strength))
+	add_child_autofree(car)
+	await _run_ticks(OddCar.DIRECTIONS.size() + 1)
+	assert_eq(strengths.size(), OddCar.DIRECTIONS.size() - 1)
+	assert_lt(strengths.max() as float, 0.15 * 360.0)
 
 
 # --- Other cars
@@ -193,6 +223,37 @@ func test_a_contact_from_before_costs_nothing_when_protection_ends() -> void:
 	assert_eq(health.health, 100.0)
 
 
+func test_after_protection_a_harder_moment_costs_only_the_rest() -> void:
+	await _add_race()
+	var car := _cars[0]
+	var health := CarHealth.of(car)
+	health.protect(0.05)
+	car.wall_hit.emit(200.0)
+	car.wall_pushed.emit(200.0)
+	car.wall_pushed.emit(100.0)
+	await _run_ticks(10)
+	assert_eq(health.health, 100.0)
+	car.wall_pushed.emit(260.0)
+	assert_almost_eq(health.health, 100.0 - 60.0 * RATE, 0.001)
+
+
+# The same when the other car was the protected one.
+func test_after_the_protection_of_the_other_car_a_harder_hit_costs_only_the_rest() -> void:
+	await _add_race()
+	CarHealth.of(_cars[1]).protect(0.5)
+	await _hit_car(200.0, 0.0)
+	_cars[0].throttle = 1.0
+	await _run_ticks(6)
+	assert_eq(CarHealth.of(_cars[1]).protected_for, 0.0)
+	assert_eq(_get_loss(0), 0.0)
+	watch_signals(_cars[0])
+	_cars[0].speed = 280.0
+	_cars[1].speed = 0.0
+	await _run_ticks(2)
+	assert_signal_not_emitted(_cars[0], "car_hit", "still the same contact")
+	assert_almost_eq(_get_loss(0), (280.0 - 200.0) * RATE, 2.0)
+
+
 func test_a_car_that_does_not_race_loses_nothing() -> void:
 	await _add_race()
 	_cars[0].controls_enabled = false
@@ -203,8 +264,8 @@ func test_a_car_that_does_not_race_loses_nothing() -> void:
 
 
 func test_a_car_outside_a_race_has_no_health() -> void:
-	var car: Car = CAR_SCENE.instantiate()
-	add_child_autofree(car)
+	var car := _new_car()
+	add_child(car)
 	CarHealth.of(car).take_damage(10.0)
 	await _run_ticks(3)
 	assert_false(CarHealth.of(car).is_on)
@@ -313,6 +374,10 @@ func test_comes_back_whole_safe_and_solid() -> void:
 
 
 # --- Helpers
+
+
+func _new_car() -> Car:
+	return autofree(CAR_SCENE.instantiate())
 
 
 ## Adds a race of two cars without drivers that has just begun.

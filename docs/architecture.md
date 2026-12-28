@@ -294,7 +294,7 @@ damage(speed) = max(speed - 60, 0) * 0.15
 
 **Coming back** `Respawner` in `race/respawner.gd` waits one second and calls `come_back(place)`: standing still, with full health, solid, and protected for 1.5 seconds. The place is on the racing line, facing forward:
 
-- 30 px behind where the car exploded, and at least 20 px before the gate that it has to pass next. So it never gains progress, and a gate or lap never counts twice.
+- 30 px behind where the car exploded. So it never gains progress, the gate that it has to pass next is still ahead, and a gate or lap never counts twice.
 - If another car is there or arrives within a second, 40 or 80 px farther back. If that does not work either, it waits up to one second for them to pass, and then also takes places up to 360 px farther back. It never appears on top of another car. `RoadPlace` in `drivers/road_place.gd` finds the place, also for [stuck computer cars](#getting-unstuck).
 
 Low health does not slow a car down, so an explosion always costs time, about 1.5 to 2 seconds for a car that was at full speed.

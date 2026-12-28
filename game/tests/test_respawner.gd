@@ -303,11 +303,14 @@ func test_the_explosion_disappears_by_itself() -> void:
 
 ## Loses all health again and again.
 class FragileDriver extends RaceSimulation.WatchedDriver:
+	## The most health of each car, by its name. Outlives the driver.
+	var healths: Dictionary[StringName, float] = {}
 	var _ticks := 0
 
 	func drive(car: Car) -> void:
 		super(car)
 		_ticks += 1
+		healths[car.name] = CarHealth.of(car).get_most()
 		if _ticks % 150 == 0:
 			CarHealth.of(car).take_damage(1000.0)
 
@@ -317,12 +320,18 @@ func test_computer_cars_finish_after_many_explosions() -> void:
 		var simulation := RaceSimulation.new()
 		simulation.layout = layout
 		simulation.car_count = 4
-		simulation.make_driver = func() -> FragileDriver: return FragileDriver.new()
+		var healths: Dictionary[StringName, float] = {}
+		simulation.make_driver = func() -> FragileDriver:
+			var driver := FragileDriver.new()
+			driver.healths = healths
+			return driver
 		var outcome := await simulation.run(self)
 		assert_eq(outcome.troubles, [] as Array[String])
 		for entry: RaceSimulation.Entry in outcome.entries:
 			assert_gt(entry.explosions, 8)
 			assert_eq(entry.lap_times.size(), 3)
+			assert_almost_eq(healths[StringName(entry.name)],
+					100.0 * entry.level.health_factor, 0.001, "the health of its level")
 
 
 # --- Helpers
