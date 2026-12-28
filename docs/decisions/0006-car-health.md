@@ -33,13 +33,13 @@ The computer never exploded in these races, nor in 270 races of two, four and si
 
 **Free up to 60 px/s** That covers scraping along a wall up to 9° at full speed, and leaning on another car.
 
-**The difference, but only for a sudden change** Turning into a car hard after a gentle touch is a hit. Steering a little into a wall while scraping along it is not, although it also gets harder slowly. The limit between them is 300 px/s more per second.
+**The difference, but only for a sudden change** Turning into a car hard after a gentle touch is a hit. Steering into a wall while scraping along it is not, although it also gets harder slowly. The limit between them is 300 px/s more per second. At a wall even full steering stays below it. That is no way to crash for free, because the wall takes most of the speed, and the hardest push measured was 133 px/s.
 
 **Not tied to the lost speed** Health uses the speed at which a car drives into something, not what it loses. So `DRIVE_IN_LOSS` from [decision 0005](0005-cost-of-car-hits.md) can change without changing health.
 
 **A protected car costs nobody health** Otherwise it could ram others for free, or be a trap for them.
 
-**Explosions do not pay** Out of 246 crashes, the car that drove on damaged was ahead of the one that exploded after five seconds in all of them, by at least 60 px and usually by 120 to 550 px.
+**Explosions hardly ever pay** Out of 246 crashes, the car that drove on damaged was ahead of the one that exploded after five seconds in all of them, by at least 60 px and usually by 120 to 550 px. The review found the exception: of 48 cars that faced backward, with a player who only steers forward, 14 were ahead after ten seconds because they had exploded, by up to 118 px. A car that reverses never was. It is no tactic, because the car first has to lose the rest of its health in a hard hit.
 
 ## Consequences
 

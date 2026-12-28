@@ -51,7 +51,7 @@ W, A, S and D belong to player 1. **Controls** in the menu shows and changes the
 
 A race is three laps. The car starts facing right. Follow the road from there: right, up, and back along the top. The **hairpin** is the tight U-turn at the left end, just before you are back at the start.
 
-If you only have a few minutes, do steps 1, 2, 6 and 8.
+If you only have a few minutes, do steps 1, 2, 6, 8 and 10.
 
 1. **Countdown** Hold W before "Go!" appears. The car should wait, then drive off at once.
 2. **A whole race** Drive three laps. Watch the lap counter, the clock and the time of your last lap in the middle of the screen. After the third lap the car rolls to a stop and the results open. Write down your total time and the line about your best time, then press Return to race again.
@@ -70,8 +70,17 @@ If you only have a few minutes, do steps 1, 2, 6 and 8.
 7. **Driving values** Turn them on with F3, drive a lap and turn them off.
 8. **Against the computer** Go back to the menu: press Esc and choose **Menu**. Then choose **Race**. You are the orange car with the 1, the computer is the purple one with the C. Write down the level and who won. If you win, the race ends at once, and the computer is listed as "Still racing" if it was behind you. If the computer wins, you can finish your laps, however long that takes. Is that clear on the screen? The button beside **Race** changes the level, and the results name it. Is the level still the one you chose after you quit and open the game again? Does the computer get in your way when it is parked after its finish? Can you tell the two cars apart at a glance?
 9. **Two players** Go back to the menu: press Esc and choose **Menu**. Then choose **Versus**. Player 1 is orange and drives with W/A/S/D, player 2 is blue and uses the arrow keys. Hit each other on purpose: from behind, in the side, head-on, and rubbing side by side. Whoever drives into the other should clearly lose speed. A car hit from behind should lose nothing, and one hit in the side something. Does any of it feel too hard or too soft? Can you both drive on afterwards? The screen shows the laps and the position of each of you, and R moves both cars. Can you both find your car at any moment? Is the position right when you overtake each other? Finish a race and let one player stop on the way: after the other one wins, the race ends within 30 seconds. Is that too long or too short? The results should name the winner, and show the other player as not finished with the laps they did. Can you tell at a glance who won? Press Return once for a rematch, while the other player still holds a driving key, and race again. Then go back to the menu and finish a time trial: the results should still know your best time from before.
-10. **Your own keys** Go back to the menu and open **Controls**. Press the button of a key, then the new key. Try one that the other player has: the two are swapped. Try R: the game says that it needs it. Are the names those printed on your keyboard? Race with the new keys, quit, open the game again and check that they are still there. Then choose **Reset to defaults**.
-11. **Career** Do the [career session](#6-career-session). It takes about 15 minutes on its own.
+10. **Health** Start a **Race**. Each car has a bar with a number: the more hard hits, the less is left. Drive into walls lightly, at an angle and straight on, and into the computer. Then go on until your car explodes. It should be gone for a second and come back a bit behind that place, with a ring around it. While the ring is there, nothing can hurt it.
+    - *Could you see how much health you had left while driving?*
+    - *Do hard hits cost too much, too little or the right amount? Did a hit cost something that felt like nothing?*
+    - *In a normal race, without trying, how often did you explode? Is that too often?*
+    - *Is the explosion easy to understand? Is a second too long, or the place where you come back wrong?*
+    - *Does it feel fair on hard, where every car has less health? And with the lightweight car, which has less than the starter? You can only drive that one in **Career**, once you have bought it.*
+    - *Did you ever explode on purpose, because it helped you?*
+
+    In **Versus**, drive into the side of the other car and compare how much health each of you has lost. It should cost you about twice as much as them. Does that feel fair? **Time trial** has no health.
+11. **Your own keys** Go back to the menu and open **Controls**. Press the button of a key, then the new key. Try one that the other player has: the two are swapped. Try R: the game says that it needs it. Are the names those printed on your keyboard? Race with the new keys, quit, open the game again and check that they are still there. Then choose **Reset to defaults**.
+12. **Career** Do the [career session](#6-career-session). It takes about 15 minutes on its own.
 
 If you are watching someone else, do not help. Note where they first lose control and what they say.
 
@@ -114,6 +123,7 @@ Copy this report into a new file here named after the date and subject, such as 
 - F3 (needed Fn?):
 - Against the computer (level, who won, anything unclear at the end):
 - Two players (keys that did not work together, losing sight of your car, positions, waiting after the first finish, results and rematch):
+- Health (level and car, how often you exploded, the answers to the questions of step 10):
 - Your own keys (names wrong, keys that did not work or were not kept):
 - [Controller test](#5-controller-test), steps that failed:
 - [Career session](#6-career-session), the answers to its questions:

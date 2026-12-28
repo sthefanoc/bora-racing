@@ -31,6 +31,7 @@ var _cars: Array[Car] = []
 
 func after_each() -> void:
 	CareerRace._chosen = null
+	Engine.physics_ticks_per_second = 60
 
 
 # --- Walls
@@ -49,6 +50,37 @@ func test_a_hit_costs_more_the_harder_it_is_and_a_light_one_nothing() -> void:
 		var strength := speed * sin(deg_to_rad(angle))
 		assert_almost_eq(100.0 - health.health, maxf(strength - FREE, 0.0) * RATE, 1.0,
 				"%s° at %s px/s" % [angle, speed])
+
+
+# With numbers instead of the constants, because the owner approves these values.
+func test_the_values_of_a_hit() -> void:
+	await _add_race()
+	var car := _cars[0]
+	# The speed into the wall in px/s, and the health it costs.
+	for hit: Array in [[60.0, 0.0], [80.0, 3.0], [160.0, 15.0], [360.0, 45.0]]:
+		CarHealth.of(car).begin()
+		car.wall_hit.emit(hit[0] as float)
+		car.wall_pushed.emit(hit[0] as float)
+		assert_almost_eq(_get_loss(0), hit[1] as float, 0.001, "%s px/s" % hit[0])
+
+
+func test_how_quickly_a_contact_may_get_harder_at_any_tick_rate() -> void:
+	await _add_race()
+	var car := _cars[0]
+	for ticks: int in [30, 60, 120]:
+		Engine.physics_ticks_per_second = ticks
+		await _run_ticks(2)
+		# In px/s more per second, below and above the limit of 300.
+		for rate: float in [250.0, 450.0] as Array[float]:
+			CarHealth.of(car).begin()
+			car.wall_hit.emit(10.0)
+			for tick: int in roundi(0.8 * ticks):
+				car.wall_pushed.emit(10.0 + rate * tick / ticks)
+			var label := "%s px/s per second, %d ticks" % [rate, ticks]
+			if rate < 300.0:
+				assert_eq(_get_loss(0), 0.0, label)
+			else:
+				assert_gt(_get_loss(0), 10.0, label)
 
 
 func test_staying_at_the_wall_costs_nothing_more() -> void:

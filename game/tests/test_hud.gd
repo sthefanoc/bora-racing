@@ -140,6 +140,7 @@ func test_time_trial_shows_neither_names_nor_positions() -> void:
 		_report_lap(_car)
 	var player: Control = _race.get_node(^"HUD/Player1")
 	assert_eq(player.modulate, Color.WHITE)
+	assert_false(_health_bar(0).visible, "there is no health")
 	_report_lap(_car)
 	await _run_ticks(2)
 	assert_eq(_race.state, Race.State.RESULTS)
@@ -155,6 +156,73 @@ func test_versus_shows_who_is_who_in_their_colors() -> void:
 		assert_eq(_player_texts(i), ["Player %d  1st" % (i + 1), "Lap 1/3", ""] as Array[String])
 		assert_eq((_race.get_node("HUD/Player%d" % (i + 1)) as Control).modulate, player.color)
 		assert_true("Player%d/Title" % (i + 1) in _shown())
+
+
+func test_health_shows_what_each_car_has_left() -> void:
+	await _add_versus(0.0)
+	await _run_ticks(3)
+	var cars := _race.get_cars()
+	# What to take, and what the bar then says.
+	for damage: Array in [[0.0, 100, 1.0], [30.0, 70, 0.7], [69.5, 1, 0.005]]:
+		CarHealth.of(cars[1]).take_damage(damage[0] as float)
+		await _run_ticks(2)
+		assert_eq(_health_bar(1).get_number(), damage[1])
+		assert_almost_eq(_health_bar(1).get_share(), damage[2] as float, 0.001)
+		assert_eq(_health_bar(0).get_number(), 100, "the other car")
+	CarHealth.of(cars[1]).take_damage(10.0)
+	await _run_ticks(3)
+	assert_eq(_health_bar(1).get_number(), 0, "exploded")
+	assert_true(_health_bar(1).visible)
+	_race.end_race()
+	await _run_ticks(2)
+	assert_false(_health_bar(0).visible, "makes way for the results")
+
+
+func test_each_health_bar_belongs_to_its_player() -> void:
+	for track: String in ["test_oval", "switchback_track"]:
+		await get_tree().physics_frame
+		var race: Race = VERSUS_SCENE.instantiate()
+		CareerRace.put_on_track(race, load("res://tracks/%s.tscn" % track) as PackedScene)
+		_place_race(race, 1.0)
+		await _run_ticks(2)
+		for i: int in 2:
+			var player: Player = load("res://race/player_%d.tres" % (i + 1))
+			assert_eq(_health_bar(i).get_mark(), player.get_mark())
+			assert_eq(_health_bar(i).get_color(), player.color)
+			var place: Control = race.get_node("Track/HudPlaces/Health%d" % (i + 1))
+			assert_eq(_health_bar(i).get_global_rect(), place.get_global_rect(), track)
+		# In the same order as the lines of the players.
+		var way := _health_bar(1).global_position - _health_bar(0).global_position
+		var lines_way := (race.get_node(^"HUD/Player2") as Control).global_position \
+				- (race.get_node(^"HUD/Player1") as Control).global_position
+		assert_gt(way.dot(lines_way), 0.0, "%s: the bars are in the order of the players" % track)
+		race.free()
+
+
+func test_the_health_bar_is_drawn_again_only_when_something_changes() -> void:
+	await _add_versus(0.0)
+	await _run_ticks(3)
+	# In an array, because a lambda cannot change a local number.
+	var draws: Array[int] = [0]
+	_health_bar(0).draw.connect(func() -> void: draws[0] += 1)
+	await _run_ticks(5)
+	assert_eq(draws[0], 0)
+	for expected: int in [1, 2]:
+		CarHealth.of(_race.get_cars()[0]).take_damage(10.0)
+		await _run_ticks(3)
+		assert_eq(draws[0], expected, "after a hit")
+
+
+func test_the_health_bar_is_full_with_more_or_less_health() -> void:
+	for level: Difficulty in DifficultySettings.LEVELS:
+		await get_tree().physics_frame
+		var race: Race = COMPUTER_SCENE.instantiate()
+		(race.get_node(^"ComputerSkill") as ComputerSkill).level = level
+		_place_race(race, 1.0)
+		await _run_ticks(2)
+		assert_eq(_health_bar(0).get_number(), roundi(100.0 * level.health_factor))
+		assert_eq(_health_bar(0).get_share(), 1.0)
+		race.free()
 
 
 # Compares every frame of a driven race. The slower car is player 1 or player 2.
@@ -373,6 +441,7 @@ func _check_two_cars() -> void:
 		for other: Rect2 in labels:
 			assert_false(rect.intersects(other), "%s%s overlaps another text" % [_where, path])
 		labels.append(rect)
+	_check_health_bars(labels)
 	for part: String in ["Title", "Lap", "LastLap"]:
 		var first: Label = _race.get_node("HUD/Player1/" + part)
 		var second: Label = _race.get_node("HUD/Player2/" + part)
@@ -400,21 +469,37 @@ func _check_places(texts: Dictionary[NodePath, String]) -> void:
 
 	var view := _race.get_viewport_rect()
 	var panel := (overlay.get_node(^"Panel") as Control).get_global_rect()
-	# The walls fill everything but the road.
-	var walls := _race.get_node(^"Track/Walls").get_children()
 	for path: NodePath in texts:
 		# With room for the text outline and the white edge of the road.
 		var rect := (hud.get_node(path) as Label).get_global_rect().grow(4.0)
-		var corners := PackedVector2Array([
-			rect.position, Vector2(rect.end.x, rect.position.y),
-			rect.end, Vector2(rect.position.x, rect.end.y),
-		])
-		assert_true(walls.any(func(wall: CollisionPolygon2D) -> bool:
-			return Geometry2D.clip_polygons(corners, wall.polygon).is_empty()),
-				"%s%s at %s is off the road" % [_where, path, rect])
+		assert_true(_is_off_road(rect), "%s%s at %s is off the road" % [_where, path, rect])
 		assert_true(view.encloses(rect), "%s%s at %s is in the view" % [_where, path, rect])
 		assert_false(rect.intersects(panel), "%s%s is clear of the overlay" % [_where, path])
 		assert_true((hud.get_node(path) as Label).is_visible_in_tree(), "%s%s is shown" % [_where, path])
+
+
+func _check_health_bars(labels: Array[Rect2]) -> void:
+	var places: Array[Rect2] = []
+	for i: int in 2:
+		assert_true(_health_bar(i).is_visible_in_tree(), _where)
+		var rect := _health_bar(i).get_global_rect()
+		assert_gt(rect.size.y, 20.0, "%shigh enough to read" % _where)
+		assert_true(_is_off_road(rect.grow(4.0)), "%shealth at %s is off the road" % [_where, rect])
+		assert_true(_race.get_viewport_rect().encloses(rect), _where)
+		for other: Rect2 in labels + places:
+			assert_false(rect.intersects(other), "%shealth %d overlaps %s" % [_where, i, other])
+		places.append(rect)
+
+
+# The walls fill everything but the road.
+func _is_off_road(rect: Rect2) -> bool:
+	var corners := PackedVector2Array([
+		rect.position, Vector2(rect.end.x, rect.position.y),
+		rect.end, Vector2(rect.position.x, rect.end.y),
+	])
+	return _race.get_node(^"Track/Walls").get_children().any(
+			func(wall: CollisionPolygon2D) -> bool:
+				return Geometry2D.clip_polygons(corners, wall.polygon).is_empty())
 
 
 func test_digits_do_not_jump_about() -> void:
@@ -484,6 +569,10 @@ func _run_until(is_done: Callable) -> void:
 
 func _text(path: NodePath) -> String:
 	return (_race.get_node(^"HUD").get_node(path) as Label).text
+
+
+func _health_bar(index: int) -> HealthBar:
+	return _race.get_node("HUD/Health%d" % (index + 1))
 
 
 # Title, lap and last lap.

@@ -79,6 +79,20 @@ offset_right = 1015.0
 offset_bottom = 528.0
 mouse_filter = 2
 
+[node name="Health1" type="ReferenceRect" parent="HudPlaces"]
+offset_left = 575.0
+offset_top = 525.0
+offset_right = 715.0
+offset_bottom = 551.0
+mouse_filter = 2
+
+[node name="Health2" type="ReferenceRect" parent="HudPlaces"]
+offset_left = 815.0
+offset_top = 525.0
+offset_right = 955.0
+offset_bottom = 551.0
+mouse_filter = 2
+
 [node name="Finish" type="ReferenceRect" parent="HudPlaces"]
 offset_left = 720.0
 offset_top = 258.0

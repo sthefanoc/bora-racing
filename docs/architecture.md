@@ -34,7 +34,7 @@ Race (Node2D)                    race/race.tscn, owns race state, clock and resu
     Starts (Marker2D children)   Start1, Start2 …, in the order of the cars under Cars
     Gates (Gate children)        Checkpoint1, Checkpoint2 … and Finish, in race order
     RacingLine (Path2D)          drawn in race direction, for autopilot and AI
-    HudPlaces (Node2D)           RaceTime, OnlyPlayer, Player1, Player2 and Finish, where the HUD goes, see HUD
+    HudPlaces (Node2D)           RaceTime, OnlyPlayer, Player1, Player2, Health1, Health2 and Finish, where the HUD goes, see HUD
   Cars (Node2D)                  instances of car/car.tscn. versus.tscn and computer_race.tscn add Car2
     Car (CharacterBody2D)        movement and collision response
       Outline (Line2D)           thin dark edge, hidden without a player
@@ -47,7 +47,7 @@ Race (Node2D)                    race/race.tscn, owns race state, clock and resu
       HumanDriver (Node)         keyboard and controller, added in the race scenes and not in car.tscn. ComputerDriver in the computer's car
   ComputerSkill (Node)           race/computer_skill.gd, only in computer_race.tscn: applies the chosen level
   Standings (Node)               race/standings.gd, who is ahead
-  HUD (CanvasLayer)              ui/hud.tscn, countdown, race time, laps, positions; later charge
+  HUD (CanvasLayer)              ui/hud.tscn, countdown, race time, laps, positions, health; later charge
   ResultsScreen (CanvasLayer)    ui/results_screen.tscn, hidden until the race ends
   PausePanel (CanvasLayer)       ui/pause_panel.tscn, hidden until Escape, Start or a lost controller
     Center/Panel                 ui/menu_panel.gd here, in ResultsScreen and in StartScreen, see Menus
@@ -284,7 +284,7 @@ damage(speed) = max(speed - 60, 0) * 0.15
 
 - **Walls:** the speed is the one toward the wall, as in `wall_hit`. Straight in at full speed costs 45, at 45° 29, at 20° 9 and up to 9° nothing. The first tick of a hit costs nothing yet, because Godot can report a wrong wall direction for a single tick.
 - **Cars:** each car pays for its own `get_drive_in_speed()`. A car that is hit in the side also pays half of what the other one pays, times its `get_side_share()`. One that is hit from behind pays nothing. So ramming costs at least twice as much as being rammed, unless both drive into each other.
-- **Once per contact:** staying in contact costs nothing more. If the contact gets clearly harder later, the car pays the difference to what it has paid. A contact may get harder by 300 px/s per second for free, as when leaning on something with a little steering. Turning in hard, or driving into the next wall, is soon 60 px/s ahead of that, and then it is a hit.
+- **Once per contact:** staying in contact costs nothing more. If the contact gets clearly harder later, the car pays the difference to what it has paid. A contact may get harder by 300 px/s per second for free, as when leaning on something with a little steering. Turning hard into a car, or driving into the next wall, is soon 60 px/s ahead of that, and then it is a hit. Turning hard into a wall while scraping along it stays free: the wall slows the car down before it can push harder than about 130 px/s.
 
 **Other damage** `take_damage(amount)` is the one way to take health, and the hits above use it too. The [pulse gun](https://github.com/sthefanoc/bora-racing/issues/154) can call it with a fixed number. It does nothing to a car that is protected or exploded, that has no health, or whose `controls_enabled` is off: before the start, and after its last lap or the race.
 
@@ -297,7 +297,7 @@ damage(speed) = max(speed - 60, 0) * 0.15
 - 30 px behind where the car exploded. So it never gains progress, the gate that it has to pass next is still ahead, and a gate or lap never counts twice.
 - If another car is there or arrives within a second, 40 or 80 px farther back. If that does not work either, it waits up to one second for them to pass, and then also takes places up to 360 px farther back. It never appears on top of another car. `RoadPlace` in `drivers/road_place.gd` finds the place, also for [stuck computer cars](#getting-unstuck).
 
-Low health does not slow a car down, so an explosion always costs time, about 1.5 to 2 seconds for a car that was at full speed.
+Low health does not slow a car down, so an explosion almost always costs time, about 1.5 to 2 seconds for a car that was at full speed. The exception is a car that faces backward: a player who only steers forward and never reverses can get away sooner with an explosion. It is no tactic, because the car first has to lose all of its health in hard hits.
 
 R neither heals a car nor stops an explosion. A car that has exploded comes back at the start then. A pause stops the time. A restart loads the scene again, with whole cars. Health is not saved.
 
@@ -417,6 +417,8 @@ With more than one car, each car's lines are in the color of its [player](#playe
 
 `TimeFormat.format_time()` in `ui/time_format.gd` writes every time as m:ss.mmm. Use it wherever a time is shown.
 
+**Health** `ui/health_bar.gd` draws the player's mark and a bar with a number in it, for each car that has [health](#car-health). The number is what is left, so a car with more health shows a higher one. The length is the share that is left. On the oval it is below the player's lines. On the switchback there is no room there, so both are beside the clock. The charge ([#149](https://github.com/sthefanoc/bora-racing/issues/149)) still has room: 90 px beside the lap on the oval, and 90 px beside the health on the switchback.
+
 **Places** Each track says where the texts go, with one rectangle for each under `HudPlaces`. Drag them in the track scene. They have red outlines in the editor and cannot be seen in the game.
 
 | Place | Text |
@@ -424,6 +426,7 @@ With more than one car, each car's lines are in the color of its [player](#playe
 | `RaceTime` | The race time |
 | `OnlyPlayer` | Lap and last lap, if there is just one car |
 | `Player1`, `Player2` | The lines of each car, if there are two |
+| `Health1`, `Health2` | The health of each car, if there are two |
 | `Finish` | Winner, winning time and seconds left |
 
 A player's lines are below each other. In a place more than twice as wide as high they are beside each other, as on the switchback, where the two cars have one row each below the road.
@@ -780,6 +783,7 @@ After anything but `DONE` the career is as before. The checks run on the saved c
 - **With an unusable career** the screen only says so, points to the career screen, which can try again or start over, and offers Back.
 - **Pointing at an item with the mouse** gives it the focus, so its details show without a click.
 - **More items** need no change here. The list scrolls, and a test opens it with eight.
+- **The panel is full.** It takes 688 of the 720 px of height. Make room before adding anything that makes it higher, such as another rating or something for the [pulse gun](https://github.com/sthefanoc/bora-racing/issues/151).
 
 **Before and after** `Loadout.switch_to(item)` is what the player would race with after choosing the item, together with the upgrades in use. `CarRatings` turns the numbers of `get_stats()`, the same that the race drives with, into ratings from 0 to 100. Higher is always better. A test compares the shown ratings with those of a car that is ready to race. Another one fails if a new item goes beyond 100; then raise what counts as 100 in `car_ratings.gd`.
 
@@ -789,6 +793,7 @@ After anything but `DONE` the career is as before. The checks run on the saved c
 | Acceleration | `acceleration` | 400 px/s² |
 | Grip in bends | `lateral_grip` | 1000 px/s² |
 | Speed kept in scrapes | 1 − `wall_speed_loss` × 0.71, along a wall at 45° | All of it |
+| Health | `max_health`, so the rating is the health in a race on normal | 100 |
 
 ### What is saved
 
