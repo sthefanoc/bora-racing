@@ -4,6 +4,7 @@ extends GutTest
 
 const ProfileTest := preload("res://tests/test_profile.gd")
 const CAR_SCENE := preload("res://car/car.tscn")
+const TempFolder := preload("res://tests/temp_folder.gd")
 const LIGHT := &"lightweight"
 const KIT := &"grip_kit"
 const STARTER := &"starter"
@@ -268,5 +269,5 @@ func _launch(earned := 0) -> Profile:
 
 
 func _use_new_dir() -> void:
-	_temp_dir = DirAccess.create_temp("bora-test")
+	_temp_dir = TempFolder.create()
 	OS.set_environment(SaveLocation.ENVIRONMENT_VARIABLE, _temp_dir.get_current_dir())

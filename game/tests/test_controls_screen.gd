@@ -2,6 +2,7 @@ extends GutTest
 ## Changes keys on the controls screen, saves and loads them, and checks that no change
 ## and no file can leave the game without working controls.
 
+const TempFolder := preload("res://tests/temp_folder.gd")
 const SCREEN := StartScreen.CONTROLS_PATH
 const DEFAULTS: Array[Key] = [
 	KEY_W, KEY_S, KEY_A, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT,
@@ -26,7 +27,7 @@ func after_all() -> void:
 
 func before_each() -> void:
 	_chosen_dir = OS.get_environment(SaveLocation.ENVIRONMENT_VARIABLE)
-	_temp_dir = DirAccess.create_temp("bora-test")
+	_temp_dir = TempFolder.create()
 	OS.set_environment(SaveLocation.ENVIRONMENT_VARIABLE, _temp_dir.get_current_dir())
 	Controllers.current.is_gamepad = func(_device: int) -> bool: return true
 

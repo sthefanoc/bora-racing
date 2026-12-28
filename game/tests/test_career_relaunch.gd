@@ -3,13 +3,15 @@ extends GutTest
 ## game is started again as a program of its own after every critical moment, and mostly
 ## killed there. In the middle, the save gets damaged. career_tool.gd presses the keys.
 
+const TempFolder := preload("res://tests/temp_folder.gd")
+
 var _temp_dir: DirAccess
 var _chosen_dir: String
 
 
 func before_each() -> void:
 	_chosen_dir = OS.get_environment(SaveLocation.ENVIRONMENT_VARIABLE)
-	_temp_dir = DirAccess.create_temp("bora-test")
+	_temp_dir = TempFolder.create()
 	OS.set_environment(SaveLocation.ENVIRONMENT_VARIABLE, _temp_dir.get_current_dir())
 
 

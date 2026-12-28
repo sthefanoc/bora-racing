@@ -4,6 +4,7 @@ extends GutTest
 
 const CareerSimulation := preload("res://tools/career_simulation.gd")
 const SimulateCareers := preload("res://tools/simulate_careers.gd")
+const TempFolder := preload("res://tests/temp_folder.gd")
 const SCRIPT_PATH := "res://tools/simulate_careers.gd"
 ## A player may lose now and then, but not this many races in a row.
 const TRIES := 5
@@ -15,7 +16,7 @@ var _chosen_dir: String
 
 func before_each() -> void:
 	_chosen_dir = OS.get_environment(SaveLocation.ENVIRONMENT_VARIABLE)
-	_temp_dir = DirAccess.create_temp("bora-test")
+	_temp_dir = TempFolder.create()
 	OS.set_environment(SaveLocation.ENVIRONMENT_VARIABLE, _temp_dir.get_current_dir())
 	Profile.current.load_saved()
 	_simulation = CareerSimulation.new(get_tree())

@@ -5,6 +5,7 @@ extends GutTest
 const VERSUS_SCENE := preload("res://race/versus.tscn")
 const RACE_SCENE := preload("res://race/race.tscn")
 const LapTest := preload("res://tests/test_laps.gd")
+const TempFolder := preload("res://tests/temp_folder.gd")
 ## Longer than three laps of 8 to 9 seconds. A stuck car stops the drive here.
 const TICK_LIMIT := 2400
 
@@ -15,7 +16,7 @@ var _race: Race
 
 func before_each() -> void:
 	_chosen_dir = OS.get_environment(SaveLocation.ENVIRONMENT_VARIABLE)
-	_temp_dir = DirAccess.create_temp("bora-test")
+	_temp_dir = TempFolder.create()
 	OS.set_environment(SaveLocation.ENVIRONMENT_VARIABLE, _temp_dir.get_current_dir())
 
 

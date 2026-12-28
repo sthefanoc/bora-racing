@@ -14,6 +14,7 @@ const LapTest := preload("res://tests/test_laps.gd")
 const EASY: Difficulty = preload("res://race/difficulty/easy.tres")
 const NORMAL: Difficulty = preload("res://race/difficulty/normal.tres")
 const HARD: Difficulty = preload("res://race/difficulty/hard.tres")
+const TempFolder := preload("res://tests/temp_folder.gd")
 const LEVELS: Array[Difficulty] = [EASY, NORMAL, HARD]
 # These limits belong to the values in the level files. When the owner chooses other
 # values, adjust those that no longer fit. The test prints the measured numbers.
@@ -62,7 +63,7 @@ class CautiousPilot extends LapTest.Autopilot:
 
 func before_each() -> void:
 	_chosen_dir = OS.get_environment(SaveLocation.ENVIRONMENT_VARIABLE)
-	_temp_dir = DirAccess.create_temp("bora-test")
+	_temp_dir = TempFolder.create()
 	OS.set_environment(SaveLocation.ENVIRONMENT_VARIABLE, _temp_dir.get_current_dir())
 	DifficultySettings.load_saved()
 

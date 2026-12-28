@@ -15,6 +15,7 @@ set -uo pipefail
 GODOT_VERSION=4.8
 CHECK_TIMEOUT="${CHECK_TIMEOUT:-600}"
 # The test files are shared by this many Godot processes, which run at the same time.
+# At most 9, because the logs are found by one digit.
 TEST_PARTS=4
 # Two files with one UID are only a warning, until somebody saves one in the editor.
 # Godot gives it when it imports them for the first time. load_all.gd always looks.
