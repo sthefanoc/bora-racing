@@ -1,12 +1,12 @@
 # Progress
 
-Snapshot from 2026-12-28. GitHub has live status: [milestones](https://github.com/sthefanoc/bora-racing/milestones), [issues](https://github.com/sthefanoc/bora-racing/issues), [pull requests](https://github.com/sthefanoc/bora-racing/pulls). Update this page at meaningful handoffs. Task BR-NNN is issue NNN + 1 for BR-001 to BR-024, so BR-010 is #11. The M2 tasks, BR-025 to BR-039, are issues #51 to #65, which is NNN + 26. The M3 tasks, BR-040 to BR-051, are #79 to #90, which is NNN + 39. The M4 tasks, BR-052 to BR-062, are #104 to #114, which is NNN + 52. The M5 tasks, BR-063 to BR-076, are #122 to #135, which is NNN + 59. M6 starts with two issues without a BR number: #92, collisions that cost speed, and #145, car health. BR-077 onward has no issues yet; they are created as the work approaches.
+Snapshot from 2026-12-28. GitHub has live status: [milestones](https://github.com/sthefanoc/bora-racing/milestones), [issues](https://github.com/sthefanoc/bora-racing/issues), [pull requests](https://github.com/sthefanoc/bora-racing/pulls). Update this page at meaningful handoffs. Task BR-NNN is issue NNN + 1 for BR-001 to BR-024, so BR-010 is #11. The M2 tasks, BR-025 to BR-039, are issues #51 to #65, which is NNN + 26. The M3 tasks, BR-040 to BR-051, are #79 to #90, which is NNN + 39. The M4 tasks, BR-052 to BR-062, are #104 to #114, which is NNN + 52. The M5 tasks, BR-063 to BR-076, are #122 to #135, which is NNN + 59. M6 starts with two issues without a BR number: #92, collisions that cost speed, and #145, car health. The other M6 tasks, BR-077 to BR-089, are #146 to #158, which is NNN + 69. BR-090 onward has no issues yet; they are created as each milestone approaches.
 
 ## Current milestone
 
 [M6 · Arcade combat](https://github.com/sthefanoc/bora-racing/milestone/7): cars that suffer from hits, then charge, boost and weapons. It starts with collisions that cost speed ([#92](https://github.com/sthefanoc/bora-racing/issues/92)) and car health ([#145](https://github.com/sthefanoc/bora-racing/issues/145)), as the owner decided on 2026-12-28.
 
-M3, M4 and M5 are built, and the owner played them in the [third recorded playtest](playtests/2026-12-28-career.md). Only the controller test of M3 is still open. The three go to `production` together, in one pull request without any M6 work. Until then `production` is at M2.
+M3, M4 and M5 are built, and the owner played them in the [third recorded playtest](playtests/2026-12-28-career.md). Two parts of M3 are still open: the controller test and a confirmed rematch. The three go to `production` together, in one pull request without any M6 work. Until then `production` is at M2.
 
 ## Completed milestones
 
@@ -14,7 +14,7 @@ M3, M4 and M5 are built, and the owner played them in the [third recorded playte
 
 [M4 · Computer opponents](https://github.com/sthefanoc/bora-racing/milestone/5) is complete: BR-052 to BR-062. The player races the computer at one of three levels. In its [exit check](simulations/2026-12-25-computer-races.md) every computer car finished every race, without help. The owner said that the levels feel right.
 
-[M3 · Local multiplayer](https://github.com/sthefanoc/bora-racing/milestone/4) is complete except for the [controller test](playtests/README.md#5-controller-test): BR-040 to BR-051. Two people race on one screen, each with their own keys or controller. The owner raced someone else and found the experience fine.
+[M3 · Local multiplayer](https://github.com/sthefanoc/bora-racing/milestone/4) is complete except for the [controller test](playtests/README.md#5-controller-test) and a confirmed rematch between two people: BR-040 to BR-051. Two people race on one screen, each with their own keys or controller. The owner raced someone else and found the experience fine.
 
 [M2 · Race system](https://github.com/sthefanoc/bora-racing/milestone/3) is complete: BR-025 to BR-039. The game is a three-lap time trial with a countdown, laps that cannot be faked, a clock, pause and restart, results and a best time that survives closing the game. The owner played it on a Mac in the [second recorded playtest](playtests/2026-12-24-time-trial.md). Its promotion to `production`, [#93](https://github.com/sthefanoc/bora-racing/pull/93), was merged on 2026-12-24 (`0bab2ca`).
 
@@ -86,12 +86,15 @@ M5 tasks merged to `staging`:
 ## Active tasks
 
 - Promotion of M3, M4 and M5 to `production`, in one pull request
-- Collisions that cost speed, depending on where a car was hit ([#92](https://github.com/sthefanoc/bora-racing/issues/92))
+- Collisions that cost speed, depending on where a car was hit ([#92](https://github.com/sthefanoc/bora-racing/issues/92)). They are merged only after the promotion
 - Car health, with an explosion and a respawn ([#145](https://github.com/sthefanoc/bora-racing/issues/145)), after #92, because both need to know who hit whom, where and how hard
 
 ## Blockers
 
-- The controller test waits for the owner's Xbox controller. It is the last open part of M3, does not hold up the promotion or M6, and stays in [#90](https://github.com/sthefanoc/bora-racing/issues/90).
+- The controller test waits for the owner's Xbox controller. It does not hold up the promotion or M6.
+- The owner did not mention whether they played a rematch with the other person, and has been asked.
+
+These two are the last open parts of M3 and stay in [#90](https://github.com/sthefanoc/bora-racing/issues/90).
 
 ## Owner decisions
 
@@ -119,20 +122,21 @@ After the [third playtest](playtests/2026-12-28-career.md), on 2026-12-28, the o
 ### For the owner
 
 - **Controller test**, once a controller is at hand: [the steps](playtests/README.md#5-controller-test), with the newest `staging`. It takes 10 minutes, and step 6 needs a second person.
+- **Rematch**: did you and the other person race again after the first race, with the rematch button? If not, try it next time.
 - **Promotion**: approve the pull request for M3, M4 and M5 when it is ready.
 
 If you play anyway, the last playtest left a few small things open. None of them is urgent:
 
 - Are your credits and purchases still there after you quit and open the game again?
 - Change a driving key. Is its name right, and is it kept?
-- With two players: does a rematch work, is 30 seconds the right time to wait for the second player, and do any keys not work together?
+- With two players: is 30 seconds the right time to wait for the second player, and do any keys not work together?
 
 ### For development
 
 1. Collisions that cost speed ([#92](https://github.com/sthefanoc/bora-racing/issues/92)). Decide on harsher walls ([#50](https://github.com/sthefanoc/bora-racing/issues/50)) together with it, so that hitting a car and hitting a wall feel related.
 2. Car health ([#145](https://github.com/sthefanoc/bora-racing/issues/145)).
 3. An owner playtest of both, with two people for the collisions.
-4. Issues for the rest of M6, BR-077 to BR-089.
+4. The rest of M6, [BR-077](https://github.com/sthefanoc/bora-racing/issues/146) to [BR-089](https://github.com/sthefanoc/bora-racing/issues/158).
 
 Before the first circuit of M7 with narrow roads: a least road width, or better passing where there is little room ([#143](https://github.com/sthefanoc/bora-racing/issues/143)).
 

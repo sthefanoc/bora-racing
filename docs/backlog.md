@@ -16,18 +16,20 @@ The ticks rest on the [first playtest](playtests/2026-12-23-driving.md), the [se
 
 - [x] Add three directional checkpoints, a finish line and a visible lap counter.
 - [x] Add a countdown, timer, results and restart. Verify a time trial.
-- [ ] Spawn a second car and test simultaneous controls before adding more art.
+- [x] Spawn a second car and test simultaneous controls before adding more art.
 - [ ] Have a friend race without coaching. Verify both players can identify the winner and restart.
 
-The ticks rest on the [second playtest](playtests/2026-12-24-time-trial.md) and on automated tests, which play [from launch to a second race](testing.md#automated-check) and try to skip each checkpoint. The second car is part of M3.
+The ticks rest on the [second playtest](playtests/2026-12-24-time-trial.md) and on automated tests, which play [from launch to a second race](testing.md#automated-check) and try to skip each checkpoint. For the second car they rest on the [third playtest](playtests/2026-12-28-career.md), where two people raced. Whether they played a rematch is not recorded, so the last box stays open.
 
 ## 2 · First cup
 
-- [ ] Add one computer opponent. Watch ten races for stuck cars.
-- [ ] Implement local saving, career results and the grip kit. Verify progress survives relaunch.
+- [x] Add one computer opponent. Watch ten races for stuck cars.
+- [x] Implement local saving, career results and the grip kit. Verify progress survives relaunch.
 - [ ] Add the charging strip and boost. Test whether the detour is worth taking.
 - [ ] Add the pulse gun, immunity feedback and equal local loadouts.
 - [ ] Build three Rio de Janeiro events and verify that winning the final unlocks São Paulo.
+
+The ticks rest on the [simulated races](simulations/2026-12-25-computer-races.md), where no car needed help, and on `test_career_relaunch.gd`, which closes and opens the game after earning and buying.
 
 ## 3 · Small release
 
