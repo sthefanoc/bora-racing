@@ -1,6 +1,8 @@
 # 0004 · Collisions between cars
 
-Proposed on 2026-12-24 with BR-044 ([#83](https://github.com/sthefanoc/bora-racing/issues/83)). The owner raced another person on 2026-12-28 and found [the experience fine](../playtests/2026-12-28-career.md), without mentioning the bumps. [#92](https://github.com/sthefanoc/bora-racing/issues/92) comes next and will change what a hit costs.
+Changed by [decision 0005](0005-cost-of-car-hits.md): a hit now costs speed at once. The rest still holds.
+
+Proposed on 2026-12-24 with BR-044 ([#83](https://github.com/sthefanoc/bora-racing/issues/83)). The owner raced another person on 2026-12-28 and found [the experience fine](../playtests/2026-12-28-career.md), without mentioning the bumps.
 
 ## Context
 

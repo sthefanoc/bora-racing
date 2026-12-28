@@ -8,11 +8,9 @@ Each course has a painted charging strip on the longer route around one bend. Cr
 
 ## Hits and health
 
-Planned for M6, not in the game yet. The owner approved these starting values and rules for health on 2026-12-28.
+A collision between cars costs speed, depending on who drove into whom and where ([#92](https://github.com/sthefanoc/bora-racing/issues/92)). The car that hits from behind pays clearly, the one in front nothing. A car hit in the side loses more than one hit from behind. The numbers still need a drive with two people. The [architecture](architecture.md#collisions-between-cars) has them.
 
-A collision between cars costs speed, depending on who drove into whom and where ([#92](https://github.com/sthefanoc/bora-racing/issues/92)). The car that hits from behind pays clearly, the one in front almost nothing. A car hit from the side loses more than one hit from behind.
-
-Each car also has health ([#145](https://github.com/sthefanoc/bora-racing/issues/145)):
+Health is planned for M6 and not in the game yet. The owner approved these starting values and rules on 2026-12-28. Each car has health ([#145](https://github.com/sthefanoc/bora-racing/issues/145)):
 
 - The starter has 100, the lightweight car 70. Easy multiplies that by 1.5, normal by 1 and hard by 0.7, for every car in the race. Versus uses normal.
 - Hard hits with walls and cars cost health, once per contact. The harder the hit, the more it costs. Light scrapes and leaning on each other cost nothing.

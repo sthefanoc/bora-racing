@@ -4,6 +4,10 @@ class_name Car extends CharacterBody2D
 ## Emitted once when the car runs into a wall, not again while it stays there.
 ## [param strength] is how fast it was moving toward the wall, in px/s.
 signal wall_hit(strength: float)
+## Emitted once when this car and another one drive into each other, not again while they
+## stay in contact. Both cars emit it, after both have lost their speed. [param contact]
+## tells who drove into whom, where and how hard.
+signal car_hit(contact: CarContact)
 
 ## A new hit needs this many seconds of driving clear of the walls first. A car
 ## scraping along a bend can lose touch for a few ticks.
@@ -88,9 +92,19 @@ func take_bump(change: Vector2) -> void:
 	if along * speed >= 0.0:
 		speed = clampf(speed + along, -stats.reverse_speed, stats.max_speed)
 		return
-	var into := absf(along) / change.length()
-	var floor_speed := minf(absf(speed), _get_wall_cap(into))
+	var floor_speed := minf(absf(speed), get_cap_against(change.normalized()))
 	speed = signf(speed) * maxf(absf(speed) - absf(along), floor_speed)
+
+
+## Slows the car down by [param loss] px/s, at most to a stop.
+func lose_speed(loss: float) -> void:
+	speed = move_toward(speed, 0.0, loss)
+
+
+## Returns the highest speed that a wall would leave this car if it faced along
+## [param direction], which has length 1, in px/s.
+func get_cap_against(direction: Vector2) -> float:
+	return _get_wall_cap(absf(direction.dot(Vector2.from_angle(global_rotation))))
 
 
 ## Returns the speed after [param delta] seconds with the current pedals.

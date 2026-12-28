@@ -193,20 +193,20 @@ func test_speeds_after_each_kind_of_hit() -> void:
 	# Speeds of both cars 0.1 seconds after the first touch, in px/s. A is the car
 	# that drives into B.
 	var expected := {
-		"from behind": Vector2(342, 271),
-		"from behind, slow": Vector2(97, 53),
-		"from behind, parked": Vector2(266, 97),
-		"side": Vector2(248, 360),
-		"corner to corner": Vector2(249, 249),
-		"side, slow": Vector2(82, 100),
-		"side, parked": Vector2(248, 0),
-		"head-on": Vector2(157, 157),
-		"head-on, half": Vector2(157, 157),
-		"head-on, edge": Vector2(157, 157),
+		"from behind": Vector2(96, 250),
+		"from behind, slow": Vector2(84, 52),
+		"from behind, parked": Vector2(72, 11),
+		"side": Vector2(72, 240),
+		"corner to corner": Vector2(108, 108),
+		"side, slow": Vector2(72, 100),
+		"side, parked": Vector2(72, 0),
+		"head-on": Vector2(72, 72),
+		"head-on, half": Vector2(72, 72),
+		"head-on, edge": Vector2(72, 72),
 		"head-on, slow": Vector2(60, 60),
-		"rubbing": Vector2(359, 360),
+		"rubbing": Vector2(330, 359),
 		"rubbing, slow": Vector2(100, 100),
-		"rubbing, mirrored": Vector2(359, 359),
+		"rubbing, mirrored": Vector2(345, 345),
 	}
 	var hits := _get_hits()
 	for hit: String in hits:
@@ -220,6 +220,183 @@ func test_speeds_after_each_kind_of_hit() -> void:
 		])
 		assert_almost_eq(drive.speeds_a[6], expected[hit].x, 6.0, "%s, first car" % hit)
 		assert_almost_eq(drive.speeds_b[6], expected[hit].y, 6.0, "%s, second car" % hit)
+
+
+## Returns what the first hit takes from each car, in px/s, or INF if they do not meet.
+func _get_losses(setups: Array) -> Vector2:
+	var a := _add_car(setups[0] as Setup)
+	var b := _add_car(setups[1] as Setup)
+	var losses: Array[Vector2] = []
+	# Until then their throttle holds the speeds they start with.
+	a.car_hit.connect(func(_contact: CarContact) -> void:
+		losses.append(Vector2(setups[0].speed - a.speed, setups[1].speed - b.speed)))
+	add_child(a)
+	add_child(b)
+	for tick: int in Engine.physics_ticks_per_second:
+		await get_tree().physics_frame
+		if not losses.is_empty():
+			break
+	a.free()
+	b.free()
+	return Vector2.INF if losses.is_empty() else losses[0]
+
+
+func test_what_a_hit_costs_each_car_at_any_tick_rate() -> void:
+	# 50 px/s faster than the car ahead costs three times as much, and it nothing.
+	var behind := [Setup.new(Vector2(-35, 0), 0, 300), Setup.new(Vector2.ZERO, 0, 250)]
+	var hits := _get_hits()
+	for ticks: int in [30, 60, 120]:
+		Engine.physics_ticks_per_second = ticks
+		var label := ", %d ticks" % ticks
+		assert_almost_eq(await _get_losses(behind), Vector2(150, 0), Vector2(1, 1), "from behind" + label)
+		# As much as a wall takes, at the same angles.
+		assert_almost_eq(await _get_losses(hits["from behind"]), Vector2(288, 0), Vector2(1, 1), "hard" + label)
+		assert_almost_eq(await _get_losses(hits["side"]), Vector2(288, 144), Vector2(1, 1), "side" + label)
+		assert_almost_eq(await _get_losses(hits["head-on"]), Vector2(288, 288), Vector2(1, 1), "head-on" + label)
+		assert_almost_eq(await _get_losses(hits["rubbing"]), Vector2(50, 25), Vector2(1, 1), "rubbing" + label)
+
+
+func test_ramming_always_costs_more_than_being_rammed() -> void:
+	for degrees: int in range(0, 181, 20):
+		for speeds: Vector2 in [Vector2(360, 360), Vector2(360, 100), Vector2(200, 100), Vector2(90, 40)]:
+			# Aims A at the place where B will be. Both arrive there after the same time.
+			var seconds := 60.0 / speeds.x
+			var heading := Vector2.from_angle(deg_to_rad(degrees))
+			var losses := await _get_losses([
+				Setup.new(-heading * 60.0, degrees, speeds.x),
+				Setup.new(Vector2(-speeds.y * seconds, 0), 0, speeds.y),
+			])
+			var label := "%d°, %d and %d px/s" % [degrees, roundi(speeds.x), roundi(speeds.y)]
+			if losses == Vector2.INF:
+				assert_eq([degrees, speeds.y], [0, speeds.x], "the cars meet, " + label)
+				continue
+			assert_gte(minf(losses.x, losses.y), -0.01, "nobody gains, " + label)
+			# The one that drives faster toward the other one is the one that rams.
+			var approach_b := -speeds.y * cos(deg_to_rad(degrees))
+			if speeds.x > maxf(speeds.y, approach_b):
+				assert_gte(losses.x, losses.y - 0.01, label)
+
+
+func test_one_contact_costs_once() -> void:
+	# Pushes a parked car at full throttle all the time.
+	var pusher := _add_car(Setup.new(Vector2(-40, 0), 0, 360))
+	var ahead := _add_car(Setup.new(Vector2.ZERO, 0, 0))
+	watch_signals(pusher)
+	watch_signals(ahead)
+	add_child(pusher)
+	add_child(ahead)
+	await _run(1.0)
+	# As against a wall. It could not hold that if it paid again and again.
+	assert_gt(pusher.speed, 70.0)
+	assert_signal_emit_count(pusher, "car_hit", 1, "while pushing")
+	assert_signal_emit_count(ahead, "car_hit", 1, "while pushed")
+	# Backs off and comes again.
+	for expected: int in [1, 2]:
+		assert_signal_emit_count(pusher, "car_hit", expected)
+		pusher.reset_to(Transform2D(0.0, ahead.position - Vector2(80, 0)))
+		await _run(1.0)
+	assert_signal_emit_count(ahead, "car_hit", 3)
+
+
+func test_a_short_gap_does_not_end_a_contact() -> void:
+	# In ticks off the other car. The limit is 12, where rounding would decide.
+	for gap: int in [10, 14]:
+		var pusher := _add_car(Setup.new(Vector2(-40, 0), 0, 360))
+		var ahead := _add_car(Setup.new(Vector2.ZERO, 0, 0))
+		var hits: Array[CarContact] = []
+		pusher.car_hit.connect(func(contact: CarContact) -> void: hits.append(contact))
+		add_child(pusher)
+		add_child(ahead)
+		await _run(0.5)
+		pusher.remove_from_group(&"cars")
+		pusher.set_physics_process(false)
+		await _run(gap / 60.0)
+		pusher.add_to_group(&"cars")
+		pusher.set_physics_process(true)
+		await _run(0.2)
+		assert_eq(hits.size(), 1 if gap < 12 else 2, "%d ticks" % gap)
+		pusher.free()
+		ahead.free()
+
+
+func test_leaning_on_each_other_does_not_drain_the_cars() -> void:
+	var a := _add_car(Setup.new(Vector2(0, -7.5), 0, 360))
+	var b := _add_car(Setup.new(Vector2(0, 7.5), 0, 360))
+	watch_signals(a)
+	add_child(a)
+	add_child(b)
+	# Both steer into each other a little, all the time.
+	for tick: int in 120:
+		a.steer = 1.0 if a.rotation < deg_to_rad(4) else 0.0
+		b.steer = -1.0 if b.rotation > deg_to_rad(-4) else 0.0
+		await get_tree().physics_frame
+	assert_gt(minf(a.speed, b.speed), 325.0)
+	assert_signal_emit_count(a, "car_hit", 1)
+
+
+func test_both_cars_report_a_hit_with_the_speeds_before_it() -> void:
+	for swapped: bool in [false, true]:
+		var a := _add_car(Setup.new(Vector2(40, -80), 90, 360))
+		var b := _add_car(Setup.new(Vector2(-30, 0), 0, 360))
+		var contacts: Array[CarContact] = []
+		var speeds: Array[float] = []
+		for car: Car in [a, b]:
+			car.car_hit.connect(func(contact: CarContact) -> void:
+				contacts.append(contact)
+				speeds.append(car.speed))
+		for car: Car in ([b, a] if swapped else [a, b]):
+			add_child(car)
+		await _run(0.4)
+		if contacts.size() != 2:
+			fail_test("%d reports" % contacts.size())
+			return
+		for contact: CarContact in contacts:
+			assert_almost_eq(contact.get_closing_speed(), 360.0, 1.0, "how hard")
+			assert_almost_eq(contact.get_drive_in_speed(a), 360.0, 1.0, "who did it")
+			assert_almost_eq(contact.get_drive_in_speed(b), 0.0, 1.0, "who did not")
+			assert_eq(contact.get_hit_part(b), Part.LEFT, "where")
+		assert_almost_eq(speeds.min() as float, 72.0, 1.0, "after the loss")
+		assert_almost_eq(speeds.max() as float, 216.0, 1.0, "after the loss")
+		a.free()
+		b.free()
+
+
+func test_a_listener_can_reset_its_car() -> void:
+	for swapped: bool in [false, true]:
+		var a := _add_car(Setup.new(Vector2(-40, 0), 0, 360))
+		var b := _add_car(Setup.new(Vector2.ZERO, 0, 0))
+		a.car_hit.connect(func(_contact: CarContact) -> void:
+			a.throttle = 0.0
+			a.reset_to(Transform2D(0.0, Vector2(-200, 0))))
+		var hits: Array[CarContact] = []
+		b.car_hit.connect(func(contact: CarContact) -> void: hits.append(contact))
+		for car: Car in ([b, a] if swapped else [a, b]):
+			add_child(car)
+		await _run(0.5)
+		assert_eq(a.position, Vector2(-200, 0))
+		assert_eq(a.velocity, Vector2.ZERO)
+		assert_eq(hits.size(), 1, "the other car still hears of it")
+		a.free()
+		b.free()
+
+
+func test_only_the_faster_part_of_a_hit_from_behind_counts() -> void:
+	var a := _add_car(Setup.new(Vector2(-27, 0), 0, 300))
+	var b := _add_car(Setup.new(Vector2.ZERO, 0, 200))
+	add_child(a)
+	add_child(b)
+	var contact := CarContact.find(a, b)
+	assert_almost_eq(contact.get_drive_in_speed(a), 100.0, 0.01)
+	assert_almost_eq(contact.get_drive_in_speed(b), 0.0, 0.01)
+	b.speed = 350.0
+	assert_eq(CarContact.find(a, b).get_drive_in_speed(a), 0.0, "drives away")
+	b.speed = -50.0
+	contact = CarContact.find(a, b)
+	assert_almost_eq(contact.get_drive_in_speed(a), 300.0, 0.01, "both drive into each other")
+	assert_almost_eq(contact.get_drive_in_speed(b), 50.0, 0.01)
+	assert_almost_eq(contact.get_side_share(b), 0.0, 0.01)
+	b.rotation = PI / 6.0
+	assert_almost_eq(CarContact.find(a, b).get_side_share(b), 0.5, 0.01, "at 30°")
 
 
 func test_swapping_the_cars_in_the_tree_changes_nothing() -> void:
@@ -327,12 +504,14 @@ func test_cars_that_drive_apart_keep_their_speed() -> void:
 	# They start 6 px inside each other, as after a turn or a reset.
 	var a := _add_car(Setup.new(Vector2.ZERO, 0, 100))
 	var b := _add_car(Setup.new(Vector2(22, 0), 0, 300))
+	watch_signals(a)
 	add_child(a)
 	add_child(b)
 	# Soon, because the pedals would bring a wrong speed back.
 	await _run(0.05)
 	assert_almost_eq(a.speed, 100.0, 0.1)
 	assert_almost_eq(b.speed, 300.0, 0.1)
+	assert_signal_not_emitted(a, "car_hit")
 
 
 func test_a_car_shoved_against_a_slanted_wall_slides_along_it() -> void:
@@ -341,7 +520,7 @@ func test_a_car_shoved_against_a_slanted_wall_slides_along_it() -> void:
 	var pusher := _add_car(Setup.new(Vector2(-60, 0), 0, 360))
 	add_child(shoved)
 	add_child(pusher)
-	await _run(0.3)
+	await _run(0.7)
 	assert_gt(shoved.position.x, 10.0)
 	assert_lt(shoved.position.y, -10.0)
 
@@ -436,11 +615,14 @@ func test_no_car_gets_faster_than_its_top_speed() -> void:
 	var d := _add_car(Setup.new(Vector2(60, 100), 180, 0))
 	for car: Car in [a, b, c, d]:
 		add_child(car)
-	for tick: int in 60:
+	for tick: int in 120:
 		await get_tree().physics_frame
 		assert_lte(maxf(a.speed, b.speed), 360.0)
 		assert_gte(d.speed, -100.0)
-	assert_eq(d.speed, -100.0, "rolls backward")
+	assert_lt(d.speed, -30.0, "rolls backward")
+	d.speed = -90.0
+	d.take_bump(Vector2(50, 0))
+	assert_eq(d.speed, -100.0)
 
 
 func test_reset_onto_another_car_moves_them_apart() -> void:
@@ -484,8 +666,8 @@ func _push_across_gate(swapped: bool) -> void:
 			var gate: Gate = add_child_autofree(Gate.new())
 			var crossed: Array[Car] = []
 			gate.crossed.connect(func(car: Car, _seconds_ago: float) -> void: crossed.append(car))
-			var pushed := _add_car(Setup.new(Vector2(-20, 0), degrees, speed))
-			var pusher := _add_car(Setup.new(Vector2(-80, 0), 0, 360))
+			var pushed := _add_car(Setup.new(Vector2(-5, 0), degrees, speed))
+			var pusher := _add_car(Setup.new(Vector2(-35, 0), 0, 360))
 			for car: Car in ([pusher, pushed] if swapped else [pushed, pusher]):
 				add_child(car)
 			gate.watch(pushed)
@@ -513,16 +695,20 @@ func test_a_fast_pushed_car_crosses_a_gate_at_any_tick_rate() -> void:
 		var gate: Gate = add_child_autofree(Gate.new())
 		var crossed: Array[Car] = []
 		gate.crossed.connect(func(car: Car, _seconds_ago: float) -> void: crossed.append(car))
-		var pushed := _add_car(Setup.new(Vector2(-20, 0), 0, 300))
-		# Touches it before the line. Only at this speed is a tick's move at 120 ticks
-		# long enough for the gate to doubt it.
-		var pusher := _add_car(Setup.new(Vector2(-48.5, 0), 0, 360))
+		var pushed := _add_car(Setup.new(Vector2(-1, 0), 0, 300))
+		# Touches it in the same tick in which it crosses. Only at this speed is a tick's
+		# move at 120 ticks long enough for the gate to doubt it.
+		var pusher := _add_car(Setup.new(Vector2(-29.2, 0), 0, 360))
 		add_child(pushed)
 		add_child(pusher)
 		gate.watch(pushed)
 		gate.watch(pusher)
+		var from := pushed.position.x
+		await _run(1.0 / ticks)
+		while pushed.position.x == from:
+			await get_tree().physics_frame
+		assert_gt(pushed.position.x - from, 300.5 / ticks, "was pushed, %d ticks" % ticks)
 		await _run(0.3)
-		assert_gt(pushed.speed, 301.0, "was pushed, %d ticks" % ticks)
 		assert_eq(crossed, [pushed, pusher] as Array[Car], "%d ticks" % ticks)
 		gate.free()
 		pushed.free()
@@ -639,17 +825,19 @@ func test_two_wild_drivers_on_the_oval() -> void:
 func test_ramming_into_the_hairpin_gains_nothing() -> void:
 	# The second car is the one ahead. As ghosts, both drive as if alone, and braking
 	# at 320 is the best this pilot can do.
-	var alone := await _race_behind(320.0, true)
+	var best := await _race_behind(320.0, true)
 	# Never brakes, brakes far too late, and brakes a little late.
 	for brake_at: float in [0.0, 250.0, 290.0, 320.0, 350.0]:
 		var ramming := await _race_behind(brake_at)
-		gut.p("braking at %d: %.1f px along and %.1f px behind, alone %.1f" % [
+		var alone := await _race_behind(brake_at, true)
+		gut.p("braking at %d: %.1f px along and %.1f px behind, %.1f px without contact" % [
 			roundi(brake_at), ramming.x, ramming.y - ramming.x, alone.x,
 		])
 		var label := "braking at %d" % roundi(brake_at)
-		assert_lt(ramming.x, alone.x, "no faster than a clean drive, " + label)
+		assert_lt(ramming.x, best.x, "no faster than a clean drive, " + label)
+		assert_lt(ramming.x, alone.x + 6.0, "the car ahead is no brake, " + label)
 		assert_lt(ramming.x, ramming.y, "does not get past, " + label)
-		assert_gt(ramming.y, alone.y - 5.0, "does not slow the car ahead, " + label)
+		assert_almost_eq(ramming.y, alone.y, 5.0, "costs and gives the car ahead nothing, " + label)
 
 
 ## Returns how far two cars get in two laps, in px. The one that starts right behind
