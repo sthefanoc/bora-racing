@@ -1,5 +1,6 @@
 class_name ChargeNotice extends Node2D
-## Tells that a car has just got a charge: a bolt and "+1" that rise beside the car and fade.
+## Tells that a car has just got a charge: a bolt and "+1" that rise above the car and fade.
+## At the top of the screen, where there is no room above, they sink below it.
 ## It frees itself.
 
 ## In seconds.
@@ -7,6 +8,9 @@ const DURATION := 0.9
 ## How far it rises, in px.
 const WAY := 26.0
 const FONT_SIZE := 22
+## From the car to the bottom of the text, in px.
+const ABOVE := 30.0
+const BELOW := 48.0
 const EDGE_COLOR := Color(0.05, 0.06, 0.08)
 
 var color := Color.WHITE
@@ -38,7 +42,10 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var progress := clampf(_age / DURATION, 0.0, 1.0)
 	var alpha := 1.0 - progress * progress
-	draw_set_transform(Vector2(0.0, -30.0 - WAY * progress))
+	# With the height of the text on top.
+	var has_room := global_position.y > ABOVE + WAY + FONT_SIZE
+	draw_set_transform(Vector2(0.0, -ABOVE - WAY * progress if has_room
+			else BELOW + WAY * progress))
 	var bolt := ChargingStrip.get_bolt(Vector2(-16.0, -8.0), 24.0)
 	var outline := bolt.duplicate()
 	outline.append(bolt[0])

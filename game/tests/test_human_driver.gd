@@ -7,10 +7,12 @@ const KEYS: Dictionary[StringName, Key] = {
 	&"p1_brake": KEY_S,
 	&"p1_left": KEY_A,
 	&"p1_right": KEY_D,
+	&"p1_boost": KEY_Q,
 	&"p2_accelerate": KEY_UP,
 	&"p2_brake": KEY_DOWN,
 	&"p2_left": KEY_LEFT,
 	&"p2_right": KEY_RIGHT,
+	&"p2_boost": KEY_COMMA,
 	&"pause": KEY_ESCAPE,
 	&"dev_reset": KEY_R,
 	&"dev_overlay": KEY_F3,
@@ -123,9 +125,28 @@ func test_analog_strength_is_kept() -> void:
 	Input.action_release(&"p1_brake")
 
 
+func test_each_press_uses_one_charge_however_long_it_is_held() -> void:
+	CarCharge.of(_car).begin()
+	for press: int in 2:
+		CarCharge.of(_car).gain()
+		CarCharge.of(_car).gain()
+		_car.speed = 200.0
+		_press(KEY_Q)
+		await wait_physics_frames(2)
+		assert_true(_car.is_boosting())
+		assert_eq(CarCharge.of(_car).amount, 1)
+		# Longer than a boost, but the key is still down.
+		await wait_physics_frames(50)
+		assert_false(_car.is_boosting())
+		_release(KEY_Q)
+		await wait_physics_frames(10)
+		assert_eq(CarCharge.of(_car).amount, 1)
+		CarCharge.of(_car).spend()
+
+
 func test_action_prefix_selects_the_player() -> void:
 	var actions: Array[StringName] = [
-		&"test_accelerate", &"test_brake", &"test_left", &"test_right",
+		&"test_accelerate", &"test_brake", &"test_left", &"test_right", &"test_boost",
 	]
 	for action: StringName in actions:
 		InputMap.add_action(action)

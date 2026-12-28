@@ -127,7 +127,9 @@ static func _find_free_key(action: StringName, keys: Dictionary[StringName, Key]
 static func _get_label_from_layout(key: Key) -> Key:
 	if DisplayServer.get_name() == "headless":
 		return key
-	return DisplayServer.keyboard_get_label_from_physical(key)
+	var label := DisplayServer.keyboard_get_label_from_physical(key)
+	# Godot 4.8 on Linux mixes up this key with one on the number pad. Only its name is wrong.
+	return key if key == KEY_COMMA and label == KEY_PERIOD else label
 
 
 static func _use_defaults() -> void:

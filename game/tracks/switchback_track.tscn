@@ -55,10 +55,10 @@ is_finish = true
 visible = false
 
 [node name="Strip1" type="Node2D" parent="Strips"]
-position = Vector2(1178, 480)
-rotation = 1.5707964
+position = Vector2(133.6, 71.5)
+rotation = -0.5756658
 script = ExtResource("3_strip")
-width = 45.0
+width = 54.0
 
 [node name="RacingLine" type="Path2D" parent="."]
 curve = SubResource("Curve2D_line")

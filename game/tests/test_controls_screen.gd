@@ -5,7 +5,7 @@ extends GutTest
 const TempFolder := preload("res://tests/temp_folder.gd")
 const SCREEN := StartScreen.CONTROLS_PATH
 const DEFAULTS: Array[Key] = [
-	KEY_W, KEY_S, KEY_A, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT,
+	KEY_W, KEY_S, KEY_A, KEY_D, KEY_Q, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_COMMA,
 ]
 const HINT := "Choose a key to change it"
 ## The screen ignores clicks and presses for this many ticks after opening.
@@ -76,11 +76,11 @@ func test_opens_from_the_start_screen_and_goes_back() -> void:
 
 func test_arrows_reach_every_button() -> void:
 	await _open(SCREEN)
-	for expected: String in ["Player1Brake", "Player1Left", "Player1Right", "Player", "Reset",
+	for expected: String in ["Player1Brake", "Player1Left", "Player1Right", "Player1Boost", "Player", "Reset",
 			"Back", "Player1Accelerate"]:
 		_tap(KEY_DOWN)
 		assert_eq(_focused(), expected)
-	for expected: String in ["Back", "Reset", "Player", "Player1Right", "Player1Left",
+	for expected: String in ["Back", "Reset", "Player", "Player1Boost", "Player1Right", "Player1Left",
 			"Player1Brake", "Player1Accelerate"]:
 		_tap(KEY_UP)
 		assert_eq(_focused(), expected)
@@ -93,7 +93,7 @@ func test_arrows_reach_every_button() -> void:
 	assert_eq(_focused(), "Back")
 	_tap(KEY_DOWN)
 	_tap(KEY_RIGHT)
-	for expected: String in ["Player2Brake", "Player2Left", "Player2Right", "Player"]:
+	for expected: String in ["Player2Brake", "Player2Left", "Player2Right", "Player2Boost", "Player"]:
 		_tap(KEY_DOWN)
 		assert_eq(_focused(), expected)
 
@@ -106,7 +106,7 @@ func test_a_new_key_works_at_once() -> void:
 	_tap(KEY_T)
 	assert_eq(_shown_keys()[0], "T")
 	assert_eq(_message(), "Player 1: Accelerate is now T")
-	_expect_keys([KEY_T, KEY_S, KEY_A, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT])
+	_expect_keys([KEY_T, KEY_S, KEY_A, KEY_D, KEY_Q, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_COMMA])
 	_tap(KEY_W)
 	assert_eq(_message(), "Player 1: Accelerate is now T", "waits no longer")
 
@@ -117,17 +117,17 @@ func test_a_used_key_is_swapped_and_nothing_stays_pressed() -> void:
 	_tap(KEY_ENTER)
 	_tap(KEY_A)
 	assert_eq(_message(), "Swapped with Player 1: Left")
-	_expect_keys([KEY_A, KEY_S, KEY_W, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT])
+	_expect_keys([KEY_A, KEY_S, KEY_W, KEY_D, KEY_Q, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_COMMA])
 	_tap(KEY_DOWN)
 	_tap(KEY_ENTER)
 	_tap(KEY_UP)
 	assert_eq(_focused(), "Player1Brake", "the arrow key did not move the focus")
 	assert_eq(_message(), "Swapped with Player 2: Accelerate")
-	_expect_keys([KEY_A, KEY_UP, KEY_W, KEY_D, KEY_S, KEY_DOWN, KEY_LEFT, KEY_RIGHT])
+	_expect_keys([KEY_A, KEY_UP, KEY_W, KEY_D, KEY_Q, KEY_S, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_COMMA])
 	_tap(KEY_ENTER)
 	_tap(KEY_UP)
 	assert_eq(_shown_keys()[1], "Up", "the same key again changes nothing")
-	_expect_keys([KEY_A, KEY_UP, KEY_W, KEY_D, KEY_S, KEY_DOWN, KEY_LEFT, KEY_RIGHT])
+	_expect_keys([KEY_A, KEY_UP, KEY_W, KEY_D, KEY_Q, KEY_S, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_COMMA])
 
 
 func test_a_held_key_does_not_drive_on_after_it_changes() -> void:
@@ -173,11 +173,11 @@ func test_cancelling_keeps_the_key() -> void:
 func test_works_with_the_mouse() -> void:
 	await _open(SCREEN)
 	_click(_button("Player2Left").get_global_rect().get_center())
-	assert_eq(_shown_keys()[6], "...")
+	assert_eq(_shown_keys()[7], "...")
 	_click(_button("Player2Right").get_global_rect().get_center())
-	assert_eq(_shown_keys().slice(6), ["Left", "..."], "another button")
+	assert_eq(_shown_keys().slice(7, 9), ["Left", "..."], "another button")
 	_tap(KEY_J)
-	assert_eq(_shown_keys()[7], "J")
+	assert_eq(_shown_keys()[8], "J")
 	_click(_button("Reset").get_global_rect().get_center())
 	assert_eq(_shown_keys(), DEFAULTS.map(OS.get_keycode_string))
 	_click(_button("Back").get_global_rect().get_center())
@@ -190,11 +190,11 @@ func test_works_with_a_controller() -> void:
 	_push_stick(JOY_AXIS_LEFT_X, 1.0)
 	assert_eq(_focused(), "Player2Accelerate")
 	_tap_button(JOY_BUTTON_A)
-	assert_eq(_shown_keys()[4], "...")
+	assert_eq(_shown_keys()[5], "...")
 	_push_stick(JOY_AXIS_LEFT_Y, 1.0)
 	assert_eq(_focused(), "Player2Accelerate", "the stick does nothing while it waits")
 	_tap(KEY_I)
-	assert_eq(_shown_keys()[4], "I")
+	assert_eq(_shown_keys()[5], "I")
 	# The controller still drives.
 	var event := InputEventJoypadMotion.new()
 	event.axis = JOY_AXIS_TRIGGER_RIGHT
@@ -271,21 +271,21 @@ func test_the_start_screen_shows_the_keys() -> void:
 	await _open(StartScreen.PATH)
 	assert_eq(_start_keys(), ["W A S D", "Arrow keys"])
 	ControlSettings.change_key(&"p1_left", KEY_LEFT)
-	ControlSettings.change_key(&"p2_brake", KEY_COMMA)
+	ControlSettings.change_key(&"p2_brake", KEY_PERIOD)
 	await _open(StartScreen.PATH)
-	assert_eq(_start_keys(), ["W Left S D", "Up A Comma Right"])
+	assert_eq(_start_keys(), ["W Left S D", "Up A Period Right"])
 
 
 func test_names_are_those_of_the_players_layout() -> void:
 	var default := ControlSettings.get_label
 	# A French keyboard, and a key without a name.
 	ControlSettings.get_label = func(key: Key) -> Key:
-		return {KEY_W: KEY_Z, KEY_A: KEY_Q, KEY_D: KEY_NONE,
+		return {KEY_W: KEY_Z, KEY_A: KEY_Q, KEY_Q: KEY_A, KEY_D: KEY_NONE,
 				KEY_KP_MULTIPLY: KEY_ASTERISK}.get(key, key)
 	await _open(StartScreen.PATH)
 	assert_eq(_start_keys(), ["Z Q S D", "Arrow keys"])
 	await _open(SCREEN)
-	assert_eq(_shown_keys().slice(0, 4), ["Z", "S", "Q", "D"])
+	assert_eq(_shown_keys().slice(0, 5), ["Z", "S", "Q", "D", "A"])
 	assert_eq(ControlSettings.get_key_name(KEY_KP_MULTIPLY), "Kp Multiply")
 	ControlSettings.get_label = default
 
@@ -293,7 +293,7 @@ func test_names_are_those_of_the_players_layout() -> void:
 func test_the_start_screen_still_works_with_any_keys() -> void:
 	# Every arrow key drives player 1.
 	for i: int in 4:
-		ControlSettings.change_key(ControlSettings.ACTIONS[0][i] as StringName, DEFAULTS[4 + i])
+		ControlSettings.change_key(ControlSettings.ACTIONS[0][i] as StringName, DEFAULTS[5 + i])
 	await _open(StartScreen.PATH)
 	_tap(KEY_DOWN)
 	_tap(KEY_DOWN)
@@ -314,7 +314,7 @@ func test_settings_survive_a_relaunch() -> void:
 	ControlSettings.set_single_controller_player(2)
 	assert_true(ControlSettings.save())
 	_relaunch()
-	_expect_keys([KEY_W, KEY_S, KEY_LEFT, KEY_D, KEY_SHIFT, KEY_DOWN, KEY_A, KEY_RIGHT])
+	_expect_keys([KEY_W, KEY_S, KEY_LEFT, KEY_D, KEY_Q, KEY_SHIFT, KEY_DOWN, KEY_A, KEY_RIGHT, KEY_COMMA])
 	assert_eq(ControlSettings.single_controller_player, 2)
 	ControlSettings.reset()
 	ControlSettings.save()
@@ -339,8 +339,9 @@ func test_bad_files_give_the_defaults_and_change_nothing() -> void:
 	for text: String in [
 		"", "{", "[]", "null", '{"version": 1}', _file(good, "3"), _file(good, "0"),
 		_file(good, "1.5"), _file(good, '"1"'), _file(good, "null"), _file("[]"), _file("{}"),
-		_file(_keys_json(DEFAULTS.slice(0, 7))),
-		_file(_keys_json([KEY_W, KEY_W, KEY_A, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT])),
+		_file(_keys_json(DEFAULTS.slice(0, 8))),
+		_file(good.replace("83", "87")), _file(good.replace("81", "87")),
+		_file(good.replace("81", "null")), _file(good.replace("81", str(KEY_ESCAPE))),
 		_file(good.replace("87", "88.5")), _file(good.replace("87", '"W"')),
 		_file(good.replace("87", "null")), _file(good.replace("87", "0")),
 		_file(good.replace("87", "-87")), _file(good.replace("87", "1e30")),
@@ -360,12 +361,67 @@ func test_bad_files_give_the_defaults_and_change_nothing() -> void:
 
 func test_the_test_file_itself_is_good() -> void:
 	var keys: Array[Key] = [
-		KEY_T, KEY_S, KEY_A, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT,
+		KEY_T, KEY_S, KEY_A, KEY_D, KEY_Q, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_COMMA,
 	]
 	_write(_file(_keys_json(keys), "2"))
 	_relaunch()
 	_expect_keys(keys)
 	assert_eq(ControlSettings.single_controller_player, 2)
+
+
+# These files are from before there was a boost. Whatever keys they hold, all of them stay,
+# and boost gets the key that the same swaps on the screen would have left for it.
+func test_a_file_without_boost_keeps_its_keys_and_gets_free_ones() -> void:
+	# The eight old keys in their old order, then the two for boost.
+	for keys: Array in [
+		[KEY_W, KEY_S, KEY_A, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_Q, KEY_COMMA],
+		[KEY_T, KEY_S, KEY_A, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_Q, KEY_COMMA],
+		# Q was already in use, so the key that its action had before is free.
+		[KEY_W, KEY_S, KEY_Q, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_A, KEY_COMMA],
+		# And if that is in use too, the one after it.
+		[KEY_A, KEY_S, KEY_Q, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_W, KEY_COMMA],
+		[KEY_COMMA, KEY_S, KEY_A, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_Q, KEY_RIGHT, KEY_W],
+		# Both boost keys in use, each by the other player.
+		[KEY_W, KEY_COMMA, KEY_A, KEY_D, KEY_Q, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_S],
+	]:
+		var old: Dictionary = {}
+		var actions: Array = ControlSettings.ACTIONS[0].slice(0, 4) \
+				+ ControlSettings.ACTIONS[1].slice(0, 4)
+		for i: int in 8:
+			old[actions[i]] = keys[i]
+		var text := _file(JSON.stringify(old), "2")
+		_write(text)
+		_relaunch()
+		var expected: Array[Key] = []
+		expected.assign(keys.slice(0, 4) + [keys[8]] + keys.slice(4, 8) + [keys[9]])
+		_expect_keys(expected, text)
+		assert_eq(ControlSettings.single_controller_player, 2)
+		assert_eq(_read(), text, "reading changes no file")
+		assert_true(ControlSettings.save())
+		_relaunch()
+		_expect_keys(expected, "saved again")
+
+
+func test_a_new_boost_key_works_and_survives_a_relaunch() -> void:
+	await _open(SCREEN)
+	_button("Player2Boost").grab_focus()
+	_tap(KEY_ENTER)
+	assert_eq(_message(), "New key for Player 2: Boost. Esc cancels")
+	_tap(KEY_Q)
+	assert_eq(_message(), "Swapped with Player 1: Boost")
+	var expected := DEFAULTS.duplicate()
+	expected[4] = KEY_COMMA
+	expected[9] = KEY_Q
+	_expect_keys(expected)
+	_relaunch()
+	_expect_keys(expected)
+
+
+func test_the_screen_fits_into_the_window() -> void:
+	await _open(SCREEN)
+	var panel: Control = get_tree().current_scene.get_node(^"Center/Panel")
+	var view := Rect2(Vector2.ZERO, panel.get_viewport_rect().size)
+	assert_true(view.grow(-20.0).encloses(panel.get_global_rect()), str(panel.get_global_rect()))
 
 
 func test_a_newer_file_is_kept_and_the_screen_says_so() -> void:
@@ -450,7 +506,7 @@ func _button(button: String) -> Button:
 func _shown_keys() -> Array:
 	var texts: Array = []
 	for player: int in [1, 2]:
-		for action: String in ["Accelerate", "Brake", "Left", "Right"]:
+		for action: String in ["Accelerate", "Brake", "Left", "Right", "Boost"]:
 			texts.append(_button("Player%d%s" % [player, action]).text)
 	return texts
 

@@ -73,6 +73,7 @@ func _check_contract(track: Node, label: String) -> void:
 	)
 	await _check_gates(track, line, start, label)
 	_check_starts(track, line, label)
+	_check_strips(track, line, label)
 
 
 ## Gates are in race order from the start marker, at most half a lap apart, reach
@@ -160,6 +161,36 @@ func _check_starts(track: Track, line: Path2D, label: String) -> void:
 			assert_eq(Geometry2D.intersect_polygons(place, places[other]).size(), 0,
 					"%s is clear of Start%d" % [start_label, other + 1])
 		places.append(place)
+
+
+## There is at least one charging strip, at the outside of the road: whoever drives along the
+## middle does not touch it, and nobody gets past it outside.
+func _check_strips(track: Track, line: Path2D, label: String) -> void:
+	var strips := track.get_node_or_null(^"Strips") as Node2D
+	assert_not_null(strips, "%s has Strips" % label)
+	if strips == null:
+		return
+	assert_false(strips.visible, "%s: only a race with charges shows them" % label)
+	assert_gt(strips.get_child_count(), 0, "%s has a strip" % label)
+	var curve := line.curve
+	for strip: ChargingStrip in strips.get_children():
+		var strip_label := "%s %s" % [label, strip.name]
+		var center := line.to_local(strip.global_position)
+		var offset := curve.get_closest_offset(center)
+		var forward := line.global_transform.basis_xform(curve.sample_baked_with_rotation(offset).x)
+		assert_gt(strip.global_transform.x.dot(forward.normalized()), 0.99,
+				"%s faces race direction" % strip_label)
+		var beside := curve.sample_baked(offset).distance_to(center)
+		var half := strip.width / 2.0
+		assert_gte(beside - half, 9.5, "%s: the middle of the road is free" % strip_label)
+		var outward := signf(strip.to_local(line.to_global(curve.sample_baked(offset))).y) * -1.0
+		assert_true(_is_wall(track, strip.to_global(Vector2(0, outward * half))),
+				"%s reaches the wall" % strip_label)
+		var paint := half - ChargingStrip.REACH
+		for corner: Vector2 in [Vector2(-22, -paint), Vector2(22, -paint), Vector2(22, paint),
+				Vector2(-22, paint)] as Array[Vector2]:
+			assert_false(_is_wall(track, strip.to_global(corner)),
+					"%s is painted on the road only" % strip_label)
 
 
 func _is_wall(track: Track, point: Vector2) -> bool:

@@ -27,11 +27,14 @@ func _begin() -> void:
 	strips.visible = has_charging()
 	if not has_charging():
 		return
-	for car: Car in race.get_cars():
+	# The computer cannot boost yet, so its charges would only confuse. It drives over the paint.
+	var cars := race.get_cars().filter(
+			func(car: Car) -> bool: return not car.driver is ComputerDriver)
+	for car: Car in cars:
 		CarCharge.of(car).begin()
 	for strip: ChargingStrip in strips.get_children():
 		strip.crossed.connect(_on_strip_crossed)
-		for car: Car in race.get_cars():
+		for car: Car in cars:
 			strip.watch(car)
 
 

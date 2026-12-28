@@ -178,6 +178,49 @@ func test_health_shows_what_each_car_has_left() -> void:
 	assert_false(_health_bar(0).visible, "makes way for the results")
 
 
+func test_charges_show_as_a_number_and_say_when_there_is_none() -> void:
+	await _add_versus(0.0)
+	await _run_ticks(3)
+	var charge := CarCharge.of(_race.get_cars()[1])
+	for i: int in 2:
+		assert_true(_charge_display(i).visible)
+		assert_eq(_charge_display(i).get_number(), 0)
+		assert_eq(_charge_display(i).get_color(), Player.of(_race.get_cars()[i]).color)
+	for expected: int in [1, 2]:
+		charge.gain()
+		await _run_ticks(2)
+		assert_eq(_charge_display(1).get_number(), expected)
+	assert_eq(_charge_display(0).get_number(), 0, "the other car")
+	assert_false(_charge_display(1).is_saying_empty())
+	for use: int in 3:
+		charge.spend()
+	await _run_ticks(2)
+	assert_eq(_charge_display(1).get_number(), 0)
+	assert_true(_charge_display(1).is_saying_empty())
+	assert_false(_charge_display(0).is_saying_empty())
+	await _run_ticks(60)
+	assert_false(_charge_display(1).is_saying_empty(), "only for a moment")
+	charge.spend()
+	charge.gain()
+	await _run_ticks(2)
+	assert_false(_charge_display(1).is_saying_empty(), "a new charge ends it")
+	_race.end_race()
+	await _run_ticks(2)
+	assert_false(_charge_display(1).visible, "makes way for the results")
+
+
+func test_the_charge_is_drawn_again_only_when_something_changes() -> void:
+	await _add_versus(0.0)
+	await _run_ticks(3)
+	var draws: Array[int] = [0]
+	_charge_display(0).draw.connect(func() -> void: draws[0] += 1)
+	await _run_ticks(5)
+	assert_eq(draws[0], 0)
+	CarCharge.of(_race.get_cars()[0]).gain()
+	await _run_ticks(5)
+	assert_eq(draws[0], 1)
+
+
 func test_each_health_bar_belongs_to_its_player() -> void:
 	for track: String in ["test_oval", "switchback_track"]:
 		await get_tree().physics_frame
@@ -441,7 +484,7 @@ func _check_two_cars() -> void:
 		for other: Rect2 in labels:
 			assert_false(rect.intersects(other), "%s%s overlaps another text" % [_where, path])
 		labels.append(rect)
-	_check_health_bars(labels)
+	_check_bars(labels)
 	for part: String in ["Title", "Lap", "LastLap"]:
 		var first: Label = _race.get_node("HUD/Player1/" + part)
 		var second: Label = _race.get_node("HUD/Player2/" + part)
@@ -478,7 +521,15 @@ func _check_places(texts: Dictionary[NodePath, String]) -> void:
 		assert_true((hud.get_node(path) as Label).is_visible_in_tree(), "%s%s is shown" % [_where, path])
 
 
-func _check_health_bars(labels: Array[Rect2]) -> void:
+## [param labels] are the places of all texts. Those of the players can be wider than what
+## they say, and the charge is in the free part.
+func _check_bars(labels: Array[Rect2]) -> void:
+	var texts: Array[Rect2] = []
+	for label: Label in _race.get_node(^"HUD").find_children("*", "Label", true, false):
+		if label.is_visible_in_tree() and label.name != &"Countdown":
+			var end := Vector2(label.get_minimum_size().x, label.size.y)
+			var is_left := label.horizontal_alignment == HORIZONTAL_ALIGNMENT_LEFT
+			texts.append(Rect2(label.global_position, end if is_left else label.size))
 	var places: Array[Rect2] = []
 	for i: int in 2:
 		assert_true(_health_bar(i).is_visible_in_tree(), _where)
@@ -488,6 +539,14 @@ func _check_health_bars(labels: Array[Rect2]) -> void:
 		assert_true(_race.get_viewport_rect().encloses(rect), _where)
 		for other: Rect2 in labels + places:
 			assert_false(rect.intersects(other), "%shealth %d overlaps %s" % [_where, i, other])
+		places.append(rect)
+	for i: int in 2:
+		# Also where it is hidden in this mode, because its place is the same in all of them.
+		var rect := _charge_display(i).get_global_rect()
+		assert_true(_is_off_road(rect.grow(4.0)), "%scharge at %s is off the road" % [_where, rect])
+		assert_true(_race.get_viewport_rect().encloses(rect), _where)
+		for other: Rect2 in texts + places:
+			assert_false(rect.intersects(other), "%scharge %d overlaps %s" % [_where, i, other])
 		places.append(rect)
 
 
@@ -569,6 +628,10 @@ func _run_until(is_done: Callable) -> void:
 
 func _text(path: NodePath) -> String:
 	return (_race.get_node(^"HUD").get_node(path) as Label).text
+
+
+func _charge_display(index: int) -> ChargeDisplay:
+	return _race.get_node("HUD/Charge%d" % (index + 1))
 
 
 func _health_bar(index: int) -> HealthBar:
