@@ -9,3 +9,4 @@ title = "Easy"
 cornering = 0.62
 braking = 0.5
 variation = 0.02
+health_factor = 1.5

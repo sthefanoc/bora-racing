@@ -4,10 +4,16 @@ class_name Car extends CharacterBody2D
 ## Emitted once when the car runs into a wall, not again while it stays there.
 ## [param strength] is how fast it was moving toward the wall, in px/s.
 signal wall_hit(strength: float)
+## Emitted in every later tick in which the car still drives into the same wall. The
+## [param strength] is measured like that of [signal wall_hit], and grows if the car steers
+## into the wall or meets the next bend.
+signal wall_pushed(strength: float)
 ## Emitted once when this car and another one drive into each other, not again while they
 ## stay in contact. Both cars emit it, after both have lost their speed. [param contact]
 ## tells who drove into whom, where and how hard.
 signal car_hit(contact: CarContact)
+## Emitted by both cars in every later tick in which they still drive into each other.
+signal car_pushed(contact: CarContact)
 
 ## A new hit needs this many seconds of driving clear of the walls first. A car
 ## scraping along a bend can lose touch for a few ticks.
@@ -33,6 +39,8 @@ var speed := 0.0
 ## Where the car was before it moved in this physics tick, in global coordinates.
 ## Read only.
 var tick_start := Vector2.ZERO
+## How often [method reset_to] has moved this car. Read only.
+var reset_count := 0
 
 # What _get_into_wall() returned when the car last pushed against a wall.
 var _last_into := 0.0
@@ -71,6 +79,7 @@ func reset_to(t: Transform2D) -> void:
 	speed = 0.0
 	velocity = Vector2.ZERO
 	tick_start = t.origin
+	reset_count += 1
 	_time_off_wall = WALL_CLEAR_TIME
 	# Without this the car is drawn sliding from its old position.
 	reset_physics_interpolation()
@@ -149,19 +158,22 @@ func _respond_to_walls(delta: float) -> void:
 		return
 
 	var is_new_hit := _time_off_wall >= WALL_CLEAR_TIME
-	var impact_speed := absf(speed) * into
+	var strength := absf(speed) * into
 	_time_off_wall = 0.0
 	if not is_new_hit:
 		# On rare single ticks Godot reports a wall direction that is far off. Using
 		# the gentler of two ticks ignores it. The first tick of a hit has nothing
 		# to compare with, so the cap starts on the second.
 		var gentler := minf(into, _last_into)
+		strength = absf(speed) * gentler
 		var fastest := _get_wall_cap(gentler)
 		speed = clampf(speed, -fastest, fastest)
 	_last_into = into
 	# Last, so that a listener can safely call reset_to().
 	if is_new_hit:
-		wall_hit.emit(impact_speed)
+		wall_hit.emit(strength)
+	else:
+		wall_pushed.emit(strength)
 
 
 ## Returns the highest speed against something solid, in px/s. [param into] is how

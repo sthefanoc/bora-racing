@@ -39,9 +39,10 @@ The car ahead gained up to 0.12 seconds before, and less than 0.01 now.
 
 - One car alone still drives exactly as before, tick by tick.
 - Races between computer cars stay the same, in 270 races with two, four and six cars: average lap times within 0.02 seconds, about as many hits, and nobody put back.
-- The Practice Final becomes a little easier for good drivers. In 60 [simulated races](../testing.md#career-simulations) per player and car, "Good" won 34 with the starter instead of 23, and all players and cars together 292 of 720 instead of 249. The levels were not changed to make up for it. First Laps and the Switchback hardly change.
+- The Practice Final becomes a little easier for good drivers. In 60 [simulated races](../testing.md#career-simulations) per player and car, with the seeds 1001 to 1060, "Good" won 34 with the starter instead of 23, and the three better players with all cars together 292 of 720 instead of 249. With the seeds 1 to 60 it was 32 instead of 23, and 288 instead of 240. The levels were not changed to make up for it. First Laps and the Switchback hardly change.
 - Even 60 px/s of difference bring the hitting car down by 180. That may feel hard, and is the first thing to judge in a drive. `DRIVE_IN_LOSS` in `car/car_bumper.gd` changes it.
 - Drivers who brake extremely late, 80 to 120 px too late, still gain 0.05 seconds on average from a car ahead and up to 0.32, because hitting the wall costs them even more. They stay behind that car and far behind a clean drive.
+- On the Switchback a driver who never brakes gains more: 0.57 seconds on average over three laps behind a car on hard, and up to 1.83. Before it was 0.19 and up to 0.50. That driver still finished at least 0.4 seconds behind the car ahead. [Car health](0006-car-health.md) takes the point out of driving like that, because each hit into the wall costs health and an explosion costs 1.5 to 2 seconds.
 - A car that brakes with another one pushing from behind now slows down almost as well as alone: from 262 to 30 px/s in half a second instead of 174, and to 22 alone.
 - Cars that meet corner to corner at a right angle still stay together until one steers away.
-- A contact that begins gently and becomes hard later costs only the gentle hit, and `car_hit` is not emitted again.
+- A contact that begins gently and becomes hard later costs only the gentle hit's speed, and `car_hit` is not emitted again. Health does count the harder part.

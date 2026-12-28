@@ -53,12 +53,6 @@ const RESET_TIME := 3.0
 ## It is put back this far before the gate it passed last, in px. If it stood right on the
 ## line and the gate has not counted it yet, it still gets the chance to pass.
 const GATE_DISTANCE := 20.0
-## If another car is in the way there, it tries this many places, each this many px
-## farther back.
-const SPOT_COUNT := 10
-const SPOT_STEP := 40.0
-## A place is free if no car gets there within this many seconds.
-const CLEAR_TIME := 1.0
 
 ## It looks at the cars up to this far away, in px.
 const SIGHT := 600.0
@@ -242,19 +236,15 @@ func _get_unstuck(car: Car) -> void:
 	_reverse_left = _random.randf_range(SHORTEST_REVERSE, LONGEST_REVERSE)
 
 
-## Puts the car on the line at the gate it passed last, facing forward. Returns false if
-## other cars are in the way everywhere.
+## Puts the car on the line at the gate it passed last, or behind if other cars are in the
+## way there, facing forward. Returns false if they are in the way everywhere.
 func _put_back(car: Car) -> bool:
-	var curve := racing_line.curve
-	for i: int in SPOT_COUNT:
-		var offset := fposmod(
-				place - _get_way_back() - i * SPOT_STEP, curve.get_baked_length())
-		if _is_free(offset, car):
-			car.reset_to(
-					racing_line.global_transform * curve.sample_baked_with_rotation(offset))
-			_begin_at(offset)
-			return true
-	return false
+	var offset := RoadPlace.find(racing_line, place - _get_way_back(), car)
+	if is_nan(offset):
+		return false
+	car.reset_to(RoadPlace.get_transform(racing_line, offset))
+	_begin_at(offset)
+	return true
 
 
 ## Returns how far back along the line to put the car, in px.
@@ -272,21 +262,6 @@ func _get_way_back() -> float:
 		way_back = minf(
 				way_back, fposmod(place - offset, curve.get_baked_length()) + GATE_DISTANCE)
 	return clampf(_way, 0.0, way_back)
-
-
-## Returns whether [param car] would touch no other car at the place [param offset] on the
-## line, also not one that is just coming along the road.
-func _is_free(offset: float, car: Car) -> bool:
-	for other: Car in car.get_tree().get_nodes_in_group(&"cars"):
-		if other == car:
-			continue
-		var seen := Sighting.of(other, racing_line, offset)
-		var room := (car.get_half_size() + other.get_half_size()).length()
-		var gap_later := seen.gap + seen.speed * CLEAR_TIME
-		var is_there := (minf(seen.gap, gap_later) < room and maxf(seen.gap, gap_later) > -room)
-		if is_there and absf(seen.side) < room:
-			return false
-	return true
 
 
 ## Returns all other cars nearby. [param ahead] is how far it looks ahead, in px.

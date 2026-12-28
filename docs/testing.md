@@ -131,6 +131,7 @@ GODOT=/Applications/Godot.app/Contents/MacOS/Godot game/tools/simulate.sh --layo
 | Wall hits | New hits until the car finished, not the time spent along a wall |
 | Reversed | How often a car got nowhere and reversed. That is normal after a bump and no fault by itself |
 | Put back | How often reversing was not enough and the car was put back at a gate. Such a race "needed help" |
+| Explosions | How often a car lost all of its [health](architecture.md#car-health). Each car has the health of its own level here, also if the levels in a race differ |
 
 Below the table is a line per layout, also with the hits between cars. After its last lap a car rolls to a stop without steering, so what it hits then says nothing about the driver. The same line gives those hits apart.
 

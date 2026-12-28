@@ -106,6 +106,7 @@ func test_the_lightweight_car_differs_from_the_starter_only_in_these_numbers() -
 	expected["acceleration"] = 320.0
 	expected["steer_rate"] = 4.0
 	expected["wall_speed_loss"] = 0.9
+	expected["max_health"] = 70.0
 	assert_eq(_get_values(LIGHTWEIGHT.stats), expected)
 
 

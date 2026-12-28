@@ -66,6 +66,8 @@ class Entry:
 	var wall_hits_after_finish := 0
 	var reversed := 0
 	var put_back := 0
+	## How often the car lost all of its health.
+	var explosions := 0
 
 
 ## What happened in one race.
@@ -109,6 +111,9 @@ class ContactCounter extends Node:
 		_time += delta
 		for i: int in cars.size():
 			for j: int in range(i + 1, cars.size()):
+				# One that has exploded is not there.
+				if not (cars[i].can_process() and cars[j].can_process()):
+					continue
 				if CarContact.find(cars[i], cars[j]) == null:
 					continue
 				var pair := Vector2i(i, j)
@@ -245,6 +250,7 @@ func _add_car(race: Race, entry: Entry, random: RandomNumberGenerator, outcome: 
 	# 0 would mean another seed every time.
 	driver.random_seed = random.randi_range(1, 1 << 30)
 	entry.level.apply_to(driver, random)
+	CarHealth.of(car).factor = entry.level.health_factor
 	car.add_child(driver)
 	car.driver = driver
 	race.get_node(^"Cars").add_child(car)
@@ -254,6 +260,7 @@ func _add_car(race: Race, entry: Entry, random: RandomNumberGenerator, outcome: 
 			entry.wall_hits += 1
 		else:
 			entry.wall_hits_after_finish += 1)
+	CarHealth.of(car).exploded.connect(func() -> void: entry.explosions += 1)
 	driver.reversed.connect(func() -> void: entry.reversed += 1)
 	driver.put_back.connect(func(place: Vector2) -> void:
 		entry.put_back += 1
