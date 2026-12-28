@@ -68,7 +68,7 @@ Helper scripts and shared base classes can live in `game/tests`. Do not start th
 
 ### Saves in tests
 
-Tests never touch the player's saves. Whatever runs as `godot -s script.gd`, which includes GUT, the smoke step and any script of your own, gets an empty temporary folder from `SaveLocation.get_dir()`. Godot deletes it at the end. There is nothing to remember in a test, as long as game code finds its save folder through `SaveLocation`; a test fails if another script names the player's folder.
+Tests never touch the player's saves. Whatever runs as `godot -s script.gd`, which includes GUT, the smoke step and any script of your own, gets an empty temporary folder from `SaveLocation.get_dir()`. Godot deletes it at the end. There is nothing to remember in a test, as long as game code finds its save folder through `SaveLocation`; a test fails if another script names the player's folder. A test that needs a folder of its own gets it from `TempFolder.create()` in `tests/temp_folder.gd`, because several processes run tests at the same time.
 
 - All tests in one run share that folder. For a folder of its own, a test sets the environment variable `BORA_SAVE_DIR` and puts it back afterwards.
 - Set the same variable to play without touching your own times: `BORA_SAVE_DIR=/tmp/bora-try godot --path game`.
