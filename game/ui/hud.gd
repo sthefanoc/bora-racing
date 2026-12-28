@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## Shows the countdown, the race time, and the lap and last lap time of each player.
-## With more than one car it also shows who is who and who is ahead, and once a car
-## has won, how long the other players have left.
+## With more than one car it also shows who is who, who is ahead and how much health each
+## car has, and once a car has won, how long the other players have left.
 ##
 ## It only reads the race. The nodes in [code]HudPlaces[/code] of the track say where the
 ## texts go, so that they are off the road. Only the countdown is always in the same place.
@@ -16,6 +16,7 @@ const GO_SECONDS := 1.0
 @onready var _race_time: Label = $RaceTime
 ## One for each of the first cars in the race. There is no room for more.
 @onready var _players: Array[Control] = [$Player1, $Player2]
+@onready var _healths: Array[HealthBar] = [$Health1, $Health2]
 @onready var _finish: Control = $Finish
 @onready var _winner: Label = $Finish/Winner
 @onready var _winner_time: Label = $Finish/Time
@@ -41,6 +42,9 @@ func _process(_delta: float) -> void:
 		_players[i].visible = i < cars.size() and not is_over
 		if i < cars.size():
 			_show_player(_players[i], cars[i], has_rivals)
+		_healths[i].visible = _players[i].visible and CarHealth.of(cars[i]).is_on
+		if _healths[i].visible:
+			_healths[i].show_health(CarHealth.of(cars[i]))
 	_show_finish()
 
 
@@ -49,6 +53,8 @@ func _take_places() -> void:
 	_put(_race_time, ^"RaceTime")
 	_put(_players[0], ^"OnlyPlayer" if is_alone else ^"Player1")
 	_put(_players[1], ^"Player2")
+	_put(_healths[0], ^"Health1")
+	_put(_healths[1], ^"Health2")
 	_put(_finish, ^"Finish")
 
 

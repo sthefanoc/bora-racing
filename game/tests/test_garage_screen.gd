@@ -97,10 +97,10 @@ func test_ratings_leave_room_and_higher_is_better() -> void:
 		for rating: int in CarRatings.get_ratings(car.get_stats(Catalog.UPGRADES)):
 			assert_between(rating, 1, 99, "raise what counts as 100 for %s" % car.id)
 	var stats := Catalog.STARTER.get_stats()
-	assert_eq(CarRatings.get_ratings(stats), [72, 60, 70, 43] as Array[int])
+	assert_eq(CarRatings.get_ratings(stats), [72, 60, 70, 43, 80] as Array[int])
 	stats.wall_speed_loss = 0.5
 	stats.max_speed = 9999.0
-	assert_eq(CarRatings.get_ratings(stats), [100, 60, 70, 65] as Array[int])
+	assert_eq(CarRatings.get_ratings(stats), [100, 60, 70, 65, 80] as Array[int])
 
 
 # --- Buying
