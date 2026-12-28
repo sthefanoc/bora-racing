@@ -9,14 +9,16 @@ class_name CarHealth extends Node
 ## Emitted when the car explodes. It is hidden then, touches nothing and does not move.
 signal exploded
 
-## Hits up to this speed are free, in px/s, and so is a contact that gets harder by less than
-## this from one tick to the next. Steering into a wall or another car while leaning on it is
-## never that sudden, but driving into the next thing is.
+## Hits up to this speed are free, in px/s.
 const FREE_SPEED := 60.0
+## In a contact that goes on, this is how quickly it can get harder for free, in px/s per
+## second. Leaning on something with a little steering is slower. Turning in hard or driving
+## into the next thing is faster, and soon [constant FREE_SPEED] ahead of it: that is a hit.
+const LEANING_RATE := 300.0
 ## Health that a hit costs for every px/s above [constant FREE_SPEED].
 const DAMAGE_PER_SPEED := 0.15
 ## A car that is hit straight in the side by another one gets this share of what the other
-## one pays. Below 1, so that ramming always costs more health than being rammed.
+## one pays. Below 1, so that ramming costs more health than being rammed.
 const SIDE_SHARE := 0.5
 ## How long the car is safe after it has come back, in seconds.
 const PROTECTION := 1.5
@@ -36,8 +38,8 @@ var is_exploded := false
 ## For how many more seconds the car cannot lose health. Read only, see [method protect].
 var protected_for := 0.0
 
-# How hard each contact was in the last tick, in px/s, and what it has cost so far, by what
-# the car touches.
+# How hard each contact can be for free, less FREE_SPEED, and what it has cost so far, by
+# what the car touches. The first follows the real strength, but upward only slowly.
 var _strengths: Dictionary[int, float] = {}
 var _paid: Dictionary[int, float] = {}
 
@@ -136,10 +138,16 @@ func _forget(opponent: int) -> void:
 ## Takes what a contact with [param opponent] costs at its hardest moment, once. When it gets
 ## harder later, that costs only the difference. [param strength] is how hard it is now.
 func _pay(opponent: int, strength: float, damage: float, is_free := false) -> void:
-	var before: float = _strengths.get(opponent, 0.0)
-	_strengths[opponent] = strength
+	# A new contact begins from nothing.
+	var expected: float = _strengths.get(opponent, 0.0)
+	var is_hit := strength >= expected + FREE_SPEED
+	if _strengths.has(opponent) and not is_hit:
+		var most := expected + LEANING_RATE * car.get_physics_process_delta_time()
+		_strengths[opponent] = minf(strength, most)
+	else:
+		_strengths[opponent] = strength
 	var paid: float = _paid.get(opponent, 0.0)
-	if strength < before + FREE_SPEED or damage <= paid:
+	if not is_hit or damage <= paid:
 		return
 	# Also if it is free, so that a contact does not begin to cost when protection ends.
 	_paid[opponent] = damage

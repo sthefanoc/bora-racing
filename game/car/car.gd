@@ -39,6 +39,8 @@ var speed := 0.0
 ## Where the car was before it moved in this physics tick, in global coordinates.
 ## Read only.
 var tick_start := Vector2.ZERO
+## How often [method reset_to] has moved this car. Read only.
+var reset_count := 0
 
 # What _get_into_wall() returned when the car last pushed against a wall.
 var _last_into := 0.0
@@ -77,6 +79,7 @@ func reset_to(t: Transform2D) -> void:
 	speed = 0.0
 	velocity = Vector2.ZERO
 	tick_start = t.origin
+	reset_count += 1
 	_time_off_wall = WALL_CLEAR_TIME
 	# Without this the car is drawn sliding from its old position.
 	reset_physics_interpolation()

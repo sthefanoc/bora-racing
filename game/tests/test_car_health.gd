@@ -61,12 +61,12 @@ func test_staying_at_the_wall_costs_nothing_more() -> void:
 	assert_eq(health.health, after_hit, "holds the accelerator against it for two seconds")
 
 
-func test_steering_into_the_wall_while_leaning_on_it_costs_nothing() -> void:
+func test_steering_gently_into_the_wall_while_leaning_on_it_costs_nothing() -> void:
 	await _add_race()
 	var car := _cars[0]
 	await _hit_wall(5.0, 300.0)
 	car.throttle = 1.0
-	car.steer = 1.0
+	car.steer = 0.3
 	var strongest := [0.0]
 	car.wall_pushed.connect(func(strength: float) -> void:
 		strongest[0] = maxf(strongest[0] as float, strength))
@@ -166,6 +166,22 @@ func test_leaning_on_each_other_costs_nothing() -> void:
 		await _run_ticks(1)
 	assert_gt(touches[0], 10, "they do touch")
 	assert_eq([_get_loss(0), _get_loss(1)], [0.0, 0.0])
+
+
+func test_turning_in_hard_after_a_gentle_touch_costs_health() -> void:
+	await _add_race()
+	_put(_cars[0], Vector2(300, 630), 0.0, 340.0)
+	_put(_cars[1], Vector2(300, 645), 0.0, 340.0)
+	watch_signals(_cars[0])
+	_cars[0].steer = 0.1
+	await _run_ticks(20)
+	assert_signal_emit_count(_cars[0], "car_hit", 1)
+	assert_eq(_get_loss(0), 0.0, "leans on it")
+	_cars[0].steer = 1.0
+	await _run_ticks(20)
+	assert_signal_emit_count(_cars[0], "car_hit", 1, "still the same contact")
+	assert_gt(_get_loss(0), 3.0)
+	assert_gt(_get_loss(0), _get_loss(1))
 
 
 func test_pushing_a_car_costs_only_the_first_hit() -> void:

@@ -10,11 +10,11 @@ Each course has a painted charging strip on the longer route around one bend. Cr
 
 A collision between cars costs speed, depending on who drove into whom and where ([#92](https://github.com/sthefanoc/bora-racing/issues/92)). The car that hits from behind pays clearly, the one in front nothing. A car hit in the side loses more than one hit from behind. The numbers still need a drive with two people. The [architecture](architecture.md#collisions-between-cars) has them.
 
-Health is planned for M6 and not in the game yet. The owner approved these starting values and rules on 2026-12-28. Each car has health ([#145](https://github.com/sthefanoc/bora-racing/issues/145)):
+Each car has health ([#145](https://github.com/sthefanoc/bora-racing/issues/145)). The owner approved these starting values and rules on 2026-12-28, but has not played them yet:
 
 - The starter has 100, the lightweight car 70. Easy multiplies that by 1.5, normal by 1 and hard by 0.7, for every car in the race. Versus uses normal.
-- Hard hits with walls and cars cost health, once per contact. The harder the hit, the more it costs. Light scrapes and leaning on each other cost nothing.
-- Low health does not slow a car down. At zero it explodes, and about a second later it stands on the road close by, with full health and a short time without damage. It gains no lap progress.
+- Hard hits with walls and cars cost health, once per contact. The harder the hit, the more it costs: driving straight into a wall at full speed takes 45. Light scrapes and leaning on each other cost nothing. A driver without hard hits never explodes. A sloppy one does so about once per race on normal: rarely on the oval, once or twice on the Switchback.
+- Low health does not slow a car down. At zero it explodes, and about a second later it stands on the road close by, with full health and 1.5 seconds without damage. It gains no lap progress.
 - The time trial has no health, so best times stay comparable.
 
 Ramming must never be the best tactic: whoever drives into someone pays at least a fair share.
