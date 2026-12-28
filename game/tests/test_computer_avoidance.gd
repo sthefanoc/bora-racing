@@ -419,7 +419,8 @@ func test_overtakes_a_slow_car() -> void:
 			_track.free()
 		gut.p("%s: touches in %s ticks, laps in %s ticks" % [path.get_file(), hits, times])
 		assert_eq(hits[0], 0, "gets past without touching")
-		assert_gt(hits[1], 100, "pushes if it does not look")
+		# Every hit throws it back a little, so it touches again and again, not all the time.
+		assert_gt(hits[1], 20, "keeps running into it if it does not look")
 		assert_lt(times[0], times[1] - 30, "and is faster like this")
 
 

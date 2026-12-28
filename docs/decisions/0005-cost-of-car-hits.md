@@ -38,6 +38,8 @@ The car ahead gained up to 0.12 seconds before, and less than 0.01 now.
 ## Consequences
 
 - One car alone still drives exactly as before, tick by tick.
+- Races between computer cars stay the same, in 270 races with two, four and six cars: average lap times within 0.02 seconds, about as many hits, and nobody put back.
+- The Practice Final becomes a little easier for good drivers. In 60 [simulated races](../testing.md#career-simulations) per player and car, "Good" won 34 with the starter instead of 23, and all players and cars together 292 of 720 instead of 249. The levels were not changed to make up for it. First Laps and the Switchback hardly change.
 - Even 60 px/s of difference bring the hitting car down by 180. That may feel hard, and is the first thing to judge in a drive. `DRIVE_IN_LOSS` in `car/car_bumper.gd` changes it.
 - Drivers who brake extremely late, 80 to 120 px too late, still gain 0.05 seconds on average from a car ahead and up to 0.32, because hitting the wall costs them even more. They stay behind that car and far behind a clean drive.
 - A car that brakes with another one pushing from behind now slows down almost as well as alone: from 262 to 30 px/s in half a second instead of 174, and to 22 alone.

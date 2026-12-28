@@ -81,8 +81,8 @@ func _get_drive_in_loss(contact: CarContact, hitting: Car) -> float:
 	return minf(DRIVE_IN_LOSS * contact.get_drive_in_speed(hitting), most)
 
 
-## While cars stay in contact, lets both give up the same share of the speed at which they drive into each
-## other, like two objects of equal weight that do not bounce.
+## While cars stay in contact, lets both give up the same share of the speed at which they
+## drive into each other, like two objects of equal weight that do not bounce.
 func _exchange_speed(contact: CarContact, delta: float) -> void:
 	var closing := contact.get_closing_speed()
 	if closing <= 0.0:
