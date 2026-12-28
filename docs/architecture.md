@@ -194,7 +194,7 @@ The car emits `wall_hit(strength: float)` once per contact, on the first tick. `
 
 ### Collisions between cars
 
-Cars block each other, push each other a little and share some speed. Cars are the nodes in the group `cars`, which `car.tscn` sets. A car taken out of the group drives through the others, and so does one that Race has parked.
+Cars block each other, push each other a little and lose speed when they hit. Cars are the nodes in the group `cars`, which `car.tscn` sets. A car taken out of the group drives through the others, and so does one that Race has parked.
 
 The physics tick runs in this order, set by `process_physics_priority`:
 
@@ -213,34 +213,50 @@ So it does not matter which car moved first. The reasons for this, and what else
 | Member | Meaning |
 | --- | --- |
 | `normal`, `overlap` | Direction from `car_a` to `car_b` and how far to move them apart, in px |
-| `get_approach(car)` | How fast that car drives toward the other, in px/s, or negative when driving away. The higher one drove into the other |
-| `get_closing_speed()` | The two approaches added up |
+| `get_approach(car)` | How fast that car drove toward the other, in px/s, or negative when it drove away. The higher one drove into the other |
+| `get_closing_speed()` | How hard the hit is: the two approaches added up |
+| `get_drive_in_speed(car)` | The part of that speed that comes from this car. At 360 px/s into a car that flees at 250 it is 110 for the car behind and 0 for the one ahead |
+| `get_side_share(car)` | How much that car was hit in the side, from 0 (straight in the front or rear) to 1 (straight in the side) |
 | `get_hit_part(car)` | `FRONT`, `REAR`, `LEFT` or `RIGHT`: the side of that car that faces the other |
 
-It looks along the whole way of the tick, because at full speed two cars approach by 12 px per tick. Judged only by where they end up, a head-on hit looks like a hit on the side.
+The speeds are those from before the hit, also after the cars have lost some.
 
-**Speed** While cars touch and drive into each other, they take over each other's speed along the normal:
+**Hearing about it** Both cars emit `car_hit(contact: CarContact)` once per contact, after they have lost their speed. With `wall_hit(strength: float)` from the [wall response](#wall-response), these two signals of `Car` tell everything a car runs into: against what, where and how hard. Anything that follows from a hit, such as [car health](https://github.com/sthefanoc/bora-racing/issues/145), should listen to them.
+
+`CarContact` looks along the whole way of the tick, because at full speed two cars approach by 12 px per tick. Judged only by where they end up, a head-on hit looks like a hit on the side.
+
+**What a hit costs** The first tick of a contact takes speed away, once:
+
+1. **Whoever drives into the other** loses three times its `get_drive_in_speed()`, but never more than a [wall](#wall-response) at the same angle would take. In a head-on hit both do.
+2. **A car that is hit in the side** also loses half of what the other one lost, times its `get_side_share()`. One that is hit from behind loses nothing.
+
+So ramming always costs more than being rammed. Rubbing side by side costs little, because the cars drive into each other slowly and a wall at such an angle takes little too. A hit in which nobody is faster than the wall cap costs nothing. The reasons are in [decision 0005](decisions/0005-cost-of-car-hits.md), and the numbers are constants at the top of `car/car_bumper.gd`.
+
+A contact ends when the cars have not driven into each other for 0.2 seconds. Hitting again then costs again.
+
+**Speed while in contact** In the later ticks of a contact, cars that still drive into each other take over each other's speed along the normal:
 
 ```text
 change = closing_speed / 2 * (1 - exp(-8 * delta))
 ```
 
-`car.take_bump()` applies it along the nose, forward for the car that was hit and backward for the one that hit. A bump alone never takes a car below the [wall cap](#wall-response) for the same angle, so hitting a car costs no more than hitting a wall, and cars that stand nose to nose can still turn. It also never pushes a car past `max_speed` or `reverse_speed`. The speed that is lost depends on how long the cars touch, and only a little on the tick rate: a head-on hit leaves 138, 157 and 167 px/s after 0.1 seconds at 30, 60 and 120 ticks per second.
+`car.take_bump()` applies it along the nose, forward for the car that was hit and backward for the one that hit. It never takes a car below the [wall cap](#wall-response) for the same angle, so cars that stand nose to nose can still turn. It also never pushes a car past `max_speed` or `reverse_speed`. This is why leaning on each other or pushing does not stop anyone.
 
 **Position** Each car moves half of the overlap, sliding along walls. If a wall stops one, the other makes up for it. Two cars on the same spot after a reset are moved apart in one tick, without gaining speed. R cannot cause this in a race, because it puts every car on its own marker.
 
 These are the speeds in px/s with the starting values, where A drives into B and both hold the throttle that keeps their speed:
 
-| Hit | Before, A / B | After 0.1 s, A / B |
-| --- | --- | --- |
-| From behind | 360 / 250 | 343 / 271 |
-| From behind, B parked | 360 / 0 | 267 / 97 |
-| Into the side | 360 / 360 | 249 / 360, and B is shoved about 18 px aside |
-| Into the side, B parked | 360 / 0 | 249 / 0 |
-| Head-on | 360 / 360 | 157 / 157, then 72 / 72 |
-| Rubbing at 10° | 360 / 360 | 359 / 360 |
+| Hit | Before, A / B | Lost at once, A / B | After 0.1 s, A / B |
+| --- | --- | --- | --- |
+| From behind, a little faster | 300 / 250 | 150 / 0 | 174 / 250 |
+| From behind | 360 / 250 | 288 / 0 | 96 / 250 |
+| From behind, B parked | 360 / 0 | 288 / 0 | 72 / 11 |
+| Into the side | 360 / 360 | 288 / 144 | 72 / 240, and B is shoved aside |
+| Into the side, B parked | 360 / 0 | 288 / 0 | 72 / 0 |
+| Head-on | 360 / 360 | 288 / 288 | 72 / 72 |
+| Rubbing at 10° | 360 / 360 | 50 / 25 | 330 / 359 |
 
-A car is not a wall: only walls trigger `wall_hit`, the wall cap and the overlay's wall value. A car that is shoved into a wall does not report a hit for the shove, only for its own driving. Speed loss that depends on where a car was hit comes with [#92](https://github.com/sthefanoc/bora-racing/issues/92).
+A car is not a wall: only walls trigger `wall_hit`, the wall cap and the overlay's wall value. A car that is shoved into a wall does not report a hit for the shove, only for its own driving.
 
 With three or more cars in one pile the pairs are handled one after the other, so an overlap can last a few ticks and the order of the cars can matter a little. No mode has more than two cars yet.
 
@@ -252,7 +268,7 @@ The automated tests measure these in the game, with Godot 4.8. The movement, ste
 - **Track:** the test oval's 140 px road fits the view and its walls have no gaps. Car-sized bodies at 360 px/s neither pass through the walls nor snag on them.
 - **Steering:** the turn radius is 43 px at 150 px/s and 185 px at 360 px/s, within 5%.
 - **Walls:** with throttle held, the car settles at 310, 217, 110 and 72 px/s at 10°, 30°, 60° and 90° to the wall, within 5%, and `wall_hit` comes once per contact. A contact continues after five ticks off the wall and has ended after seven.
-- **Cars:** 14 kinds of hits at full and low speed, at 30, 60 and 120 ticks per second. The bodies never overlap by more than 0.1 px, and swapping the cars in the scene tree changes positions and speeds by less than 0.01 px and px/s. A car held against a wall gets out with the other one still pushing. Two reckless drivers share the oval for 90 seconds without getting stuck or missing a gate. Braking late and ramming the car ahead before the hairpin is never faster than a clean drive.
+- **Cars:** 14 kinds of hits at full and low speed, at 30, 60 and 120 ticks per second. The bodies never overlap by more than 0.1 px, and swapping the cars in the scene tree changes positions and speeds by less than 0.01 px and px/s. A car held against a wall gets out with the other one still pushing. Two reckless drivers share the oval for 90 seconds without getting stuck or missing a gate. Ramming always costs at least as much as being rammed, at ten angles and four pairs of speeds. A contact costs once, also with a car that keeps pushing. Braking late and ramming the car ahead before the hairpin is never faster than a clean drive, gains nothing over the same mistake without contact, and changes nothing for the car ahead.
 - **Gates:** on the test oval, cars at full speed, at half throttle and along either wall pass every gate exactly once per lap. Backward crossings and resets are never reported, and a skipped checkpoint gives no lap.
 - **Starting grid:** both places on the test oval take the same time for the first lap, within 0.03 seconds.
 - **Laps:** an autopilot drives the starter car for three laps in the race. Braking for the hairpin takes about 7.9 seconds per lap without touching a wall, and flat-out about 8.1. The [lap test](testing.md#lap-test) has the details.

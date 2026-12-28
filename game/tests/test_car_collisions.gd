@@ -504,12 +504,14 @@ func test_cars_that_drive_apart_keep_their_speed() -> void:
 	# They start 6 px inside each other, as after a turn or a reset.
 	var a := _add_car(Setup.new(Vector2.ZERO, 0, 100))
 	var b := _add_car(Setup.new(Vector2(22, 0), 0, 300))
+	watch_signals(a)
 	add_child(a)
 	add_child(b)
 	# Soon, because the pedals would bring a wrong speed back.
 	await _run(0.05)
 	assert_almost_eq(a.speed, 100.0, 0.1)
 	assert_almost_eq(b.speed, 300.0, 0.1)
+	assert_signal_not_emitted(a, "car_hit")
 
 
 func test_a_car_shoved_against_a_slanted_wall_slides_along_it() -> void:
