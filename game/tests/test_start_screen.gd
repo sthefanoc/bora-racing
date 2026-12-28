@@ -2,6 +2,7 @@ extends GutTest
 ## Checks every way between the start screen and the modes with only the
 ## keyboard, and that nothing is left over after going back and forth.
 
+const TempFolder := preload("res://tests/temp_folder.gd")
 const RACE := StartScreen.RACE_PATH
 const TIME_TRIAL := StartScreen.TIME_TRIAL_PATH
 const VERSUS := StartScreen.VERSUS_PATH
@@ -33,7 +34,7 @@ func after_all() -> void:
 
 func before_each() -> void:
 	_chosen_dir = OS.get_environment(SaveLocation.ENVIRONMENT_VARIABLE)
-	_temp_dir = DirAccess.create_temp("bora-test")
+	_temp_dir = TempFolder.create()
 	OS.set_environment(SaveLocation.ENVIRONMENT_VARIABLE, _temp_dir.get_current_dir())
 	get_tree().change_scene_to_file(StartScreen.PATH)
 	await _expect_start_screen()

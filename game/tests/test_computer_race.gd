@@ -9,6 +9,7 @@ const SCENE := preload("res://race/computer_race.tscn")
 const CAR_SCENE := preload("res://car/car.tscn")
 const LapTest := preload("res://tests/test_laps.gd")
 const COMPUTER: Player = preload("res://race/computer.tres")
+const TempFolder := preload("res://tests/temp_folder.gd")
 const TICK := 1.0 / 60.0
 ## Px per tick at the top speed of 360 px/s.
 const STEP := 6.0
@@ -32,7 +33,7 @@ class StraightDriver extends Driver:
 
 func before_each() -> void:
 	_chosen_dir = OS.get_environment(SaveLocation.ENVIRONMENT_VARIABLE)
-	_temp_dir = DirAccess.create_temp("bora-test")
+	_temp_dir = TempFolder.create()
 	OS.set_environment(SaveLocation.ENVIRONMENT_VARIABLE, _temp_dir.get_current_dir())
 	_results.clear()
 

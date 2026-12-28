@@ -41,9 +41,11 @@ GODOT=/Applications/Godot.app/Contents/MacOS/Godot game/tools/check.sh
 | import | Assets import without errors |
 | load | Every script, scene and resource outside `addons` loads, even if nothing uses it yet, no scene loses nodes, and no two files share a UID |
 | smoke | The main scene opens, and key presses lead to the career, into its garage and back, and through a career race, a race against the computer, a time trial and a versus race. Each runs for 240 frames, which includes the countdown and a second of racing, without errors |
-| tests | Every GUT test runs and passes, and no test is left out because of its name or folder |
+| tests | Every GUT test runs and passes, and no test is left out because of its name or folder. Four processes share the test files, which saves more than half of the time |
 
-It exits 0 if everything passed, 1 if a step failed and 2 if it could not start. A step that takes longer than 180 seconds is stopped and fails. Set `CHECK_TIMEOUT` to change the limit, and `CHECK_LOG_DIR` to keep the full logs.
+It exits 0 if everything passed, 1 if a step failed and 2 if it could not start. It takes one to three minutes. If a test fails, the check says in which of the four parts, and prints the end of its log with the name of the test.
+
+A step that takes longer than ten minutes hangs, so it is stopped and fails. The last lines then name the test that was running. Set `CHECK_TIMEOUT` to another number of seconds to change the limit, and `CHECK_LOG_DIR` to keep the full logs. `gut_pre_run.gd` deals out the test files, the slowest first. In the end the check compares what the parts ran with the files in `game/tests`, and fails if one is missing or ran twice. If one part takes much longer than the others, update its list.
 
 ### CI
 
@@ -66,7 +68,7 @@ Helper scripts and shared base classes can live in `game/tests`. Do not start th
 
 ### Saves in tests
 
-Tests never touch the player's saves. Whatever runs as `godot -s script.gd`, which includes GUT, the smoke step and any script of your own, gets an empty temporary folder from `SaveLocation.get_dir()`. Godot deletes it at the end. There is nothing to remember in a test, as long as game code finds its save folder through `SaveLocation`; a test fails if another script names the player's folder.
+Tests never touch the player's saves. Whatever runs as `godot -s script.gd`, which includes GUT, the smoke step and any script of your own, gets an empty temporary folder from `SaveLocation.get_dir()`. Godot deletes it at the end. There is nothing to remember in a test, as long as game code finds its save folder through `SaveLocation`; a test fails if another script names the player's folder. A test that needs a folder of its own gets it from `TempFolder.create()` in `tests/temp_folder.gd`, because several processes run tests at the same time.
 
 - All tests in one run share that folder. For a folder of its own, a test sets the environment variable `BORA_SAVE_DIR` and puts it back afterwards.
 - Set the same variable to play without touching your own times: `BORA_SAVE_DIR=/tmp/bora-try godot --path game`.
@@ -141,9 +143,34 @@ Then comes a line for each car that was put back or did not finish: which race, 
 | 2 | Wrong options, or it could not start |
 | 3 | All cars finished, but some had to be put back |
 
-Results worth keeping go into `docs/simulations/`, with the command and the commit. The latest are from [2026-12-25](simulations/2026-12-25-computer-races.md).
+Results worth keeping go into `docs/simulations/`, with the command and the commit. The latest of these races are from [2026-12-25](simulations/2026-12-25-computer-races.md).
 
 The project check does not run it. Instead, `test_race_simulation.gd` runs one race on every layout, new ones included, and makes sure that the tool notices broken drivers.
+
+### Career simulations
+
+`game/tools/simulate.sh career` lets simulated players race every event with every car and upgrade, and then play whole careers. Run it after changing a prize, a price, a car, an upgrade, an event or the computer driver:
+
+```sh
+GODOT=/Applications/Godot.app/Contents/MacOS/Godot game/tools/simulate.sh career
+```
+
+It takes a few minutes, because every processor core runs one process. `--help` lists the options: only some players, only the single races or only the careers, or more of them. It never touches your own career. The number of processes does not change the results.
+
+To see what a change would do before you make it, try it with an option. The files stay as they are:
+
+```sh
+GODOT=/Applications/Godot.app/Contents/MacOS/Godot game/tools/simulate.sh career --cornering=normal:0.75 --change=practice_3:normal:3
+```
+
+This lets the normal level take bends at 0.75, and makes the final a race of three laps against it.
+
+- **The players** are six strengths of the [computer driver](architecture.md#computer-drivers), from a beginner who is slower than the easy computer to one as good as the hard one. Each lap they take the bends a little faster or slower. They drive the same car all the time, do not learn and never give up, so real players will differ.
+- **In a career** they choose what the menus suggest and buy the next item as soon as they can pay for it, once with the cheapest item first and once with the most expensive. The minutes include countdowns, but not menus.
+- **Never** means not within 25 races, and "(3 of 5)" that only three of five careers got there.
+- **It exits 0** if it ran, whatever came of it: reading the tables is up to you.
+
+The latest [report](simulations/2026-12-27-career-economy.md) says what the first prices lead to. The project check does not run this. Instead, `test_career_simulation.gd` makes sure that a good player can win every event with the starter and no upgrades, and `test_career_relaunch.gd` plays one career through the menus, with everything bought, a real relaunch at every critical moment and a damaged save in the middle.
 
 ### Add an image or sound
 

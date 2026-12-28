@@ -3,6 +3,7 @@ extends GutTest
 ## does.
 
 const ProjectFiles := preload("res://tools/project_files.gd")
+const TempFolder := preload("res://tests/temp_folder.gd")
 const PROBE_FILE := "probe.txt"
 const VARIABLE := SaveLocation.ENVIRONMENT_VARIABLE
 ## Where Godot puts the player's folder depends on these: the first on macOS, both on Linux.
@@ -13,7 +14,7 @@ var _environment: Dictionary[String, String] = {}
 
 
 func before_each() -> void:
-	_temp_dir = DirAccess.create_temp("bora-test")
+	_temp_dir = TempFolder.create()
 	for variable: String in HOME_VARIABLES + [VARIABLE] as Array[String]:
 		if OS.has_environment(variable):
 			_environment[variable] = OS.get_environment(variable)
@@ -69,6 +70,17 @@ func test_only_the_save_location_names_the_players_folder() -> void:
 			# Split, so that this file does not contain them.
 			for name: String in ["user:/" + "/", "get_user_data" + "_dir()"]:
 				assert_false(text.contains(name), "%s has to ask SaveLocation" % path)
+
+
+# Two processes of the check could get the same folder, see there.
+func test_only_the_helper_creates_temporary_folders() -> void:
+	for path: String in ProjectFiles.find("res://tests", ["gd"]):
+		if path != "res://tests/temp_folder.gd":
+			# Split, so that this file does not contain it.
+			assert_false(FileAccess.get_file_as_string(path).contains("create_" + "temp("),
+					"%s has to use temp_folder.gd" % path)
+	var name := TempFolder.create().get_current_dir().get_file()
+	assert_string_contains(name, "-%d-" % OS.get_process_id())
 
 
 func _assert_not_the_players(dir: String) -> void:

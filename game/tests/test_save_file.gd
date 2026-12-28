@@ -2,6 +2,7 @@ extends GutTest
 ## Checks that a save survives crashes at any moment, that damaged files cannot do
 ## harm, and that no file is lost that someone could still want.
 
+const TempFolder := preload("res://tests/temp_folder.gd")
 const NAME := "things"
 const VERSION := 2
 const GOOD := '{"version": 2, "count": %d}'
@@ -226,7 +227,7 @@ func _open() -> SaveFile:
 
 
 func _use_new_dir() -> void:
-	_temp_dir = DirAccess.create_temp("bora-test")
+	_temp_dir = TempFolder.create()
 	OS.set_environment(SaveLocation.ENVIRONMENT_VARIABLE, _temp_dir.get_current_dir())
 
 
