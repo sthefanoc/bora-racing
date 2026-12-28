@@ -39,7 +39,7 @@ The computer never exploded in these races, nor in 270 races of two, four and si
 
 **A protected car costs nobody health** Otherwise it could ram others for free, or be a trap for them.
 
-**Explosions do not pay** Out of 246 crashes, the car that drove on damaged was ahead of the one that exploded after five seconds in all of them, by at least 64 px and usually by 120 to 540 px.
+**Explosions do not pay** Out of 246 crashes, the car that drove on damaged was ahead of the one that exploded after five seconds in all of them, by at least 60 px and usually by 120 to 550 px.
 
 ## Consequences
 
