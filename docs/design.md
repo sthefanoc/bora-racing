@@ -15,7 +15,7 @@ A collision between cars costs speed, depending on who drove into whom and where
 Each car also has health ([#145](https://github.com/sthefanoc/bora-racing/issues/145)):
 
 - The starter has 100, the lightweight car 70. Easy multiplies that by 1.5, normal by 1 and hard by 0.7, for every car in the race. Versus uses normal.
-- Hard hits with walls and cars cost health, once per contact. Light scrapes and leaning on each other cost nothing.
+- Hard hits with walls and cars cost health, once per contact. The harder the hit, the more it costs. Light scrapes and leaning on each other cost nothing.
 - Low health does not slow a car down. At zero it explodes, and about a second later it stands on the road close by, with full health and a short time without damage. It gains no lap progress.
 - The time trial has no health, so best times stay comparable.
 

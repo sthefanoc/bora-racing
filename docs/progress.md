@@ -6,7 +6,7 @@ Snapshot from 2026-12-28. GitHub has live status: [milestones](https://github.co
 
 [M6 · Arcade combat](https://github.com/sthefanoc/bora-racing/milestone/7): cars that suffer from hits, then charge, boost and weapons. It starts with collisions that cost speed ([#92](https://github.com/sthefanoc/bora-racing/issues/92)) and car health ([#145](https://github.com/sthefanoc/bora-racing/issues/145)), as the owner decided on 2026-12-28.
 
-M3, M4 and M5 are built, and the owner played them in the [third recorded playtest](playtests/2026-12-28-career.md). Two parts of M3 are still open: the controller test and a confirmed rematch. The three go to `production` together, in one pull request without any M6 work. Until then `production` is at M2.
+M3, M4 and M5 are built, and the owner played them in the [third recorded playtest](playtests/2026-12-28-career.md). Two parts of M3 are still open: the controller test and a confirmed rematch. The three are promoted to `production` together, in one pull request without any M6 work. GitHub shows [the state of `production`](https://github.com/sthefanoc/bora-racing/commits/production).
 
 ## Completed milestones
 
@@ -85,13 +85,12 @@ M5 tasks merged to `staging`:
 
 ## Active tasks
 
-- Promotion of M3, M4 and M5 to `production`, in one pull request
-- Collisions that cost speed, depending on where a car was hit ([#92](https://github.com/sthefanoc/bora-racing/issues/92)). They are merged only after the promotion
+- Collisions that cost speed, depending on where a car was hit ([#92](https://github.com/sthefanoc/bora-racing/issues/92)). They are merged only after the promotion of M3 to M5
 - Car health, with an explosion and a respawn ([#145](https://github.com/sthefanoc/bora-racing/issues/145)), after #92, because both need to know who hit whom, where and how hard
 
 ## Blockers
 
-- The controller test waits for the owner's Xbox controller. It does not hold up the promotion or M6.
+- The controller test waits for the owner's Xbox controller. Neither the promotion of M3 to M5 nor M6 depends on it.
 - The owner did not mention whether they played a rematch with the other person, and has been asked.
 
 These two are the last open parts of M3 and stay in [#90](https://github.com/sthefanoc/bora-racing/issues/90).
@@ -113,9 +112,10 @@ The second playtest, on 2026-12-24, led to no changes. The owner found the count
 
 After the [third playtest](playtests/2026-12-28-career.md), on 2026-12-28, the owner decided:
 
-- The levels and prices stay as they are. The [economy report](simulations/2026-12-27-career-economy.md#suggestions) suggested an easier final as an option.
 - M3, M4 and M5 are promoted together in one pull request, instead of one for each milestone.
 - M6 starts with #92 and #145. The owner approved the starting values and rules for health in [#145](https://github.com/sthefanoc/bora-racing/issues/145), and judges the final ones in a playtest.
+
+The owner found that the levels feel right and that the final is hard but manageable, so no change to the levels is planned. They did not comment on the prices, which keep the starting values they approved on 2026-12-26, before M5. The [economy report](simulations/2026-12-27-career-economy.md#suggestions) has options for later.
 
 ## Next recommended tasks
 
@@ -123,7 +123,7 @@ After the [third playtest](playtests/2026-12-28-career.md), on 2026-12-28, the o
 
 - **Controller test**, once a controller is at hand: [the steps](playtests/README.md#5-controller-test), with the newest `staging`. It takes 10 minutes, and step 6 needs a second person.
 - **Rematch**: did you and the other person race again after the first race, with the rematch button? If not, try it next time.
-- **Promotion**: approve the pull request for M3, M4 and M5 when it is ready.
+- **Promotion**: approve the [pull request to `production`](https://github.com/sthefanoc/bora-racing/pulls?q=is%3Apr+base%3Aproduction) for M3, M4 and M5, unless it is already merged.
 
 If you play anyway, the last playtest left a few small things open. None of them is urgent:
 

@@ -56,7 +56,7 @@ Already have a clone from before `main` was renamed? See [Update an older clone]
 2. Wait for the first import to finish.
 3. Press the Play button at the top right, or Cmd+B.
 
-You should see a menu with **Race**, **Time trial**, **Versus**, **Controls** and **Quit**. Press Return for a race, and an orange and a purple car appear on an oval track. The orange one is yours. If it does not react to the keyboard, your version is from before keyboard control (BR-011) was added. Check that the **Debugger** panel at the bottom has no errors. If something is wrong, use the [debugging guide](debugging.md), which also lists the commands for running from a terminal.
+You should see a menu with **Career**, **Race**, **Time trial**, **Versus**, **Controls** and **Quit**. Return opens the career. For a single race press the Down arrow once, then Return, and an orange and a purple car appear on an oval track. The orange one is yours. If it does not react to the keyboard, your version is from before keyboard control (BR-011) was added. Check that the **Debugger** panel at the bottom has no errors. If something is wrong, use the [debugging guide](debugging.md), which also lists the commands for running from a terminal.
 
 ## 4. Run the project check
 
