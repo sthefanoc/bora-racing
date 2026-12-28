@@ -113,7 +113,7 @@ Wins are out of 20 races, cups out of 10 careers that buy the kit first.
 
 ## Suggestions
 
-These are opinions. The owner decides, best after the [career session](../playtests/README.md#6-career-session).
+These are opinions. After [playing the career](../playtests/2026-12-28-career.md) on 2026-12-28, the owner found that the levels feel right and that the final is hard but manageable, so no change to the levels is planned. They did not comment on the prices, which keep their approved starting values.
 
 1. **Levels**: option 3, if more players should win the cup. "Average" then wins it after about 5 races, and the kit makes the difference: 15 finals instead of 2. The price is that the final is no longer hard for the best three. "Beginner" and "Slow" need more practice, or an easier level, in every option.
 2. **Prices**: keep them for now. More events and the pulse gun for 100 will give players more to save for. If the car should be a goal for longer before that, raise its price, not that of the kit, which is a good reward after the first race.
@@ -133,4 +133,4 @@ game/tools/simulate.sh career --races=20 --careers=10 --event=practice_3 --corne
 ## What it does not show
 
 - How real players do. Simulated players drive the same all the time, do not learn and never take a break. Like the real player they start on the racing line, with the computer beside it, so they are often in front from the start.
-- Whether the purchases feel worth it. That needs the playtest.
+- Whether the purchases feel worth it. In the [playtest](../playtests/2026-12-28-career.md) the owner felt the kit "a bit", and did not remember whether the car was worth its price.

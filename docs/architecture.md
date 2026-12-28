@@ -448,7 +448,7 @@ The player chooses easy, normal or hard on the start screen. Each level is a `Di
 
 For comparison, the flat-out autopilot of the lap test takes 8.11 seconds and scrapes through the hairpin. Over three laps on the oval it beats easy by 5.2 to 6.7 seconds and normal by 0.3 to 1.1, and loses to hard by 0.8. Easy is also meant for a cautious beginner: the same autopilot, braking for the hairpin and never above 80% throttle, beats it by 1.2 to 2.7 seconds. These times are without collisions.
 
-- **To change a level**, open its file in the Godot editor and change the values in the inspector. These are starting values, and the owner chooses the final ones in a playtest. `cornering` does most of the work. Then run the [project check](testing.md#automated-check). `test_difficulty.gd` prints the new times and fails if they left the limits at the top of that file. If the new times are what you want, change the ones that failed:
+- **To change a level**, open its file in the Godot editor and change the values in the inspector. In the [playtest of 2026-12-28](playtests/2026-12-28-career.md) the owner found that the current values feel right. `cornering` does most of the work. Then run the [project check](testing.md#automated-check). `test_difficulty.gd` prints the new times and fails if they left the limits at the top of that file. If the new times are what you want, change the ones that failed:
   - `LAP_RANGES`: the lap times of each level on each layout
   - `BEHIND_FLAT_OUT`: how far each level finishes behind the flat-out autopilot
   - `EASY_BEHIND_CAUTIOUS`: the same for easy and the cautious one. Below 0 a beginner loses

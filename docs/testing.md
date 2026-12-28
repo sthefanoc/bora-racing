@@ -24,7 +24,7 @@ Run the relevant rows after each feature. Repeat all implemented rows before a m
 
 ## Session log
 
-Follow the [playtest instructions](playtests/README.md). They explain how to get the staging build, what to try and what to write down, with a report to copy. The reports so far are the [drive of 2026-12-23](playtests/2026-12-23-driving.md) and the [time trial of 2026-12-24](playtests/2026-12-24-time-trial.md).
+Follow the [playtest instructions](playtests/README.md). They explain how to get the staging build, what to try and what to write down, with a report to copy. The reports so far are the [drive of 2026-12-23](playtests/2026-12-23-driving.md), the [time trial of 2026-12-24](playtests/2026-12-24-time-trial.md) and the [two players, computer and career of 2026-12-28](playtests/2026-12-28-career.md).
 
 For the first outside playtest, watch where the driver first loses control. Ask which corner they would like to try again. The owner found curves "a bit hard" but fine with practice, so note whether a new player gets the hang of them. Compare lap times and wall hits across three attempts before adjusting handling.
 
