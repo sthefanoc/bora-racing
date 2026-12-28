@@ -14,7 +14,8 @@ Run the relevant rows after each feature. Repeat all implemented rows before a m
 | Keys | Change a key of each player on the Controls screen, race, close the game and open it again | The new keys drive at once and after a relaunch. The start screen shows them | |
 | Controllers | Do the [controller test](playtests/README.md#5-controller-test) with real controllers | Every step works. Never done yet: so far only synthetic input has been tested | |
 | Restart | Pause during lap two, resume, then restart. After the results, race again | Time freezes on pause. Both start over with a countdown, no laps and a clock at zero | |
-| Combat | Cross strip twice in one lap, fire, hit during immunity | One charge, one spend, no repeated slowdown | |
+| Charge | In a race, cross the strip twice in one lap, boost, press boost again without a charge, and restart | One charge, one boost, then "empty". No charge after the restart | |
+| Combat | Fire, hit during immunity | One spend, no repeated slowdown | |
 | Career | Finish the first event as second, choose Race again and leave through the pause panel, then close the game and open it again | 60 credits once, and the second event is open, also after the relaunch | |
 | Garage | With 60 credits, buy grip, relaunch | Zero left, grip owned | |
 | Versus | Finish a local match and reopen career | Career unchanged | |
@@ -166,7 +167,7 @@ GODOT=/Applications/Godot.app/Contents/MacOS/Godot game/tools/simulate.sh career
 
 This lets the normal level take bends at 0.75, and makes the final a race of three laps against it.
 
-- **The players** are six strengths of the [computer driver](architecture.md#computer-drivers), from a beginner who is slower than the easy computer to one as good as the hard one. Each lap they take the bends a little faster or slower. They drive the same car all the time, do not learn and never give up, so real players will differ.
+- **The players** are six strengths of the [computer driver](architecture.md#computer-drivers), from a beginner who is slower than the easy computer to one as good as the hard one. Each lap they take the bends a little faster or slower. They drive the same car all the time, do not learn and never give up, so real players will differ. They neither take [charging strips](architecture.md#charge-and-boost) nor boost.
 - **In a career** they choose what the menus suggest and buy the next item as soon as they can pay for it, once with the cheapest item first and once with the most expensive. The minutes include countdowns, but not menus.
 - **Never** means not within 25 races, and "(3 of 5)" that only three of five careers got there.
 - **It exits 0** if it ran, whatever came of it: reading the tables is up to you.

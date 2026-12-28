@@ -34,7 +34,8 @@ Race (Node2D)                    race/race.tscn, owns race state, clock and resu
     Starts (Marker2D children)   Start1, Start2 …, in the order of the cars under Cars
     Gates (Gate children)        Checkpoint1, Checkpoint2 … and Finish, in race order
     RacingLine (Path2D)          drawn in race direction, for autopilot and AI
-    HudPlaces (Node2D)           RaceTime, OnlyPlayer, Player1, Player2, Health1, Health2 and Finish, where the HUD goes, see HUD
+    HudPlaces (Node2D)           RaceTime, OnlyPlayer, Player1, Player2, Health1, Health2, Charge1, Charge2 and Finish, where the HUD goes, see HUD
+    Strips (Node2D)              ChargingStrip children, hidden unless the race has charges
   Cars (Node2D)                  instances of car/car.tscn. versus.tscn and computer_race.tscn add Car2
     Car (CharacterBody2D)        movement and collision response
       Outline (Line2D)           thin dark edge, hidden without a player
@@ -43,15 +44,18 @@ Race (Node2D)                    race/race.tscn, owns race state, clock and resu
       PlayerMarker (Node2D)      tag with the player's mark, hidden without a player, see Players
       Bumper (Node)              car/car_bumper.gd, collisions with other cars
       Health (Node)              car/car_health.gd, what hits cost and the explosion, off in the time trial
+      Charge (Node)              car/car_charge.gd, the charges of the car, off in the time trial
+      BoostFlame (Node2D)        car/boost_flame.gd, placeholder behind a boosting car
       ProtectionRing (Node2D)    car/protection_ring.gd, shows for how long the car is safe
       HumanDriver (Node)         keyboard and controller, added in the race scenes and not in car.tscn. ComputerDriver in the computer's car
   ComputerSkill (Node)           race/computer_skill.gd, only in computer_race.tscn: applies the chosen level
   Standings (Node)               race/standings.gd, who is ahead
-  HUD (CanvasLayer)              ui/hud.tscn, countdown, race time, laps, positions, health; later charge
+  HUD (CanvasLayer)              ui/hud.tscn, countdown, race time, laps, positions, health, charges
   ResultsScreen (CanvasLayer)    ui/results_screen.tscn, hidden until the race ends
   PausePanel (CanvasLayer)       ui/pause_panel.tscn, hidden until Escape, Start or a lost controller
     Center/Panel                 ui/menu_panel.gd here, in ResultsScreen and in StartScreen, see Menus
   DebugOverlay (CanvasLayer)     ui/debug_overlay.tscn, live values of its exported car, hidden until F3
+  Charging (Node)                race/charging.gd, gives a charge for a strip, once per car and lap
   Respawner (Node)               race/respawner.gd, turns health on and puts exploded cars back
 ```
 
@@ -78,14 +82,14 @@ func drive(car: Car) -> void:
 	pass
 ```
 
-`drive()` writes `car.steer` (−1 to 1, right positive), `car.throttle` and `car.brake` (both 0 to 1). Assign a driver to the car's exported `driver` property. The car calls it first in `_physics_process`. Without a driver those fields are left alone, so tests can set them directly. `car.reset_to(t: Transform2D)` moves the car, clears its speed and calls `reset_physics_interpolation()`.
+`drive()` writes `car.steer` (−1 to 1, right positive), `car.throttle` and `car.brake` (both 0 to 1). A driver that uses [charges](#charge-and-boost) also writes `car.boost`: true asks for a boost in this tick. Assign a driver to the car's exported `driver` property. The car calls it first in `_physics_process`. Without a driver those fields are left alone, so tests can set them directly. `car.reset_to(t: Transform2D)` moves the car, clears its speed and calls `reset_physics_interpolation()`.
 
 The human driver reads Input Map actions through an exported `action_prefix`. These are the default keys, which players can [change](#keys):
 
-| Player | Prefix | `_accelerate` | `_brake` | `_left` | `_right` |
-| --- | --- | --- | --- | --- | --- |
-| 1 | `p1` | W | S | A | D |
-| 2 | `p2` | Up | Down | Left | Right |
+| Player | Prefix | `_accelerate` | `_brake` | `_left` | `_right` | `_boost` |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | `p1` | W | S | A | D | Q |
+| 2 | `p2` | Up | Down | Left | Right | Comma |
 
 **Who drives what** Each step has one place. A key belongs to an action in the Input Map, the actions belong to a player through their prefix, and `car.driver` says which driver a car obeys. Swap two cars' `driver`, or the prefixes, and the players have swapped cars, even during a race. `Car` knows nothing about players, and `HumanDriver` nothing about keys and controllers. In [versus](#versus) each car has its own `HumanDriver`, one with `p1` and one with `p2`. The mark and color [on the car](#players) are set separately and only for show.
 
@@ -95,7 +99,7 @@ Development actions are `dev_reset` (R) and `dev_overlay` (F3).
 
 ### Keys
 
-`ControlSettings` in `drivers/control_settings.gd` holds what players can choose on the [controls screen](#controls-screen): the eight driving keys, and who gets a single controller. It has only static functions. `Controllers` calls `load_saved()` when the game starts.
+`ControlSettings` in `drivers/control_settings.gd` holds what players can choose on the [controls screen](#controls-screen): the ten driving keys, and who gets a single controller. It has only static functions. `Controllers` calls `load_saved()` when the game starts.
 
 - The keys live in the Input Map. `change_key()` changes the key event of the action and leaves its controller events alone. `project.godot` has the defaults.
 - **No key is used twice.** If another action has the new key, of either player, that action gets the old key in return. Refusing it would make swapping two keys a detour over a third.
@@ -112,10 +116,12 @@ They are saved after each change in `controls.json`, with the numbers of Godot's
 		"p1_brake": 83,
 		"p1_left": 65,
 		"p1_right": 68,
+		"p1_boost": 81,
 		"p2_accelerate": 4194320,
 		"p2_brake": 4194322,
 		"p2_left": 4194319,
-		"p2_right": 4194321
+		"p2_right": 4194321,
+		"p2_boost": 44
 	},
 	"single_controller_player": 1,
 	"version": 1
@@ -123,6 +129,8 @@ They are saved after each change in `controls.json`, with the numbers of Godot's
 ```
 
 If anything in the file is missing, impossible, refused or used twice, the whole file counts as damaged. Then its [backup](#saving-files) is used, or the defaults. A file from a newer version is kept, so changes then last only until the game closes, and the screen says so.
+
+**A new action** goes to the end of both rows in `ControlSettings.ACTIONS` and into `LATER_ACTIONS`, as boost did. A file from before then still counts, and all of its keys stay. The new action gets its default key. If a player has given that key to something else, it gets the key which that action had by default, and so on until one is free. The file itself changes only with the next change on the screen. An older version of the game ignores the new entries.
 
 ### Controllers
 
@@ -132,6 +140,7 @@ The first controller to connect belongs to player 1 and the second to player 2. 
 | --- | --- |
 | Right / left trigger | `_accelerate` / `_brake` |
 | Left stick or D-pad, left and right | `_left` / `_right` |
+| X | `_boost`. A and B belong to the menus: whoever still presses A at the finish would start the next race. The right bumper is free for fire |
 | Menu button (Start) | `pause`, from any controller |
 | A / B | `ui_accept` / `ui_cancel`, from any controller. Godot binds neither by default, so `project.godot` replaces both actions |
 
@@ -303,6 +312,29 @@ R neither heals a car nor stops an explosion. A car that has exploded comes back
 
 To tune it, change the constants at the top of `car/car_health.gd` and `race/respawner.gd`, `max_health` in the car's stats, and `health_factor` in the level.
 
+### Charge and boost
+
+A car collects charges on a painted strip and spends them on a boost, later also on a shot ([#152](https://github.com/sthefanoc/bora-racing/issues/152)). Versus, the race against the computer and the career have this, except for a career event with `has_charging` off. The time trial has none of it and drives the same as before, tick by tick. The reasons for the numbers are in [decision 0007](decisions/0007-charge-and-boost.md).
+
+**Charges** `CarCharge` in `car/car_charge.gd` is the node `Charge` in every car, and `CarCharge.of(car)` returns it. It does nothing until `begin()`, which starts it with none. `gain()` adds one, up to two. `spend()` takes one and returns whether there was one. It is the only way to use a charge, so two uses in the same tick can never share one. The signals `gained` and `missing` are for sounds and the HUD.
+
+**Strips** A `ChargingStrip` (`tracks/charging_strip.gd`) is a [gate](#gates-and-laps) across the outer part of the road, with the paint in the middle of its line. The line is 7 px longer on both sides, half the width of a car, so touching the paint with the side of the car is enough. Its bolt stays upright on the screen. Put one under `Strips` of the track, facing race direction, with its outer end in the wall and its inner end at least 9.5 px beside the racing line. The track test checks this.
+
+**Once per lap** `Charging` in `race/charging.gd` gives the charge. It remembers for each car how many laps the car had completed when it got the last one, and gives no other until that number changes. So driving back and forth, R or coming back after an explosion never gives a second. A car that is already full does not use up its charge for that lap. There is none before the start and after the last lap.
+
+**The boost** `car.boost` asks for one. It costs a charge and multiplies the speed that the pedals give by 1.25 for 0.5 seconds. Then it fades within 0.25 seconds, so that the car does not jerk.
+
+- Asking for one during these 0.5 seconds, while standing still, while reversing or while the controls are off does nothing and costs nothing. After them, the next one can follow at once.
+- `HumanDriver` asks only in the tick of the press. Holding the key gives one boost.
+- A faster car turns wider, as at any speed. Hits cost speed and [health](#car-health) by their speed, so a boosted one costs more. `take_bump()` and scraping along a wall go by the top speed of the moment, `get_top_speed()`.
+- `reset_to()` ends a boost, so R and an explosion do too. Both keep the charges. A restart loads the scene again, so everyone has none.
+
+**The computer** neither gets charges nor boosts yet ([#157](https://github.com/sthefanoc/bora-racing/issues/157)). It drives over the paint as if it was not there.
+
+**What players see** The [HUD](#hud) shows the charges. `race/charge_notice.gd` lets "+1" rise at the car that got one. A flame shows the boost. All of it is placeholder art, and nothing flashes.
+
+To tune it, change the constants at the top of `car/car.gd`, and the place and `width` of the strip. The closer the strip gets to the racing line, the cheaper the detour.
+
 ### What has been tested
 
 The automated tests measure these in the game, with Godot 4.8. The movement, steering and wall tests use a fixed copy of the handling values, `tests/fixed_stats.tres`, so tuning the starter car does not break them. One separate test holds the approved starter values.
@@ -313,6 +345,7 @@ The automated tests measure these in the game, with Godot 4.8. The movement, ste
 - **Walls:** with throttle held, the car settles at 310, 217, 110 and 72 px/s at 10°, 30°, 60° and 90° to the wall, within 5%, and `wall_hit` comes once per contact. A contact continues after five ticks off the wall and has ended after seven.
 - **Cars:** 14 kinds of hits at full and low speed, at 30, 60 and 120 ticks per second. The bodies never overlap by more than 0.1 px, and swapping the cars in the scene tree changes positions and speeds by less than 0.01 px and px/s. A car held against a wall gets out with the other one still pushing. Two reckless drivers share the oval for 90 seconds without getting stuck or missing a gate. Ramming costs at least as much as being rammed, at ten angles and four pairs of speeds. A contact costs once, also with a car that keeps pushing. Braking late and ramming the car ahead before the hairpin is never faster than a clean drive, gains nothing over the same mistake without contact, and changes nothing for the car ahead.
 - **Car health:** what walls and cars take at several angles and speeds, one payment per contact, protection, and the way back on both layouts, also with cars parked or driving in the way and right at the line. Simulated races in which computer cars with little health explode all the time finish with three laps, and in the right order. The [decision](decisions/0006-car-health.md) lists how often simulated players explode.
+- **Charge and boost:** strips crossed from edge to edge on both tracks, backward, back and forth, in every lap, after R and after an explosion. A boost gets equally far at 30, 60, 73 and 144 ticks per second, within 0.5 px. Presses during a boost, without a charge, at a standstill and with the controls off. Boosting into a wall, being bumped, finishing and resetting meanwhile. Files with older keys, also where Q or comma was in use.
 - **Gates:** on the test oval, cars at full speed, at half throttle and along either wall pass every gate exactly once per lap. Backward crossings and resets are never reported, and a skipped checkpoint gives no lap.
 - **Starting grid:** both places on the test oval take the same time for the first lap, within 0.03 seconds.
 - **Laps:** an autopilot drives the starter car for three laps in the race. Braking for the hairpin takes about 7.9 seconds per lap without touching a wall, and flat-out about 8.1. The [lap test](testing.md#lap-test) has the details.
@@ -417,7 +450,9 @@ With more than one car, each car's lines are in the color of its [player](#playe
 
 `TimeFormat.format_time()` in `ui/time_format.gd` writes every time as m:ss.mmm. Use it wherever a time is shown.
 
-**Health** `ui/health_bar.gd` draws the player's mark and a bar with a number in it, for each car that has [health](#car-health). The number is what is left, so a car with more health shows a higher one. The length is the share that is left. On the oval it is below the player's lines. On the switchback there is no room there, so both are beside the clock. The charge ([#149](https://github.com/sthefanoc/bora-racing/issues/149)) still has room: 90 px beside the lap on the oval, and 90 px beside the health on the switchback.
+**Health** `ui/health_bar.gd` draws the player's mark and a bar with a number in it, for each car that has [health](#car-health). The number is what is left, so a car with more health shows a higher one. The length is the share that is left. On the oval it is below the player's lines. On the switchback there is no room there, so both are beside the clock.
+
+**Charges** `ui/charge_display.gd` shows them as a number and as two cells. A full cell has the color of the player and a bolt in it, an empty one is dark, so it can be read without color. "empty" stands there for a moment when a player wants to use a charge without having one. On the oval it is beside the lap, on the switchback beside the health.
 
 **Places** Each track says where the texts go, with one rectangle for each under `HudPlaces`. Drag them in the track scene. They have red outlines in the editor and cannot be seen in the game.
 
@@ -427,6 +462,7 @@ With more than one car, each car's lines are in the color of its [player](#playe
 | `OnlyPlayer` | Lap and last lap, if there is just one car |
 | `Player1`, `Player2` | The lines of each car, if there are two |
 | `Health1`, `Health2` | The health of each car, if there are two |
+| `Charge1`, `Charge2` | The charges of each car that can have them |
 | `Finish` | Winner, winning time and seconds left |
 
 A player's lines are below each other. In a place more than twice as wide as high they are beside each other, as on the switchback, where the two cars have one row each below the road.
@@ -585,7 +621,7 @@ For both:
 - Pressing a button makes it wait for the new key. Until then no key uses the menu. Escape, any controller button or a click cancels. A refused key is explained, and the button keeps waiting.
 - For half a second after opening, `GUARD_SECONDS`, it ignores clicks, Enter, Space and A. Otherwise the second click of a double click on Controls would start changing a key.
 - Back, Escape and B lead to the start screen.
-- Boost and fire (M6) need a row each here, and an entry in `ControlSettings.ACTIONS`.
+- Each action has a row. Fire ([#152](https://github.com/sthefanoc/bora-racing/issues/152)) needs one too, and an [entry](#keys) in `ControlSettings`. The panel takes 622 of the 720 px of height, and one more row 57.
 
 ### Menus
 
@@ -707,13 +743,14 @@ If the files get damaged while the game runs, the next change saves the career i
 | `title` | The name that players see |
 | `track` | The track scene, with at least two start markers |
 | `lap_count`, `level` | How long it is and how well the computer drives |
+| `has_charging` | Whether the [charging strips](#charge-and-boost) are in use, true unless changed. The first event of a cup is a clean race without them |
 | `prizes` | Credits by position, 100 and 60 unless changed. Later positions get nothing |
 | `unlocks` | The `id` of the event that opens after this one, also in another cup. The save does not say which events are open: `CareerEvents.is_open(event, career)` works it out from the finished events and won cups. So an event that is added later is open at once to those who did what opens it. The other way around, changing `unlocks` or removing the event before can close an event that a player had opened but not finished |
 | `is_open_from_start` | Whether it is open to everyone, as the first event is |
 
-To add an event, make its file and put it into a cup. To add a cup, make its file and add a line to `CareerEvents.CUPS`. No other code changes. All events have the same rules so far. Combat (M6) needs a field for that.
+To add an event, make its file and put it into a cup. To add a cup, make its file and add a line to `CareerEvents.CUPS`. No other code changes. Apart from `has_charging`, all events have the same rules so far. The pulse gun needs a field too.
 
-The **Practice Cup** stands in until the Rio cup of M7: First Laps on the test oval at easy, Switchback at normal, and Practice Final with five laps on the oval at hard. The names and laps are first values.
+The **Practice Cup** stands in until the Rio cup of M7: First Laps on the test oval at easy and without charging strips, Switchback at normal, and Practice Final with five laps on the oval at hard. The names and laps are first values.
 
 **Finishing pays and unlocks**, won or lost. Winning the last event of a cup wins the cup, and only that opens what comes after the cup. Every event can be driven again, for free, and pays again. A draw for first place counts as a win.
 

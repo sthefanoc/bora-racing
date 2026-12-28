@@ -51,7 +51,7 @@ W, A, S and D belong to player 1. **Controls** in the menu shows and changes the
 
 A race is three laps. The car starts facing right. Follow the road from there: right, up, and back along the top. The **hairpin** is the tight U-turn at the left end, just before you are back at the start.
 
-If you only have a few minutes, do steps 1, 2, 6, 8 and 10.
+If you only have a few minutes, do steps 1, 2, 6, 8, 10 and 11.
 
 1. **Countdown** Hold W before "Go!" appears. The car should wait, then drive off at once.
 2. **A whole race** Drive three laps. Watch the lap counter, the clock and the time of your last lap in the middle of the screen. After the third lap the car rolls to a stop and the results open. Write down your total time and the line about your best time, then press Return to race again.
@@ -79,8 +79,15 @@ If you only have a few minutes, do steps 1, 2, 6, 8 and 10.
     - *Did you ever explode on purpose, because it helped you?*
 
     In **Versus**, drive into the side of the other car and compare how much health each of you has lost. It should cost you about twice as much as them. Does that feel fair? **Time trial** has no health.
-11. **Your own keys** Go back to the menu and open **Controls**. Press the button of a key, then the new key. Try one that the other player has: the two are swapped. Try R: the game says that it needs it. Are the names those printed on your keyboard? Race with the new keys, quit, open the game again and check that they are still there. Then choose **Reset to defaults**.
-12. **Career** Do the [career session](#6-career-session). It takes about 15 minutes on its own.
+11. **Charge and boost** Start a **Race**. On the outside of the big bend, at the top of the road, there is a painted strip with a lightning bolt. Drive over it: "+1" appears, and your charges beside the lap go up. You get one per lap and can keep two. Press **Q** to spend one on a boost, in **Versus** also the comma key for player 2. Then do the same on Switchback in **Career**, where the strip is in the last bend before the finish. **First Laps** and the **Time trial** have no strips.
+    - *Without reading this: would you have understood what the strip is for?*
+    - *Is the wider line worth it, or would you never take it? Or do you always take it?*
+    - *Do you feel the boost? Is it too short, too weak or just right? Where do you use it?*
+    - *While driving, can you see how many charges you have? Did you notice the word "empty" when you had none?*
+    - *Can you reach Q and the comma key well while you drive? With two players on one keyboard, does every press of them work?*
+    - *The computer does not use strips or boosts yet. Do its levels feel easier now than before?*
+12. **Your own keys** Go back to the menu and open **Controls**. Press the button of a key, then the new key. Try one that the other player has: the two are swapped. Try R: the game says that it needs it. Are the names those printed on your keyboard? Race with the new keys, quit, open the game again and check that they are still there. Then choose **Reset to defaults**.
+13. **Career** Do the [career session](#6-career-session). It takes about 15 minutes on its own.
 
 If you are watching someone else, do not help. Note where they first lose control and what they say.
 
@@ -124,6 +131,7 @@ Copy this report into a new file here named after the date and subject, such as 
 - Against the computer (level, who won, anything unclear at the end):
 - Two players (keys that did not work together, losing sight of your car, positions, waiting after the first finish, results and rematch):
 - Health (level and car, how often you exploded, the answers to the questions of step 10):
+- Charge and boost (the answers to the questions of step 11):
 - Your own keys (names wrong, keys that did not work or were not kept):
 - [Controller test](#5-controller-test), steps that failed:
 - [Career session](#6-career-session), the answers to its questions:
@@ -166,7 +174,7 @@ If something broke, also open a [bug report](https://github.com/sthefanoc/bora-r
 Turn the controller on, start the game and leave the keyboard alone until step 6, except for F3.
 
 1. **Menu** The start screen should say "W A S D or controller" for player 1. If it does not, or if it says so with nothing connected, write that down with the names of what is plugged in. Push the left stick down and hold it: the yellow frame moves by one button. Try the D-pad too. Right moves to the button beside it. Press A on **Time trial**, the third button in the left column.
-2. **Driving** Right trigger accelerates, left trigger brakes and reverses, and the left stick or the D-pad steers.
+2. **Driving** Right trigger accelerates, left trigger brakes and reverses, and the left stick or the D-pad steers. In a **Race**, X boosts once you have a charge, see [step 11](#3-what-to-try).
 3. **Full strength** Press F3 on the keyboard. With the trigger fully pressed, `throttle` should read 1.00. With the stick fully to one side, `steer` should read +1.00 or -1.00. Let go of everything: `steer`, `throttle` and `brake` should all be 0. Write down anything else.
 4. **Pause** Press the Menu button, the right one of the two small buttons in the middle (three lines). It pauses, and pressing it again resumes. Pause again and press B: that resumes too.
 5. **Finish** Hold the stick to one side and down while you cross the finish line for the last time. **Race again** should stay selected until you let go and push again.

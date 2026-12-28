@@ -34,7 +34,7 @@ Players can change the driving keys. These are the defaults:
 | Turn | A / D | Left / Right |
 | Boost / fire | Q / E | Comma / Period |
 
-On a controller: right trigger, left trigger, and the left stick or D-pad to turn. The first controller is player 1's. With only one, whoever plays alone gets it. For versus the players choose, and if that is player 2, the first of two is player 2's as well. Boost and fire have no buttons yet.
+On a controller: right trigger, left trigger, and the left stick or D-pad to turn. The first controller is player 1's. With only one, whoever plays alone gets it. For versus the players choose, and if that is player 2, the first of two is player 2's as well. X boosts. Fire has no button yet; the right bumper is suggested.
 
 Escape, or Start on a controller, pauses everyone. So does losing the controller someone is driving with. Offer resume, restart and the way back to the menu, where the game can be closed. Paint each car in its player's color and show a marker with the player's number above it. The computer's car is purple, with a C. Keep the whole course visible even when players are on opposite sides.
 
@@ -56,6 +56,6 @@ Future cups could explore Manaus, Brasília, Florianópolis, Gramado and Foz do 
 
 Start with zero credits. Award 100 for first and 60 for second. A permanent grip kit costs 60, a pulse gun 100 and an alternate lightweight car 240. After one loss the player can improve handling immediately or save for a gun. Show the before and after stats before purchase. One purchase per item per profile. Make the starter car capable of winning every event.
 
-A boost adds 25% speed for 0.5 seconds. A pulse travels straight, disappears at a wall or after one second and slows the first rival hit by 30% for 0.6 seconds. It also costs that rival [health](#hits-and-health), as the owner decided on 2026-12-28. The suggested starting value is 15, which the owner has not approved yet ([#154](https://github.com/sthefanoc/bora-racing/issues/154)). Give the target one second of immunity after recovery. Slowdowns do not stack. A pulse can make a car explode, but the car comes back, so nobody is eliminated. Start each race with zero charge. One strip award per lap.
+A boost adds 25% speed for 0.5 seconds. A pulse travels straight, disappears at a wall or after one second and slows the first rival hit by 30% for 0.6 seconds. It also costs that rival [health](#hits-and-health), as the owner decided on 2026-12-28. The suggested starting value is 15, which the owner has not approved yet ([#154](https://github.com/sthefanoc/bora-racing/issues/154)). Give the target one second of immunity after recovery. Slowdowns do not stack. A pulse can make a car explode, but the car comes back, so nobody is eliminated. Start each race with zero charge. One strip award per lap. An explosion keeps the charge. The time trial has no strips, charge or boost ([decision 0007](decisions/0007-charge-and-boost.md)).
 
 Defer online services, split-screen, four drivers, a track editor and complex damage, such as damaged parts, visible dents and paid repairs. Reconsider split-screen if cars become too small to read on the intended display.
