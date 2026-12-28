@@ -6,11 +6,15 @@ class_name ControlSettings
 ## events there and leaves the controller events beside them alone. project.godot has
 ## the defaults.
 
-## The driving actions of each player, player 1 first.
+## The driving actions of each player, player 1 first. A new one goes to the end of both rows
+## and into [constant LATER_ACTIONS].
 const ACTIONS: Array[Array] = [
-	[&"p1_accelerate", &"p1_brake", &"p1_left", &"p1_right"],
-	[&"p2_accelerate", &"p2_brake", &"p2_left", &"p2_right"],
+	[&"p1_accelerate", &"p1_brake", &"p1_left", &"p1_right", &"p1_boost"],
+	[&"p2_accelerate", &"p2_brake", &"p2_left", &"p2_right", &"p2_boost"],
 ]
+## Actions that did not exist in the first version of the game, so older files lack them. They
+## then get a key that is free, see [method load_saved].
+const LATER_ACTIONS: Array[StringName] = [&"p1_boost", &"p2_boost"]
 ## Keys that the menus, the pause and the development actions need.
 const RESERVED: Array[Key] = [
 	KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_R, KEY_F3,
@@ -46,8 +50,12 @@ static func load_saved() -> void:
 	if data.is_empty():
 		return
 	single_controller_player = roundi(data[_PLAYER] as float)
+	var keys: Dictionary[StringName, Key] = {}
 	for action: StringName in _default_keys:
-		_set_key(action, roundi(data[_KEYS][String(action)] as float) as Key)
+		if data[_KEYS].has(String(action)):
+			keys[action] = roundi(data[_KEYS][String(action)] as float) as Key
+	for action: StringName in _default_keys:
+		_set_key(action, keys[action] if keys.has(action) else _find_free_key(action, keys))
 
 
 ## Returns the key of [param action] by its position, named as on a US keyboard.
@@ -106,6 +114,16 @@ static func save() -> bool:
 	return _open_file().save_data({_KEYS: keys, _PLAYER: single_controller_player})
 
 
+## Returns the default key of [param action]. If one of the [param keys] that the players chose
+## is the same, it returns the default key of that action instead, and so on. This is what
+## they would have after the same swaps on the controls screen, so no key comes out twice.
+static func _find_free_key(action: StringName, keys: Dictionary[StringName, Key]) -> Key:
+	var key := _default_keys[action]
+	while keys.find_key(key) != null:
+		key = _default_keys[keys.find_key(key)]
+	return key
+
+
 static func _get_label_from_layout(key: Key) -> Key:
 	if DisplayServer.get_name() == "headless":
 		return key
@@ -154,6 +172,8 @@ static func _is_valid(data: Dictionary) -> bool:
 	var keys: Dictionary = data[_KEYS]
 	var used: Array[float] = []
 	for action: StringName in _default_keys:
+		if action in LATER_ACTIONS and not keys.has(String(action)):
+			continue
 		var key: Variant = keys.get(String(action))
 		if not key is float or key != floorf(key as float) or key in used:
 			return false

@@ -18,6 +18,12 @@ signal car_pushed(contact: CarContact)
 ## A new hit needs this many seconds of driving clear of the walls first. A car
 ## scraping along a bend can lose touch for a few ticks.
 const WALL_CLEAR_TIME := 0.1
+## A boost makes the car this share faster than the pedals alone would.
+const BOOST_GAIN := 0.25
+## How long a boost has its full strength, in seconds.
+const BOOST_SECONDS := 0.5
+## After that it fades within this many seconds, so that the car does not jerk.
+const BOOST_FADE := 0.25
 
 ## Handling numbers, shared with every car that uses the same file. Read only.
 @export var stats: CarStats
@@ -34,6 +40,10 @@ var steer := 0.0
 var throttle := 0.0
 ## Brake command, from 0 (released) to 1 (full).
 var brake := 0.0
+## Asks for a boost in this tick. It costs one charge, see [CarCharge]. During a boost, while
+## the car does not drive forward, and without a charge it does nothing. So it can also stay
+## true, which starts the next boost right after the last one.
+var boost := false
 ## Signed speed along the nose, in px/s. Negative when reversing.
 var speed := 0.0
 ## Where the car was before it moved in this physics tick, in global coordinates.
@@ -46,6 +56,10 @@ var reset_count := 0
 var _last_into := 0.0
 # Seconds of driving since then.
 var _time_off_wall := WALL_CLEAR_TIME
+# Seconds until the boost is over, with the time in which it fades.
+var _boost_left := 0.0
+# How many times faster than without a boost the car drove in the last tick.
+var _boost_factor := 1.0
 
 @onready var _collision: CollisionShape2D = $Collision
 
@@ -59,9 +73,14 @@ func _physics_process(delta: float) -> void:
 		steer = 0.0
 		throttle = 0.0
 		brake = 0.0
+		boost = false
 	elif driver:
 		driver.drive(self)
-	speed = _next_speed(delta)
+	_start_boost()
+	# The pedals work as without a boost, and it multiplies the speed that they give.
+	var speed_without_boost := _next_speed(speed / _boost_factor, delta)
+	_boost_factor = _next_boost_factor(delta)
+	speed = speed_without_boost * _boost_factor
 	# Turn with the new speed and before setting velocity, so the car both turns
 	# and moves at the same speed, and always travels along its nose.
 	rotation += stats.get_turn_rate(speed, steer) * delta
@@ -72,8 +91,8 @@ func _physics_process(delta: float) -> void:
 	_respond_to_walls(delta)
 
 
-## Places the car at [param t], in global coordinates, and stops it. The car must
-## be in the scene tree. Commands are left alone.
+## Places the car at [param t], in global coordinates, and stops it. That also ends a
+## boost. The car must be in the scene tree. Commands are left alone.
 func reset_to(t: Transform2D) -> void:
 	global_transform = t
 	speed = 0.0
@@ -81,6 +100,8 @@ func reset_to(t: Transform2D) -> void:
 	tick_start = t.origin
 	reset_count += 1
 	_time_off_wall = WALL_CLEAR_TIME
+	_boost_left = 0.0
+	_boost_factor = 1.0
 	# Without this the car is drawn sliding from its old position.
 	reset_physics_interpolation()
 
@@ -88,6 +109,21 @@ func reset_to(t: Transform2D) -> void:
 ## Returns half the length and half the width of the car, in px.
 func get_half_size() -> Vector2:
 	return (_collision.shape as RectangleShape2D).size / 2.0
+
+
+## Returns whether a boost has its full strength. While it does, there cannot be another.
+func is_boosting() -> bool:
+	return _boost_left > BOOST_FADE and not is_equal_approx(_boost_left, BOOST_FADE)
+
+
+## Returns how strong the boost is now, from 0 (none) to 1 (full).
+func get_boost_strength() -> float:
+	return (_boost_factor - 1.0) / BOOST_GAIN
+
+
+## Returns the highest speed that the car can have now, in px/s. A boost raises it.
+func get_top_speed() -> float:
+	return stats.max_speed * _boost_factor
 
 
 ## Changes the speed after a bump by another car. [param change] is how the bump
@@ -99,7 +135,7 @@ func get_half_size() -> Vector2:
 func take_bump(change: Vector2) -> void:
 	var along := change.dot(Vector2.from_angle(global_rotation))
 	if along * speed >= 0.0:
-		speed = clampf(speed + along, -stats.reverse_speed, stats.max_speed)
+		speed = clampf(speed + along, -stats.reverse_speed, get_top_speed())
 		return
 	var floor_speed := minf(absf(speed), get_cap_against(change.normalized()))
 	speed = signf(speed) * maxf(absf(speed) - absf(along), floor_speed)
@@ -116,11 +152,26 @@ func get_cap_against(direction: Vector2) -> float:
 	return _get_wall_cap(absf(direction.dot(Vector2.from_angle(global_rotation))))
 
 
-## Returns the speed after [param delta] seconds with the current pedals.
+func _start_boost() -> void:
+	# A boost multiplies the speed, so a car that stands still would waste it.
+	if boost and speed > 0.0 and not is_boosting() and CarCharge.of(self).spend():
+		_boost_left = BOOST_SECONDS + BOOST_FADE
+
+
+## Returns how many times faster the boost makes the car in this tick. It takes the middle of
+## the tick, so that a boost gets the car equally far at any number of ticks per second.
+func _next_boost_factor(delta: float) -> float:
+	var middle := _boost_left - delta / 2.0
+	_boost_left = maxf(_boost_left - delta, 0.0)
+	return 1.0 + BOOST_GAIN * clampf(middle / BOOST_FADE, 0.0, 1.0)
+
+
+## Returns the speed after [param delta] seconds with the current pedals, for a car that
+## now drives at [param from]. Without a boost.
 ##
 ## A partly pressed pedal asks for that share of the top speed. Brake wins over
 ## throttle, and has to stop the car before it can reverse.
-func _next_speed(delta: float) -> float:
+func _next_speed(from: float, delta: float) -> float:
 	# Clamped here, where they are used, so drivers can write any number.
 	var throttle_amount := clampf(throttle, 0.0, 1.0)
 	var brake_amount := clampf(brake, 0.0, 1.0)
@@ -128,21 +179,21 @@ func _next_speed(delta: float) -> float:
 	# With no pedal held, or one held too lightly for this speed, the car coasts.
 	var target := 0.0
 	var rate := stats.coast_drag
-	if brake_amount > 0.0 and speed > 0.0:
+	if brake_amount > 0.0 and from > 0.0:
 		# Starts from coast_drag so a light touch never slows less than coasting.
 		rate = lerpf(stats.coast_drag, stats.brake_deceleration, brake_amount)
 	elif brake_amount > 0.0:
 		target = -stats.reverse_speed * brake_amount
-		if speed > target:
+		if from > target:
 			rate = stats.reverse_acceleration
 	elif throttle_amount > 0.0:
 		target = stats.max_speed * throttle_amount
 		# Also applies while still rolling backward, so the car passes through
 		# zero at one steady rate.
-		if speed < target:
+		if from < target:
 			rate = stats.acceleration
 	# move_toward stops exactly at the target, so speed never overshoots it.
-	return move_toward(speed, target, rate * delta)
+	return move_toward(from, target, rate * delta)
 
 
 ## Caps the speed while the car pushes against a wall, and reports new hits.
@@ -179,7 +230,7 @@ func _respond_to_walls(delta: float) -> void:
 ## Returns the highest speed against something solid, in px/s. [param into] is how
 ## directly the car heads into it, from 0 to 1.
 func _get_wall_cap(into: float) -> float:
-	return stats.max_speed * (1.0 - stats.wall_speed_loss * into)
+	return get_top_speed() * (1.0 - stats.wall_speed_loss * into)
 
 
 ## Returns how directly the car is heading into the walls it touches, from 0

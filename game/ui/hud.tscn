@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://yo34o4i2um71" path="res://ui/hud.gd" id="1_hud"]
 [ext_resource type="Script" uid="uid://4k3slyticayr" path="res://ui/health_bar.gd" id="2_health"]
+[ext_resource type="Script" uid="uid://dnkrs2rseqiyk" path="res://ui/charge_display.gd" id="3_charge"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_countdown"]
 font_size = 120
@@ -120,6 +121,28 @@ offset_right = 955.0
 offset_bottom = 551.0
 mouse_filter = 2
 script = ExtResource("2_health")
+
+[node name="Charge1" type="Control" parent="." unique_id=985188622]
+visible = false
+layout_mode = 3
+anchors_preset = 0
+offset_left = 720.0
+offset_top = 525.0
+offset_right = 804.0
+offset_bottom = 551.0
+mouse_filter = 2
+script = ExtResource("3_charge")
+
+[node name="Charge2" type="Control" parent="." unique_id=252921960]
+visible = false
+layout_mode = 3
+anchors_preset = 0
+offset_left = 960.0
+offset_top = 525.0
+offset_right = 1044.0
+offset_bottom = 551.0
+mouse_filter = 2
+script = ExtResource("3_charge")
 
 [node name="Finish" type="VBoxContainer" parent="." unique_id=386205714]
 visible = false

@@ -9,6 +9,7 @@ script = ExtResource("1_event")
 id = &"practice_1"
 title = "First Laps"
 track = ExtResource("2_track")
+has_charging = false
 level = ExtResource("3_level")
 unlocks = &"practice_2"
 is_open_from_start = true

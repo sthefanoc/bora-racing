@@ -9,6 +9,9 @@ class_name CareerEvent extends Resource
 @export var title := ""
 @export var track: PackedScene
 @export_range(1, 20) var lap_count := Race.LAP_COUNT
+## Whether the charging strips of the track are in use. The first event of a cup is a clean
+## race without them.
+@export var has_charging := true
 ## How well the computer drives. The level that players choose for single races does not
 ## count here.
 @export var level: Difficulty

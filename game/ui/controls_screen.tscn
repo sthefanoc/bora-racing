@@ -122,6 +122,19 @@ layout_mode = 2
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
 
+[node name="Boost" type="Label" parent="Center/Panel/Rows/Keys" unique_id=1597800906]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Boost"
+
+[node name="Player1Boost" type="Button" parent="Center/Panel/Rows/Keys" unique_id=862155442]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+
+[node name="Player2Boost" type="Button" parent="Center/Panel/Rows/Keys" unique_id=857530294]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+
 [node name="Controller" type="HBoxContainer" parent="Center/Panel/Rows" unique_id=1830021488]
 layout_mode = 2
 theme_override_constants/separation = 14

@@ -45,6 +45,7 @@ func _enter_tree() -> void:
 	event = _chosen if _chosen != null else CareerEvents.CUPS[0].events[0]
 	lap_count = event.lap_count
 	(get_node(^"ComputerSkill") as ComputerSkill).level = event.level
+	(get_node(^"Charging") as Charging).is_wanted = event.has_charging
 	put_on_track(self, event.track)
 	Loadout.from_career(Profile.current.get_career()).apply_to(_get_player_car())
 

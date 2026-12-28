@@ -6,6 +6,8 @@
 [ext_resource type="Script" uid="uid://n1ebctw56evu" path="res://car/player_marker.gd" id="3_marker"]
 [ext_resource type="Script" uid="uid://d4iiv38t8wx7t" path="res://car/car_health.gd" id="5_health"]
 [ext_resource type="Script" uid="uid://dlx6wd0cxj2eh" path="res://car/protection_ring.gd" id="6_ring"]
+[ext_resource type="Script" uid="uid://cvos51gy7niw4" path="res://car/car_charge.gd" id="7_charge"]
+[ext_resource type="Script" uid="uid://du07jey3pl4ck" path="res://car/boost_flame.gd" id="8_flame"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_jpe8o"]
 size = Vector2(28, 14)
@@ -65,3 +67,10 @@ car = NodePath("..")
 visible = false
 script = ExtResource("6_ring")
 health = NodePath("../Health")
+
+[node name="Charge" type="Node" parent="." unique_id=498115391]
+script = ExtResource("7_charge")
+
+[node name="BoostFlame" type="Node2D" parent="." unique_id=1700524679 node_paths=PackedStringArray("car")]
+script = ExtResource("8_flame")
+car = NodePath("..")

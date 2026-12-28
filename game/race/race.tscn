@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" uid="uid://ben2xly0dhgc3" path="res://ui/results_screen.tscn" id="8_results"]
 [ext_resource type="Script" uid="uid://cpu8vexf2kqfm" path="res://race/standings.gd" id="9_standings"]
 [ext_resource type="Script" uid="uid://bp33gk71d1wfo" path="res://race/respawner.gd" id="10_respawner"]
+[ext_resource type="Script" uid="uid://cbj4dk61fpbrr" path="res://race/charging.gd" id="11_charging"]
 
 [node name="Race" type="Node2D" unique_id=1311418207]
 script = ExtResource("1_race")
@@ -41,6 +42,10 @@ race = NodePath("..")
 standings = NodePath("../Standings")
 
 [node name="PausePanel" parent="." unique_id=1895545379 instance=ExtResource("7_pause")]
+
+[node name="Charging" type="Node" parent="." unique_id=799166060 node_paths=PackedStringArray("race")]
+script = ExtResource("11_charging")
+race = NodePath("..")
 
 [node name="Respawner" type="Node" parent="." unique_id=1831031772 node_paths=PackedStringArray("race")]
 script = ExtResource("10_respawner")

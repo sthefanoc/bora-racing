@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://b46yhmpgouewd" path="res://tracks/track.gd" id="1_track"]
 [ext_resource type="Script" uid="uid://dpgyh4mgkfx4p" path="res://tracks/gate.gd" id="2_gate"]
+[ext_resource type="Script" uid="uid://co1cfmik08wta" path="res://tracks/charging_strip.gd" id="3_strip"]
 
 [sub_resource type="Curve2D" id="Curve2D_line"]
 _data = {
@@ -45,6 +46,15 @@ script = ExtResource("2_gate")
 position = Vector2(430, 630)
 script = ExtResource("2_gate")
 is_finish = true
+
+[node name="Strips" type="Node2D" parent="."]
+visible = false
+
+[node name="Strip1" type="Node2D" parent="Strips"]
+position = Vector2(1235, 360)
+rotation = -1.5707964
+script = ExtResource("3_strip")
+width = 50.0
 
 [node name="RacingLine" type="Path2D" parent="." unique_id=1000623109]
 curve = SubResource("Curve2D_line")
@@ -90,6 +100,20 @@ mouse_filter = 2
 offset_left = 815.0
 offset_top = 525.0
 offset_right = 955.0
+offset_bottom = 551.0
+mouse_filter = 2
+
+[node name="Charge1" type="ReferenceRect" parent="HudPlaces"]
+offset_left = 720.0
+offset_top = 525.0
+offset_right = 804.0
+offset_bottom = 551.0
+mouse_filter = 2
+
+[node name="Charge2" type="ReferenceRect" parent="HudPlaces"]
+offset_left = 960.0
+offset_top = 525.0
+offset_right = 1044.0
 offset_bottom = 551.0
 mouse_filter = 2
 

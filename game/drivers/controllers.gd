@@ -17,7 +17,7 @@ signal changed(player: int)
 const PLAYER_COUNT := 2
 ## Stands for "no controller". Godot numbers controllers from 0 to 15.
 const NONE := 100
-const DRIVING_ACTIONS: Array[String] = ["accelerate", "brake", "left", "right"]
+const DRIVING_ACTIONS: Array[String] = ["accelerate", "brake", "left", "right", "boost"]
 
 ## The only instance.
 static var current: Controllers

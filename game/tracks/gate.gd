@@ -18,7 +18,7 @@ const SQUARE_SIZE := 8.0
 const PAINT_COLORS: Array[Color] = [Color(0.93, 0.93, 0.9), Color(0.1, 0.1, 0.12)]
 
 ## Length of the line. It has to reach from wall to wall.
-@export_range(60, 300, 1, "suffix:px") var width := 140.0:
+@export_range(20, 300, 1, "suffix:px") var width := 140.0:
 	set(value):
 		width = value
 		queue_redraw()

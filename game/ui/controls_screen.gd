@@ -3,10 +3,10 @@ extends Control
 ## counts and is saved at once.
 ##
 ## To change a key, press its button and then the new key. A key that another action
-## has is swapped, so all eight always work.
+## has is swapped, so all of them always work.
 
 const PLAYERS := StartScreen.PLAYERS
-const ACTION_NAMES: Array[String] = ["Accelerate", "Brake", "Left", "Right"]
+const ACTION_NAMES: Array[String] = ["Accelerate", "Brake", "Left", "Right", "Boost"]
 const HINT := "Choose a key to change it"
 ## For this long after opening, the screen ignores clicks and presses. The second one of
 ## a double click on Controls would otherwise start changing a key.
@@ -130,20 +130,21 @@ func _get_action_name(action: StringName) -> String:
 # between the players, and between Reset and Back.
 func _link_buttons() -> void:
 	var buttons := _key_buttons.values()
+	var count := ACTION_NAMES.size()
 	for i: int in PLAYERS.size():
-		var column: Array = buttons.slice(4 * i, 4 * i + 4) + [_controller, _reset, _back]
+		var column: Array = buttons.slice(count * i, count * i + count) + [_controller, _reset, _back]
 		# From the shared buttons, going up leads to player 1.
 		for j: int in column.size():
 			var below: Button = column[(j + 1) % column.size()]
-			if j < 4 or i == 0:
+			if j < count or i == 0:
 				_link(column[j] as Button, SIDE_BOTTOM, below)
-			if j < 3 or i == 0:
+			if j < count - 1 or i == 0:
 				_link(below, SIDE_TOP, column[j] as Button)
-	_link(buttons[4] as Button, SIDE_TOP, _back)
-	for j: int in 4:
+	_link(buttons[count] as Button, SIDE_TOP, _back)
+	for j: int in count:
 		for side: Side in [SIDE_LEFT, SIDE_RIGHT]:
-			_link(buttons[j] as Button, side, buttons[j + 4] as Button)
-			_link(buttons[j + 4] as Button, side, buttons[j] as Button)
+			_link(buttons[j] as Button, side, buttons[j + count] as Button)
+			_link(buttons[j + count] as Button, side, buttons[j] as Button)
 	for side: Side in [SIDE_LEFT, SIDE_RIGHT]:
 		_link(_controller, side, _controller)
 		_link(_reset, side, _back)
