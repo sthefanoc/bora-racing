@@ -16,6 +16,10 @@ var normal: Vector2
 ## How far the cars have to be moved apart along [member normal], in px.
 var overlap: float
 
+# As in get_approach(). Kept from the moment of the hit, because a hit changes the speeds.
+var _approach_a: float
+var _approach_b: float
+
 
 ## Returns the contact between two cars that have both moved in this tick, or null
 ## if they did not touch.
@@ -74,19 +78,33 @@ static func find(a: Car, b: Car) -> CarContact:
 	contact.normal = contact.normal.normalized()
 	# Halfway between two directions, the way out is longer. Otherwise this is 1.
 	contact.overlap /= contact.normal.dot(last_direction)
+	contact._approach_a = _get_travel(a).dot(contact.normal)
+	contact._approach_b = -_get_travel(b).dot(contact.normal)
 	return contact
 
 
-## Returns how fast [param car] drives toward the other car, in px/s. Negative if it
-## drives away. The car with the higher value drove into the other one.
+## Returns how fast [param car] drove toward the other car, in px/s. Negative if it
+## drove away. The car with the higher value drove into the other one.
 func get_approach(car: Car) -> float:
-	return (Vector2.from_angle(car.global_rotation) * car.speed).dot(_get_direction_from(car))
+	return _approach_a if car == car_a else _approach_b
 
 
-## Returns how fast the cars drive into each other, in px/s. Not above 0 if they only
-## touch.
+## Returns how hard the hit is: how fast the cars drove into each other, in px/s. Not
+## above 0 if they only touch.
 func get_closing_speed() -> float:
-	return get_approach(car_a) + get_approach(car_b)
+	return _approach_a + _approach_b
+
+
+## Returns the part of [method get_closing_speed] that comes from [param car], from 0 up.
+## If the other car drives away, only what [param car] is faster counts.
+func get_drive_in_speed(car: Car) -> float:
+	return clampf(get_approach(car), 0.0, maxf(get_closing_speed(), 0.0))
+
+
+## Returns how much [param car] was hit in the side: 1 is straight in the side, 0 straight
+## in the front or the rear.
+func get_side_share(car: Car) -> float:
+	return absf(normal.dot(car.global_transform.y))
 
 
 ## Returns where [param car] was hit, which is the side that faces the other car.
@@ -99,6 +117,10 @@ func get_hit_part(car: Car) -> Part:
 
 func _get_direction_from(car: Car) -> Vector2:
 	return normal if car == car_a else -normal
+
+
+static func _get_travel(car: Car) -> Vector2:
+	return Vector2.from_angle(car.global_rotation) * car.speed
 
 
 ## Returns how far a rectangle reaches from its center in a direction.

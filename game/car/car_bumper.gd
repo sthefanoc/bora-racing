@@ -1,5 +1,6 @@
 extends Node
-## Makes its car and the others bump into each other instead of driving through.
+## Makes its car and the others bump into each other instead of driving through, and takes
+## speed away for each hit.
 ##
 ## Its process_physics_priority in car.tscn makes this run after every car has moved
 ## and before the gates look. Both cars of a pair are handled in one go, so it does
@@ -11,11 +12,26 @@ extends Node
 ## How quickly touching cars take over each other's speed, per second. After 0.1
 ## seconds a bit over half of the difference is gone, so a short touch costs little.
 const SPEED_EXCHANGE_RATE := 8.0
+## Whoever drives into another car loses this many times the speed at which it did, but
+## not more than a wall would take. A hit from behind has to cost this much: with less, a
+## driver who brakes too late gains by using the car ahead as a brake.
+const DRIVE_IN_LOSS := 3.0
+## A car that is hit straight in the side loses this share of what the other one lost.
+## Below 1, ramming always costs more than being rammed.
+const SIDE_LOSS := 0.5
+## Cars that have not driven into each other for this long, in seconds, can have a new hit.
+## Until then they only exchange speed, so that one contact costs once.
+const CLEAR_TIME := 0.2
 
 @export var car: Car
 
+var _time := 0.0
+# When this car and another one last drove into each other, by the other's instance ID.
+var _last_drive_in: Dictionary[int, float] = {}
+
 
 func _physics_process(delta: float) -> void:
+	_time += delta
 	if not car.is_in_group(&"cars"):
 		return
 	var cars := get_tree().get_nodes_in_group(&"cars")
@@ -26,12 +42,46 @@ func _physics_process(delta: float) -> void:
 		if not other.can_process():
 			continue
 		var contact := CarContact.find(car, other)
-		if contact != null:
+		if contact == null:
+			continue
+		var is_new_hit := _is_new_hit(contact)
+		if is_new_hit:
+			_take_speed(contact)
+		else:
 			_exchange_speed(contact, delta)
-			_move_apart(contact, delta)
+		_move_apart(contact, delta)
+		# Last, so that a listener can safely call reset_to().
+		if is_new_hit:
+			car.car_hit.emit(contact)
+			other.car_hit.emit(contact)
 
 
-## Lets both cars give up the same share of the speed at which they drive into each
+func _is_new_hit(contact: CarContact) -> bool:
+	if contact.get_closing_speed() <= 0.0:
+		return false
+	var other := contact.car_b.get_instance_id()
+	var is_new: bool = _time - _last_drive_in.get(other, -INF) > CLEAR_TIME
+	_last_drive_in[other] = _time
+	return is_new
+
+
+## Takes away what a new hit costs each car.
+func _take_speed(contact: CarContact) -> void:
+	var a := contact.car_a
+	var b := contact.car_b
+	var loss_a := _get_drive_in_loss(contact, a)
+	var loss_b := _get_drive_in_loss(contact, b)
+	a.lose_speed(loss_a + SIDE_LOSS * contact.get_side_share(a) * loss_b)
+	b.lose_speed(loss_b + SIDE_LOSS * contact.get_side_share(b) * loss_a)
+
+
+## Returns what [param hitting] loses for driving into the other car, in px/s.
+func _get_drive_in_loss(contact: CarContact, hitting: Car) -> float:
+	var most := maxf(absf(hitting.speed) - hitting.get_cap_against(contact.normal), 0.0)
+	return minf(DRIVE_IN_LOSS * contact.get_drive_in_speed(hitting), most)
+
+
+## While cars stay in contact, lets both give up the same share of the speed at which they drive into each
 ## other, like two objects of equal weight that do not bounce.
 func _exchange_speed(contact: CarContact, delta: float) -> void:
 	var closing := contact.get_closing_speed()
