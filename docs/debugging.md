@@ -30,7 +30,7 @@ An error inside `_process` or `_physics_process` repeats every frame, so fix the
 
 *Shortcuts: editor, not verified on a Mac.*
 
-Run the current scene to test one piece alone. Run the project to test what a player gets. The main scene is `res://race/race.tscn`, where `res://` means the `game` folder.
+Run the current scene to test one piece alone. Run the project to test what a player gets. The main scene is the start screen, `res://ui/start_screen.tscn`, where `res://` means the `game` folder.
 
 ## Pause at a breakpoint
 

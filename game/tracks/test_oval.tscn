@@ -48,3 +48,40 @@ is_finish = true
 
 [node name="RacingLine" type="Path2D" parent="." unique_id=1000623109]
 curve = SubResource("Curve2D_line")
+
+[node name="HudPlaces" type="Node2D" parent="."]
+
+[node name="RaceTime" type="ReferenceRect" parent="HudPlaces"]
+offset_left = 760.0
+offset_top = 196.0
+offset_right = 960.0
+offset_bottom = 262.0
+mouse_filter = 2
+
+[node name="OnlyPlayer" type="ReferenceRect" parent="HudPlaces"]
+offset_left = 610.0
+offset_top = 393.0
+offset_right = 810.0
+offset_bottom = 528.0
+mouse_filter = 2
+
+[node name="Player1" type="ReferenceRect" parent="HudPlaces"]
+offset_left = 575.0
+offset_top = 393.0
+offset_right = 775.0
+offset_bottom = 528.0
+mouse_filter = 2
+
+[node name="Player2" type="ReferenceRect" parent="HudPlaces"]
+offset_left = 815.0
+offset_top = 393.0
+offset_right = 1015.0
+offset_bottom = 528.0
+mouse_filter = 2
+
+[node name="Finish" type="ReferenceRect" parent="HudPlaces"]
+offset_left = 720.0
+offset_top = 258.0
+offset_right = 1000.0
+offset_bottom = 393.0
+mouse_filter = 2

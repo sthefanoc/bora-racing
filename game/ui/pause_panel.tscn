@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://b3fhushxnsi3o" path="res://ui/pause_panel.gd" id="1_pause"]
 [ext_resource type="Theme" uid="uid://dkoug7aqkbwv" path="res://ui/panel_theme.tres" id="2_theme"]
+[ext_resource type="Script" uid="uid://cgpabjircr8ji" path="res://ui/menu_panel.gd" id="3_menu"]
 
 [node name="PausePanel" type="CanvasLayer" unique_id=1309323107]
 process_mode = 3
@@ -28,6 +29,7 @@ theme = ExtResource("2_theme")
 
 [node name="Panel" type="PanelContainer" parent="Center" unique_id=818141096]
 layout_mode = 2
+script = ExtResource("3_menu")
 
 [node name="Buttons" type="VBoxContainer" parent="Center/Panel" unique_id=790784709]
 custom_minimum_size = Vector2(160, 0)
@@ -40,14 +42,20 @@ theme_override_font_sizes/font_size = 40
 text = "Paused"
 horizontal_alignment = 1
 
+[node name="Note" type="Label" parent="Center/Panel/Buttons" unique_id=1286403917]
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+
 [node name="Resume" type="Button" parent="Center/Panel/Buttons" unique_id=943151403]
 layout_mode = 2
 focus_neighbor_left = NodePath(".")
-focus_neighbor_top = NodePath("../Quit")
+focus_neighbor_top = NodePath("../Menu")
 focus_neighbor_right = NodePath(".")
 focus_neighbor_bottom = NodePath("../Restart")
 focus_next = NodePath("../Restart")
-focus_previous = NodePath("../Quit")
+focus_previous = NodePath("../Menu")
 text = "Resume"
 
 [node name="Restart" type="Button" parent="Center/Panel/Buttons" unique_id=205417011]
@@ -55,12 +63,12 @@ layout_mode = 2
 focus_neighbor_left = NodePath(".")
 focus_neighbor_top = NodePath("../Resume")
 focus_neighbor_right = NodePath(".")
-focus_neighbor_bottom = NodePath("../Quit")
-focus_next = NodePath("../Quit")
+focus_neighbor_bottom = NodePath("../Menu")
+focus_next = NodePath("../Menu")
 focus_previous = NodePath("../Resume")
 text = "Restart"
 
-[node name="Quit" type="Button" parent="Center/Panel/Buttons" unique_id=1659741240]
+[node name="Menu" type="Button" parent="Center/Panel/Buttons" unique_id=1659741240]
 layout_mode = 2
 focus_neighbor_left = NodePath(".")
 focus_neighbor_top = NodePath("../Restart")
@@ -68,4 +76,4 @@ focus_neighbor_right = NodePath(".")
 focus_neighbor_bottom = NodePath("../Resume")
 focus_next = NodePath("../Resume")
 focus_previous = NodePath("../Restart")
-text = "Quit"
+text = "Menu"

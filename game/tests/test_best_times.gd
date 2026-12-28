@@ -5,6 +5,7 @@ extends GutTest
 const RACE_SCENE := preload("res://race/race.tscn")
 const CAR_SCENE := preload("res://car/car.tscn")
 const FIXED_STATS := preload("res://tests/fixed_stats.tres")
+const TempFolder := preload("res://tests/temp_folder.gd")
 const Outcome := BestTimes.Outcome
 const FILE := "best_times.json"
 ## Values that make a file unusable. 180000 would be fine.
@@ -104,8 +105,7 @@ func test_a_time_nobody_can_drive_is_not_saved() -> void:
 	assert_eq(_text(), "")
 
 
-func test_the_game_starts_with_the_time_trial() -> void:
-	assert_eq(ProjectSettings.get_setting("application/run/main_scene"), RACE_SCENE.resource_path)
+func test_the_race_scene_is_a_time_trial() -> void:
 	await _add_race()
 	var cars := _race.get_node(^"Cars").get_children()
 	assert_eq(cars.size(), TimeTrial.CAR_COUNT)
@@ -280,7 +280,7 @@ func _run_ticks(count: int) -> void:
 
 
 func _use_new_dir() -> void:
-	_temp_dir = DirAccess.create_temp("bora-test")
+	_temp_dir = TempFolder.create()
 	OS.set_environment(SaveLocation.ENVIRONMENT_VARIABLE, _temp_dir.get_current_dir())
 
 

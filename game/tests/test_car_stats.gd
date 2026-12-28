@@ -1,5 +1,6 @@
 extends GutTest
-## Checks the starter car's numbers and that cars leave the shared file alone.
+## Checks the starter car's numbers, that cars leave the shared file alone, and that the
+## speeds worked out for bends fit the turning rule.
 
 const CAR_SCENE := preload("res://car/car.tscn")
 # The owner approved these in the handling drive of 2026-12-23. The other car tests
@@ -57,3 +58,28 @@ func test_cars_share_the_starter_stats_and_leave_them_unchanged() -> void:
 	await wait_physics_frames(2)
 	for field in STARTER_VALUES:
 		assert_eq(first.stats.get(field), before.get(field), field)
+
+
+# Computer drivers rely on this. The numbers come from the turning rule itself, by trying
+# every speed, so it also fails if only one of the functions changes.
+func test_bend_speeds_fit_the_turning_rule() -> void:
+	# Steering rate, full steering speed and grip. In the last one grip limits the car
+	# before the steering is at full strength.
+	for numbers: Array in [[3.5, 100.0, 700.0], [2.0, 150.0, 3000.0], [4.0, 200.0, 400.0]]:
+		var stats := CarStats.new()
+		stats.steer_rate = numbers[0]
+		stats.steer_full_speed = numbers[1]
+		stats.lateral_grip = numbers[2]
+		var tightest := INF
+		for speed: int in range(1, 1000):
+			tightest = minf(tightest, speed / stats.get_turn_rate(speed, 1.0))
+		for radius: float in [tightest / 2.0, tightest * 1.01, 60.0, 120.0, 300.0]:
+			var fastest := 0
+			for speed: int in range(1, 1000):
+				if speed / stats.get_turn_rate(speed, 1.0) <= maxf(radius, tightest) + 0.001:
+					fastest = speed
+			if fastest < 999:
+				assert_almost_eq(stats.get_bend_speed(1.0 / radius), float(fastest), 1.01,
+						"radius %.0f with %s" % [radius, numbers])
+		assert_almost_eq(stats.get_bend_speed(1.0), stats.get_tightest_turn_speed(), 0.001)
+		assert_eq(stats.get_bend_speed(0.0), INF, "straight on")

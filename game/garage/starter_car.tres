@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CarModel" format=3 uid="uid://c0mprcufwmitb"]
+
+[ext_resource type="Script" uid="uid://g3tejy2mfvta" path="res://garage/car_model.gd" id="1_ph2of"]
+[ext_resource type="Resource" uid="uid://chkeqkx5044bq" path="res://car/starter_stats.tres" id="2_y2wta"]
+
+[resource]
+script = ExtResource("1_ph2of")
+stats = ExtResource("2_y2wta")
+shape = PackedVector2Array(-14, -7, 4, -7, 14, -2, 14, 2, 4, 7, -14, 7)
+id = &"starter"
+title = "Starter car"
+description = "Fastest on long straights, but slower to pick up speed."

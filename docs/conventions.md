@@ -8,11 +8,13 @@ Paths are inside `game/`, which is `res://` in Godot. Create a folder when its f
 
 | Folder | Contents |
 | --- | --- |
-| `race/` | Main scene, race state, lap rule, clock and results |
+| `race/` | Race scenes, race state, lap rule, clock, results and players |
 | `car/` | Car scene, `CarStats` and its `.tres` files |
 | `drivers/` | `Driver` and everything that drives a car: human, AI, autopilot |
+| `garage/` | What can be owned: cars and upgrades with their prices, and the `Catalog` that lists them |
+| `career/` | Career events and cups, the race for an event and its reward |
 | `tracks/` | One scene per track layout, and the scripts they share |
-| `save/` | Where saves live and how files are written and read safely |
+| `save/` | Where saves live, how files are written and read safely, and the career |
 | `ui/` | HUD, menus and the debug overlay |
 | `tests/` | Automated tests |
 | `tools/` | Development scripts such as the project check |
@@ -88,6 +90,7 @@ Checked on Godot 4.8.
 - **Signal parameter types are not checked by `emit()`.** The error appears only when a typed handler receives the wrong type, so type the handlers too.
 - **A new `class_name` needs an import.** On a fresh clone, scripts that use it fail to parse until you open the editor or run Godot with `--headless --import`.
 - **Scripts have a `.uid` file.** Importing creates it. Commit it, and move or delete it with its script.
+- **Every UID is used once.** Duplicate a scene or resource in the Godot editor, which gives the copy a new one. With the same UID in two files Godot takes one for the other, and saving either can break the game.
 
 ## Tests
 

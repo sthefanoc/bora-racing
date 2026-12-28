@@ -1,6 +1,7 @@
 extends GutTest
 ## Checks that Escape freezes and continues the race in every state, that the pause
 ## panel works with only the keyboard, and that Restart leaves nothing behind.
+## test_start_screen.gd covers the Menu button.
 
 const RACE_SCENE := preload("res://race/race.tscn")
 const TICK := 1.0 / 60.0
@@ -115,15 +116,54 @@ func test_arrows_and_tab_go_around_the_buttons() -> void:
 		_race.add_child(other)
 	_tap(KEY_ESCAPE)
 	for key: Key in [KEY_DOWN, KEY_TAB]:
-		for expected: String in ["Restart", "Quit", "Resume"]:
+		for expected: String in ["Restart", "Menu", "Resume"]:
 			_tap(key)
 			assert_eq(_focused(), expected)
-	for expected: String in ["Quit", "Restart", "Resume"]:
+	for expected: String in ["Menu", "Restart", "Resume"]:
 		_tap(KEY_UP)
 		assert_eq(_focused(), expected)
 	for key: Key in [KEY_LEFT, KEY_RIGHT]:
 		_tap(key)
 		assert_eq(_focused(), "Resume")
+
+
+func test_keys_held_from_the_race_do_not_move_the_focus() -> void:
+	await _add_race()
+	for key: Key in [KEY_UP, KEY_DOWN, KEY_TAB]:
+		var text := OS.get_keycode_string(key)
+		_press(key)
+		_tap(KEY_ESCAPE)
+		for i: int in 5:
+			_send_key(key, true, true)
+			await _run_ticks(1)
+			assert_eq(_focused(), "Resume", "%s still held" % text)
+		_release(key)
+		assert_eq(_focused(), "Resume", "%s let go" % text)
+		_tap(key)
+		assert_ne(_focused(), "Resume", "%s pressed again" % text)
+		_tap(KEY_ESCAPE)
+
+
+func test_holding_an_arrow_key_moves_the_focus_once() -> void:
+	await _add_race()
+	_tap(KEY_ESCAPE)
+	_press(KEY_DOWN)
+	for i: int in 5:
+		_send_key(KEY_DOWN, true, true)
+		assert_eq(_focused(), "Restart")
+
+
+func test_closed_menus_leave_key_repeats_alone() -> void:
+	await _add_race()
+	var listener := Control.new()
+	listener.focus_mode = Control.FOCUS_ALL
+	_race.add_child(listener)
+	listener.grab_focus()
+	var repeats: Array[bool] = []
+	listener.gui_input.connect(func(event: InputEvent) -> void: repeats.append(event.is_echo()))
+	_press(KEY_W)
+	_send_key(KEY_W, true, true)
+	assert_eq(repeats, [false, true] as Array[bool])
 
 
 func test_game_keys_do_nothing_while_paused() -> void:
@@ -275,13 +315,6 @@ func test_escape_held_through_a_restart_does_not_pause_the_new_race() -> void:
 	_release(KEY_ESCAPE)
 	assert_false(get_tree().paused)
 	assert_false(_panel().visible)
-
-
-# Pressing it would end the test run.
-func test_quit_closes_the_game() -> void:
-	await _add_race()
-	var quit: Button = _panel().get_node(^"Center/Panel/Buttons/Quit")
-	assert_true(quit.pressed.is_connected(get_tree().quit))
 
 
 ## Restarts with the keyboard while the car is somewhere else. Keys in [member

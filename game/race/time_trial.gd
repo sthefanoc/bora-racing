@@ -1,6 +1,6 @@
 class_name TimeTrial
-## The rules of the time trial, the only way to race for now: one car, three laps
-## and the starter car as it comes, so that all times can be compared.
+## The rules of the time trial: one car, three laps and the starter car as it comes,
+## so that all times can be compared. A versus race has two cars, so it never counts.
 
 const CAR_COUNT := 1
 const LAP_COUNT := Race.LAP_COUNT

@@ -1,0 +1,25 @@
+[gd_scene format=3 uid="uid://bsiehk8e1nu3k"]
+
+[ext_resource type="PackedScene" uid="uid://d2fkbs137gfvg" path="res://race/race.tscn" id="1_race"]
+[ext_resource type="Resource" uid="uid://dhgg14shtb704" path="res://race/player_1.tres" id="2_player_1"]
+[ext_resource type="PackedScene" uid="uid://c87dw2s3qxx6i" path="res://car/car.tscn" id="3_car"]
+[ext_resource type="Resource" uid="uid://chieg264x514c" path="res://race/player_2.tres" id="4_player_2"]
+[ext_resource type="Script" uid="uid://c8e6crucr3xp5" path="res://drivers/human_driver.gd" id="5_driver"]
+
+[node name="Race" unique_id=1311418207 instance=ExtResource("1_race")]
+
+[node name="PlayerMarker" parent="Cars/Car" parent_id_path=PackedInt32Array(672918345) index="3" unique_id=625096337]
+player = ExtResource("2_player_1")
+
+[node name="Car2" parent="Cars" parent_id_path=PackedInt32Array(1530274816) index="1" unique_id=844231382 node_paths=PackedStringArray("driver") instance=ExtResource("3_car")]
+driver = NodePath("HumanDriver")
+
+[node name="PlayerMarker" parent="Cars/Car2" index="3" unique_id=625096337]
+player = ExtResource("4_player_2")
+
+[node name="HumanDriver" type="Node" parent="Cars/Car2" index="4" unique_id=628713461]
+script = ExtResource("5_driver")
+action_prefix = "p2"
+
+[editable path="Cars/Car"]
+[editable path="Cars/Car2"]

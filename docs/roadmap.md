@@ -18,6 +18,11 @@ These tasks edit the same files or cannot be checked apart, so each group ships 
 - BR-025 + BR-027 + BR-028
 - BR-030 + BR-031 + BR-032
 - BR-033 + BR-034
+- BR-040 + BR-041
+- BR-042 + BR-043
+- BR-046 + BR-047
+- BR-052 + BR-053 + BR-054 + BR-055
+- BR-061 + BR-062
 
 ### M0 and M1 order
 
@@ -41,6 +46,8 @@ The informal drive also needs BR-011 for keyboard control. BR-024, the recorded 
 - BR-010 now includes the minimal driver interface from BR-052, so human and AI drivers share it from the start. BR-052 keeps the AI-facing part.
 - BR-026 places any number of cars on the grid. BR-042 is only the multiplayer use of it.
 - BR-038 introduces a small, versioned, atomic JSON save helper. BR-064 and BR-065 reuse it. Before any save exists, give the tests their own save location: they currently share the real `user://` folder, so they could overwrite a player's saves.
+- M3, M4 and M5 are promoted to `production` together in one pull request, as the owner decided on 2026-12-28. M6 work is not part of it.
+- M6 starts with #92, then #145. Both need to know who hit whom, where and how hard. Whether a pulse costs health is still open, so settle it before BR-083.
 - Do BR-081 together with BR-083. Avoid a general weapon framework before a second weapon needs one.
 - A boost of 25% for 0.5 seconds gains at most about 45 px at 360 px/s. Tune the charging detour and boost together in BR-078 and BR-079 so the detour can pay off.
 - BR-128 is release verification of the recovery built in BR-065.
@@ -192,6 +199,13 @@ Use a minimal test menu until M8. Build the first Rio course and the relevant pa
 
 ## M6 · Arcade combat
 
+### Collisions and health
+
+Requested by the owner. These come first and have issue numbers instead of BR IDs.
+
+- [#92](https://github.com/sthefanoc/bora-racing/issues/92) · Make collisions between cars cost speed by position and direction
+- [#145](https://github.com/sthefanoc/bora-racing/issues/145) · Add car health, with an explosion and a respawn
+
 ### M6.1 · Energy and boost
 
 - BR-077 · Track vehicle charge
@@ -211,7 +225,7 @@ Use a minimal test menu until M8. Build the first Rio course and the relevant pa
 - BR-088 · Teach AI drivers to use weapons
 - BR-089 · Test combat rules and balance
 
-**Exit check** Verify boost and fire spend charge correctly, immunity prevents repeated hits and versus equipment is equal.
+**Exit check** Verify that hits cost speed and health fairly, and that a car without health explodes and comes back without gaining progress. Verify boost and fire spend charge correctly, immunity prevents repeated hits and versus equipment is equal.
 
 ## M7 · Brazilian city worlds
 

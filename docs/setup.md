@@ -16,6 +16,11 @@ On 2026-12-24 (UTC) the owner did the following on macOS, with `staging` at `fc3
 - passed the project check, which now includes the lap tests. The number of tests was not reported
 - played the time trial, with no errors or warnings in the Debugger. The [playtest report](playtests/2026-12-24-time-trial.md) has the details
 
+On 2026-12-28 (UTC) the owner did the following on macOS, with the newest `staging`, which was `43efc90` at that time:
+
+- passed the project check with Godot `4.8.stable.official.6b1d9928d`: 144 files loaded, all four modes ran, and 624 tests passed
+- played against the computer and through the career. They also raced another person, in a version they did not state. The [playtest report](playtests/2026-12-28-career.md) has the details
+
 Newer versions, and anything not listed here, have not been confirmed on a Mac.
 
 You need Git and Godot. VS Code is handy for the Markdown files. The first race needs no compiler, server, paid subscription or controller.
@@ -51,7 +56,7 @@ Already have a clone from before `main` was renamed? See [Update an older clone]
 2. Wait for the first import to finish.
 3. Press the Play button at the top right, or Cmd+B.
 
-You should see a small yellow car on an oval track. If it does not react to the keyboard, your version is from before keyboard control (BR-011) was added. Check that the **Debugger** panel at the bottom has no errors. If something is wrong, use the [debugging guide](debugging.md), which also lists the commands for running from a terminal.
+You should see a menu with **Career**, **Race**, **Time trial**, **Versus**, **Controls** and **Quit**. Return opens the career. For a single race press the Down arrow once, then Return, and an orange and a purple car appear on an oval track. The orange one is yours. If it does not react to the keyboard, your version is from before keyboard control (BR-011) was added. Check that the **Debugger** panel at the bottom has no errors. If something is wrong, use the [debugging guide](debugging.md), which also lists the commands for running from a terminal.
 
 ## 4. Run the project check
 

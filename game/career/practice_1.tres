@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CareerEvent" format=3 uid="uid://cg6wn8jpv2ris"]
+
+[ext_resource type="Script" uid="uid://dnlev7itjkieo" path="res://career/career_event.gd" id="1_event"]
+[ext_resource type="PackedScene" uid="uid://c5l31i0ie3lel" path="res://tracks/test_oval.tscn" id="2_track"]
+[ext_resource type="Resource" uid="uid://4fj3tpptp07g" path="res://race/difficulty/easy.tres" id="3_level"]
+
+[resource]
+script = ExtResource("1_event")
+id = &"practice_1"
+title = "First Laps"
+track = ExtResource("2_track")
+level = ExtResource("3_level")
+unlocks = &"practice_2"
+is_open_from_start = true

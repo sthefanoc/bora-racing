@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CareerEvent" format=3 uid="uid://bdm7s51b2ulp0"]
+
+[ext_resource type="Script" uid="uid://dnlev7itjkieo" path="res://career/career_event.gd" id="1_event"]
+[ext_resource type="PackedScene" uid="uid://c5l31i0ie3lel" path="res://tracks/test_oval.tscn" id="2_track"]
+[ext_resource type="Resource" uid="uid://cx3e5kwki4fcf" path="res://race/difficulty/hard.tres" id="3_level"]
+
+[resource]
+script = ExtResource("1_event")
+id = &"practice_3"
+title = "Practice Final"
+track = ExtResource("2_track")
+lap_count = 5
+level = ExtResource("3_level")

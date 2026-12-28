@@ -19,6 +19,8 @@ func test_every_track_scene_follows_the_contract() -> void:
 			assert_false(id in ids, "%s has an ID of its own: %s" % [file, id])
 			ids.append(id)
 			checked += 1
+			# The walls of one would block the start of the next.
+			track.free()
 	assert_gt(checked, 0, "found track scenes")
 
 

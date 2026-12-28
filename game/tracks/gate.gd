@@ -33,8 +33,9 @@ var _last_positions: Dictionary[Car, Vector2] = {}
 
 
 func _ready() -> void:
-	# After the cars, so that a crossing is reported in the tick it happens.
-	process_physics_priority = 1
+	# After the cars have moved (0) and pushed each other (1), so that a crossing is
+	# reported in the tick it happens.
+	process_physics_priority = 2
 
 
 func _physics_process(delta: float) -> void:

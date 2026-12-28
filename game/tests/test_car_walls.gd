@@ -57,6 +57,8 @@ func _add_car(heading_degrees: float, start_speed: float, car: Car = null) -> Ca
 	car.stats = FIXED_STATS
 	car.rotation = deg_to_rad(heading_degrees)
 	car.speed = start_speed
+	# These cars share one place, so they have to drive through each other.
+	car.remove_from_group(&"cars")
 	add_child_autofree(car)
 	watch_signals(car)
 	return car
