@@ -19,7 +19,7 @@ The ticks rest on the [first playtest](playtests/2026-12-23-driving.md), the [se
 - [x] Spawn a second car and test simultaneous controls before adding more art.
 - [ ] Have a friend race without coaching. Verify both players can identify the winner and restart.
 
-The ticks rest on the [second playtest](playtests/2026-12-24-time-trial.md) and on automated tests, which play [from launch to a second race](testing.md#automated-check) and try to skip each checkpoint. For the second car they rest on the [third playtest](playtests/2026-12-28-career.md), where two people raced. Whether they played a rematch is not recorded, so the last box stays open.
+The ticks rest on the [second playtest](playtests/2026-12-24-time-trial.md) and on automated tests, which play [from launch to a second race](testing.md#automated-check) and try to skip each checkpoint. For the second car they rest on the [third playtest](playtests/2026-12-28-career.md), where two people raced. They also finished a rematch. The last box stays open, because nobody recorded whether they had help and could tell who won.
 
 ## 2 · First cup
 
