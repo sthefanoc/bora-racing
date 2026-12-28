@@ -183,7 +183,7 @@ func test_a_car_far_beside_the_place_does_not_matter() -> void:
 	other.add_to_group(&"cars")
 	for side: float in [25.0, 40.0] as Array[float]:
 		other.transform = _on_line(600.0) * Transform2D(0.0, Vector2(0, side))
-		assert_eq(_pilot(car)._is_free(600.0, car), side == 40.0, "%d px beside it" % side)
+		assert_eq(RoadPlace.is_free(_line, 600.0, car), side == 40.0, "%d px beside it" % side)
 
 
 func test_waits_while_there_is_no_free_place() -> void:

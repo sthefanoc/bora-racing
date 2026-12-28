@@ -42,6 +42,8 @@ Race (Node2D)                    race/race.tscn, owns race state, clock and resu
       Collision (CollisionShape2D)  28 × 14 rectangle, nose toward +X
       PlayerMarker (Node2D)      tag with the player's mark, hidden without a player, see Players
       Bumper (Node)              car/car_bumper.gd, collisions with other cars
+      Health (Node)              car/car_health.gd, what hits cost and the explosion, off in the time trial
+      ProtectionRing (Node2D)    car/protection_ring.gd, shows for how long the car is safe
       HumanDriver (Node)         keyboard and controller, added in the race scenes and not in car.tscn. ComputerDriver in the computer's car
   ComputerSkill (Node)           race/computer_skill.gd, only in computer_race.tscn: applies the chosen level
   Standings (Node)               race/standings.gd, who is ahead
@@ -50,6 +52,7 @@ Race (Node2D)                    race/race.tscn, owns race state, clock and resu
   PausePanel (CanvasLayer)       ui/pause_panel.tscn, hidden until Escape, Start or a lost controller
     Center/Panel                 ui/menu_panel.gd here, in ResultsScreen and in StartScreen, see Menus
   DebugOverlay (CanvasLayer)     ui/debug_overlay.tscn, live values of its exported car, hidden until F3
+  Respawner (Node)               race/respawner.gd, turns health on and puts exploded cars back
 ```
 
 **Track contract** Every track has the child names above. A start marker's +X axis is the race direction. Start markers sit just behind the finish line, with a few pixels between the cars. Put them side by side, equally far from the line, so that no place is faster. Wall collision matches the visible edge. `tracks/track.gd` generates the road and the walls from `RacingLine`, which is currently also the center of the road. The first track is `tracks/test_oval.tscn`, with a road about 140 px wide and one hairpin, close to 180°, of about 90–110 px centerline radius. A 90° corner that size would not do, because a car can cut across it flat-out. The whole course fits the 1280 × 720 view.
@@ -201,10 +204,12 @@ The physics tick runs in this order, set by `process_physics_priority`:
 | Priority | Node | Does |
 | --- | --- | --- |
 | 0 | Race, then the cars | Every car drives as if it were alone and responds to walls |
+| 0 | `Respawner`, last in the scene | Puts exploded cars back |
 | 1 | `Bumper` in each car | Handles each pair of cars once, both cars together |
 | 2 | Gates | Compare positions, pushes included |
 | 2 | `PlayerMarker` in each car | Moves the tag to where the car ended up |
 | 3 | `Standings` | Updates the positions, crossings of this tick included |
+| 4 | `Health` in each car | Lets a car without health explode. If it crossed a gate in this tick, that has counted |
 
 So it does not matter which car moved first. The reasons for this, and what else was tried, are in [decision 0004](decisions/0004-collisions-between-cars.md).
 
@@ -221,7 +226,7 @@ So it does not matter which car moved first. The reasons for this, and what else
 
 The speeds are those from before the hit, also after the cars have lost some.
 
-**Hearing about it** Both cars emit `car_hit(contact: CarContact)` once per contact, after they have lost their speed. With `wall_hit(strength: float)` from the [wall response](#wall-response), these two signals of `Car` tell everything a car runs into: against what, where and how hard. Anything that follows from a hit, such as [car health](https://github.com/sthefanoc/bora-racing/issues/145), should listen to them.
+**Hearing about it** Both cars emit `car_hit(contact: CarContact)` once per contact, after they have lost their speed. With `wall_hit(strength: float)` from the [wall response](#wall-response), these two signals of `Car` tell everything a car runs into: against what, where and how hard. In every later tick in which the car still drives into the same thing, it emits `wall_pushed(strength)` or `car_pushed(contact)`, so that a contact that gets harder can be noticed. [Car health](#car-health) listens to all four.
 
 `CarContact` looks along the whole way of the tick, because at full speed two cars approach by 12 px per tick. Judged only by where they end up, a head-on hit looks like a hit on the side.
 
@@ -230,9 +235,9 @@ The speeds are those from before the hit, also after the cars have lost some.
 1. **Whoever drives into the other** loses three times its `get_drive_in_speed()`, but never more than a [wall](#wall-response) at the same angle would take. In a head-on hit both do.
 2. **A car that is hit in the side** also loses half of what the other one lost, times its `get_side_share()`. One that is hit from behind loses nothing.
 
-So ramming always costs more than being rammed. Rubbing side by side costs little, because the cars drive into each other slowly and a wall at such an angle takes little too. A hit in which nobody is faster than the wall cap costs nothing. The reasons are in [decision 0005](decisions/0005-cost-of-car-hits.md), and the numbers are constants at the top of `car/car_bumper.gd`.
+So ramming costs more than being rammed. Only if both drive into each other can the faster one lose a little less, because the wall cap depends on the angle of each car. Rubbing side by side costs little, because the cars drive into each other slowly and a wall at such an angle takes little too. A hit in which nobody is faster than the wall cap costs nothing. The reasons are in [decision 0005](decisions/0005-cost-of-car-hits.md), and the numbers are constants at the top of `car/car_bumper.gd`.
 
-A contact ends when the cars have not driven into each other for 0.2 seconds. Hitting again then costs again.
+A contact ends when the cars have not driven into each other for 0.2 seconds, or at once when one of them is reset. Hitting again then costs again.
 
 **Speed while in contact** In the later ticks of a contact, cars that still drive into each other take over each other's speed along the normal:
 
@@ -260,6 +265,44 @@ A car is not a wall: only walls trigger `wall_hit`, the wall cap and the overlay
 
 With three or more cars in one pile the pairs are handled one after the other, so an overlap can last a few ticks and the order of the cars can matter a little. No mode has more than two cars yet.
 
+### Car health
+
+`CarHealth` in `car/car_health.gd` is the node `Health` in every car. `CarHealth.of(car)` returns it. It does nothing until `begin()`, so a car outside a race and the time trial have no health. The reasons for the rules are in [decision 0006](decisions/0006-car-health.md).
+
+**How much** `CarStats.max_health` times the level's `health_factor`: every car in the race gets the same factor. Versus has 1.
+
+| | Easy, 1.5 | Normal and versus, 1 | Hard, 0.7 |
+| --- | --- | --- | --- |
+| Starter, 100 | 150 | 100 | 70 |
+| Lightweight, 70 | 105 | 70 | 49 |
+
+**What a hit costs** Only the part above 60 px/s counts, 0.15 health for each px/s:
+
+```text
+damage(speed) = max(speed - 60, 0) * 0.15
+```
+
+- **Walls:** the speed is the one toward the wall, as in `wall_hit`. Straight in at full speed costs 45, at 45° 29, at 20° 9 and up to 9° nothing. The first tick of a hit costs nothing yet, because Godot can report a wrong wall direction for a single tick.
+- **Cars:** each car pays for its own `get_drive_in_speed()`. A car that is hit in the side also pays half of what the other one pays, times its `get_side_share()`. One that is hit from behind pays nothing. So ramming costs at least twice as much as being rammed, unless both drive into each other.
+- **Once per contact:** staying in contact costs nothing more. If the contact gets clearly harder later, the car pays the difference to what it has paid. A contact may get harder by 300 px/s per second for free, as when leaning on something with a little steering. Turning in hard, or driving into the next wall, is soon 60 px/s ahead of that, and then it is a hit.
+
+**Other damage** `take_damage(amount)` is the one way to take health, and the hits above use it too. The [pulse gun](https://github.com/sthefanoc/bora-racing/issues/154) can call it with a fixed number. It does nothing to a car that is protected or exploded, that has no health, or whose `controls_enabled` is off: before the start, and after its last lap or the race.
+
+**Protection** `protect(seconds)` is the one way to keep a car safe, and a shorter time never replaces a longer one. While a car is protected, a contact with it costs neither car health, or it could ram others for free. It still costs speed. A ring around the car gets shorter until the time is over.
+
+**The explosion** comes at the end of the tick in which the health reached 0. `CarHealth` hides the car, takes it out of the group `cars` and disables it, so it does not move, nobody touches it and no computer avoids it. It then emits `exploded`. `Explosion` in `race/explosion.gd` is a placeholder drawing that frees itself.
+
+**Coming back** `Respawner` in `race/respawner.gd` waits one second and calls `come_back(place)`: standing still, with full health, solid, and protected for 1.5 seconds. The place is on the racing line, facing forward:
+
+- 30 px behind where the car exploded. So it never gains progress, the gate that it has to pass next is still ahead, and a gate or lap never counts twice.
+- If another car is there or arrives within a second, 40 or 80 px farther back. If that does not work either, it waits up to one second for them to pass, and then also takes places up to 360 px farther back. It never appears on top of another car. `RoadPlace` in `drivers/road_place.gd` finds the place, also for [stuck computer cars](#getting-unstuck).
+
+Low health does not slow a car down, so an explosion always costs time, about 1.5 to 2 seconds for a car that was at full speed.
+
+R neither heals a car nor stops an explosion. A car that has exploded comes back at the start then. A pause stops the time. A restart loads the scene again, with whole cars. Health is not saved.
+
+To tune it, change the constants at the top of `car/car_health.gd` and `race/respawner.gd`, `max_health` in the car's stats, and `health_factor` in the level.
+
 ### What has been tested
 
 The automated tests measure these in the game, with Godot 4.8. The movement, steering and wall tests use a fixed copy of the handling values, `tests/fixed_stats.tres`, so tuning the starter car does not break them. One separate test holds the approved starter values.
@@ -268,7 +311,8 @@ The automated tests measure these in the game, with Godot 4.8. The movement, ste
 - **Track:** the test oval's 140 px road fits the view and its walls have no gaps. Car-sized bodies at 360 px/s neither pass through the walls nor snag on them.
 - **Steering:** the turn radius is 43 px at 150 px/s and 185 px at 360 px/s, within 5%.
 - **Walls:** with throttle held, the car settles at 310, 217, 110 and 72 px/s at 10°, 30°, 60° and 90° to the wall, within 5%, and `wall_hit` comes once per contact. A contact continues after five ticks off the wall and has ended after seven.
-- **Cars:** 14 kinds of hits at full and low speed, at 30, 60 and 120 ticks per second. The bodies never overlap by more than 0.1 px, and swapping the cars in the scene tree changes positions and speeds by less than 0.01 px and px/s. A car held against a wall gets out with the other one still pushing. Two reckless drivers share the oval for 90 seconds without getting stuck or missing a gate. Ramming always costs at least as much as being rammed, at ten angles and four pairs of speeds. A contact costs once, also with a car that keeps pushing. Braking late and ramming the car ahead before the hairpin is never faster than a clean drive, gains nothing over the same mistake without contact, and changes nothing for the car ahead.
+- **Cars:** 14 kinds of hits at full and low speed, at 30, 60 and 120 ticks per second. The bodies never overlap by more than 0.1 px, and swapping the cars in the scene tree changes positions and speeds by less than 0.01 px and px/s. A car held against a wall gets out with the other one still pushing. Two reckless drivers share the oval for 90 seconds without getting stuck or missing a gate. Ramming costs at least as much as being rammed, at ten angles and four pairs of speeds. A contact costs once, also with a car that keeps pushing. Braking late and ramming the car ahead before the hairpin is never faster than a clean drive, gains nothing over the same mistake without contact, and changes nothing for the car ahead.
+- **Car health:** what walls and cars take at several angles and speeds, one payment per contact, protection, and the way back on both layouts, also with cars parked or driving in the way and right at the line. Simulated races in which computer cars with little health explode all the time finish with three laps, and in the right order. The [decision](decisions/0006-car-health.md) lists how often simulated players explode.
 - **Gates:** on the test oval, cars at full speed, at half throttle and along either wall pass every gate exactly once per lap. Backward crossings and resets are never reported, and a skipped checkpoint gives no lap.
 - **Starting grid:** both places on the test oval take the same time for the first lap, within 0.03 seconds.
 - **Laps:** an autopilot drives the starter car for three laps in the race. Braking for the hairpin takes about 7.9 seconds per lap without touching a wall, and flat-out about 8.1. The [lap test](testing.md#lap-test) has the details.
@@ -454,7 +498,7 @@ When the car finishes, Race passes the total to `BestTimes.record()` and puts th
 
 #### Difficulty
 
-The player chooses easy, normal or hard on the start screen. Each level is a `Difficulty` resource in `race/difficulty/`: `easy.tres`, `normal.tres` and `hard.tres`. It only sets the "Skill" of the [computer driver](#computer-drivers). The car, its stats and the rules are the same at every level, and the computer never waits for a player or catches up by itself.
+The player chooses easy, normal or hard on the start screen. Each level is a `Difficulty` resource in `race/difficulty/`: `easy.tres`, `normal.tres` and `hard.tres`. It sets the "Skill" of the [computer driver](#computer-drivers). The level also sets how much [health](#car-health) every car in the race has. Otherwise the car, its stats and the rules are the same at every level, and the computer never waits for a player or catches up by itself.
 
 | Level | Cornering | Braking | Variation | Lap on the test oval | On the switchback |
 | --- | --- | --- | --- | --- | --- |
@@ -685,7 +729,7 @@ Store shared car stats and shop definitions in Godot Resources with stable IDs. 
 | Item | ID | Price | Effect |
 | --- | --- | --- | --- |
 | Starter car | `starter` | 0 | `car/starter_stats.tres`, the car of all other modes |
-| Lightweight car | `lightweight` | 240 | `car/lightweight_stats.tres`: 350 px/s instead of 360, acceleration 320 instead of 240, `steer_rate` 4 instead of 3.5, `wall_speed_loss` 0.9 instead of 0.8. The grip is the same |
+| Lightweight car | `lightweight` | 240 | `car/lightweight_stats.tres`: 350 px/s instead of 360, acceleration 320 instead of 240, `steer_rate` 4 instead of 3.5, `wall_speed_loss` 0.9 instead of 0.8, `max_health` 70 instead of 100. The grip is the same |
 | Grip kit | `grip_kit` | 60 | 15% more `lateral_grip` for any car |
 
 - **Another car** needs a `CarStats` file, a `CarModel` file with its shape, and a line in `Catalog.CARS`. **Another stat upgrade** needs an `Upgrade` file and a line in `Catalog.UPGRADES`. Its `factors` name the numbers of `CarStats` and what to multiply them by. Neither needs other code, only a line in the price test in `test_catalog.gd`. Let Godot create the files, so that each gets its own UID.

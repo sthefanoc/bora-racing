@@ -233,6 +233,10 @@ func test_laps_match_the_distance_driven() -> void:
 
 func test_a_lap_with_any_checkpoint_skipped_does_not_count() -> void:
 	var pilots := _add_race(3)
+	# They drive through each other. A jump into another car's way would be a hard hit, and
+	# one car would then get far ahead of the others.
+	for pilot: Pilot in pilots:
+		pilot.car.get_node(^"Bumper").free()
 	for i: int in 3:
 		await _jump_over(pilots[i], i)
 

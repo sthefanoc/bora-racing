@@ -17,10 +17,12 @@ const SPEED_EXCHANGE_RATE := 8.0
 ## driver who brakes too late gains by using the car ahead as a brake.
 const DRIVE_IN_LOSS := 3.0
 ## A car that is hit straight in the side loses this share of what the other one lost.
-## Below 1, ramming always costs more than being rammed.
+## Below 1, ramming costs more than being rammed. Only if both drive into each other can the
+## faster one lose a little less, because the wall limit depends on the angle of each car.
 const SIDE_LOSS := 0.5
 ## Cars that have not driven into each other for this long, in seconds, can have a new hit.
-## Until then they only exchange speed, so that one contact costs once.
+## Until then they only exchange speed, so that one contact costs once. A reset of one of
+## them ends the contact at once.
 const CLEAR_TIME := 0.2
 
 @export var car: Car
@@ -28,6 +30,8 @@ const CLEAR_TIME := 0.2
 var _time := 0.0
 # When this car and another one last drove into each other, by the other's instance ID.
 var _last_drive_in: Dictionary[int, float] = {}
+# How often the two of them had been reset by then.
+var _last_resets: Dictionary[int, int] = {}
 
 
 func _physics_process(delta: float) -> void:
@@ -54,14 +58,20 @@ func _physics_process(delta: float) -> void:
 		if is_new_hit:
 			car.car_hit.emit(contact)
 			other.car_hit.emit(contact)
+		elif contact.get_closing_speed() > 0.0:
+			car.car_pushed.emit(contact)
+			other.car_pushed.emit(contact)
 
 
 func _is_new_hit(contact: CarContact) -> bool:
 	if contact.get_closing_speed() <= 0.0:
 		return false
 	var other := contact.car_b.get_instance_id()
-	var is_new: bool = _time - _last_drive_in.get(other, -INF) > CLEAR_TIME
+	var resets := contact.car_a.reset_count + contact.car_b.reset_count
+	var is_new: bool = _time - _last_drive_in.get(other, -INF) > CLEAR_TIME \
+			or resets != _last_resets.get(other, resets)
 	_last_drive_in[other] = _time
+	_last_resets[other] = resets
 	return is_new
 
 

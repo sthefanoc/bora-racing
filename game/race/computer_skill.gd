@@ -1,7 +1,8 @@
 class_name ComputerSkill extends Node
-## Gives the computer drivers in a race their level, once, when the race opens.
+## Gives a race its level, once, when it opens: the computer drivers their skill, and every
+## car its share of health.
 
-## The parent of the cars. Those without a [ComputerDriver] are left alone.
+## The parent of the cars.
 @export var cars: Node2D
 ## Two races with the same number and level have the same drivers, which also make the same
 ## random moves. For that, each one gets a [member ComputerDriver.random_seed] of its own,
@@ -21,6 +22,7 @@ func _ready() -> void:
 		random.seed = random_seed
 	var drivers: Array[ComputerDriver] = []
 	for car: Car in cars.get_children():
+		CarHealth.of(car).factor = level.health_factor
 		if car.driver is ComputerDriver:
 			drivers.append(car.driver)
 	for driver: ComputerDriver in drivers:

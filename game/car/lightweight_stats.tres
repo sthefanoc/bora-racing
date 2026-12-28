@@ -15,3 +15,4 @@ steer_rate = 4.0
 steer_full_speed = 100.0
 lateral_grip = 700.0
 wall_speed_loss = 0.9
+max_health = 70.0
