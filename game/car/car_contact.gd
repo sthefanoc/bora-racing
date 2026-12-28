@@ -83,6 +83,11 @@ static func find(a: Car, b: Car) -> CarContact:
 	return contact
 
 
+## Returns the car that [param car] touched.
+func get_other(car: Car) -> Car:
+	return car_b if car == car_a else car_a
+
+
 ## Returns how fast [param car] drove toward the other car, in px/s. Negative if it
 ## drove away. The car with the higher value drove into the other one.
 func get_approach(car: Car) -> float:

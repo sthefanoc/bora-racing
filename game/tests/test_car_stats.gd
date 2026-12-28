@@ -17,6 +17,8 @@ const STARTER_VALUES: Dictionary[StringName, Variant] = {
 	&"steer_full_speed": 100.0,
 	&"lateral_grip": 700.0,
 	&"wall_speed_loss": 0.8,
+	# A starting value, approved on 2026-12-28.
+	&"max_health": 100.0,
 }
 
 

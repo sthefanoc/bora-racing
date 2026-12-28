@@ -9,3 +9,4 @@ title = "Hard"
 cornering = 1.0
 braking = 0.9
 variation = 0.03
+health_factor = 0.7

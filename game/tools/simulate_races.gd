@@ -69,8 +69,8 @@ func _run() -> void:
 		", ".join(levels), Race.LAP_COUNT,
 	])
 	print("| Layout | Level | Finished | Best lap | Average lap | Slowest lap "
-			+ "| Wall hits | Reversed | Put back |")
-	print("| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+			+ "| Wall hits | Reversed | Put back | Explosions |")
+	print("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
 	var summaries: Array[String] = []
 	var troubles: Array[String] = []
 	var all_outcomes: Array[RaceSimulation.Outcome] = []
@@ -130,6 +130,7 @@ func _print_rows(layout: String, outcomes: Array[RaceSimulation.Outcome]) -> voi
 		var wall_hits := 0
 		var reversed := 0
 		var put_back := 0
+		var explosions := 0
 		var laps: Array[float] = []
 		for outcome: RaceSimulation.Outcome in outcomes:
 			for entry: RaceSimulation.Entry in outcome.entries:
@@ -140,11 +141,13 @@ func _print_rows(layout: String, outcomes: Array[RaceSimulation.Outcome]) -> voi
 				wall_hits += entry.wall_hits
 				reversed += entry.reversed
 				put_back += entry.put_back
+				explosions += entry.explosions
 				laps.append_array(entry.lap_times.slice(1))
 		if cars == 0:
 			continue
-		print("| %s | %s | %d of %d | %s | %d | %d | %d |" % [layout, level.title, finished,
-				cars, " | ".join(describe_laps(laps)), wall_hits, reversed, put_back])
+		print("| %s | %s | %d of %d | %s | %d | %d | %d | %d |" % [layout, level.title, finished,
+				cars, " | ".join(describe_laps(laps)), wall_hits, reversed, put_back,
+				explosions])
 
 
 ## Returns the best, the average and the slowest of [param laps].

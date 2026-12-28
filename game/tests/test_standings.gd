@@ -48,6 +48,7 @@ class Truth:
 	var _car: Car
 	var _gates: Node
 	var _next := 0
+	var _start: Vector2
 	var _before: Vector2
 	var _points: PackedVector2Array
 	# Measured once, because adding them up every time makes the test slow: the way
@@ -58,7 +59,8 @@ class Truth:
 	func _init(car: Car, gates: Node, points: PackedVector2Array) -> void:
 		_car = car
 		_gates = gates
-		_before = car.global_position
+		_start = car.global_position
+		_before = _start
 		_points = points
 		for i: int in points.size() - 1:
 			_ways.append(_ways[-1] + points[i].distance_to(points[i + 1]))
@@ -72,9 +74,11 @@ class Truth:
 		_before = now
 		if laps == Race.LAP_COUNT:
 			return
-		# Farther than any car drives in a tick, so this was R.
+		# Farther than any car drives in a tick, so this was R or the end of an explosion.
+		# Only R puts it on the grid.
 		if from.distance_to(now) > 12.0:
-			_next = 0
+			if now.distance_to(_start) < 7.0:
+				_next = 0
 			return
 		var gate: Gate = _gates.get_child(_next)
 		var across := gate.global_transform.y * gate.width / 2.0

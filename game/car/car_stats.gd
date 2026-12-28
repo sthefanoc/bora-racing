@@ -34,6 +34,11 @@ class_name CarStats extends Resource
 ## from 0 (none) to 1 (all).
 @export_range(0, 1, 0.05) var wall_speed_loss: float
 
+@export_group("Health")
+## How much the car can take before it explodes. The level of a race multiplies it, see
+## [CarHealth].
+@export_range(10, 500, 5, "or_greater") var max_health: float
+
 
 ## Returns how fast the car turns at [param speed] px/s with the steering at
 ## [param steer], in rad/s. Positive is clockwise on screen. This is the turning rule of

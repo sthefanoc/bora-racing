@@ -54,6 +54,9 @@ func _physics_process(delta: float) -> void:
 		if is_new_hit:
 			car.car_hit.emit(contact)
 			other.car_hit.emit(contact)
+		elif contact.get_closing_speed() > 0.0:
+			car.car_pushed.emit(contact)
+			other.car_pushed.emit(contact)
 
 
 func _is_new_hit(contact: CarContact) -> bool:

@@ -34,7 +34,7 @@ Race (Node2D)                    race/race.tscn, owns race state, clock and resu
     Starts (Marker2D children)   Start1, Start2 …, in the order of the cars under Cars
     Gates (Gate children)        Checkpoint1, Checkpoint2 … and Finish, in race order
     RacingLine (Path2D)          drawn in race direction, for autopilot and AI
-    HudPlaces (Node2D)           RaceTime, OnlyPlayer, Player1, Player2 and Finish, where the HUD goes, see HUD
+    HudPlaces (Node2D)           RaceTime, OnlyPlayer, Player1, Player2, Health1, Health2 and Finish, where the HUD goes, see HUD
   Cars (Node2D)                  instances of car/car.tscn. versus.tscn and computer_race.tscn add Car2
     Car (CharacterBody2D)        movement and collision response
       Outline (Line2D)           thin dark edge, hidden without a player
@@ -42,14 +42,17 @@ Race (Node2D)                    race/race.tscn, owns race state, clock and resu
       Collision (CollisionShape2D)  28 × 14 rectangle, nose toward +X
       PlayerMarker (Node2D)      tag with the player's mark, hidden without a player, see Players
       Bumper (Node)              car/car_bumper.gd, collisions with other cars
+      Health (Node)              car/car_health.gd, what hits cost and the explosion, off in the time trial
+      ProtectionRing (Node2D)    car/protection_ring.gd, shows for how long the car is safe
       HumanDriver (Node)         keyboard and controller, added in the race scenes and not in car.tscn. ComputerDriver in the computer's car
   ComputerSkill (Node)           race/computer_skill.gd, only in computer_race.tscn: applies the chosen level
   Standings (Node)               race/standings.gd, who is ahead
-  HUD (CanvasLayer)              ui/hud.tscn, countdown, race time, laps, positions; later charge
+  HUD (CanvasLayer)              ui/hud.tscn, countdown, race time, laps, positions, health; later charge
   ResultsScreen (CanvasLayer)    ui/results_screen.tscn, hidden until the race ends
   PausePanel (CanvasLayer)       ui/pause_panel.tscn, hidden until Escape, Start or a lost controller
     Center/Panel                 ui/menu_panel.gd here, in ResultsScreen and in StartScreen, see Menus
   DebugOverlay (CanvasLayer)     ui/debug_overlay.tscn, live values of its exported car, hidden until F3
+  Respawner (Node)               race/respawner.gd, turns health on and puts exploded cars back
 ```
 
 **Track contract** Every track has the child names above. A start marker's +X axis is the race direction. Start markers sit just behind the finish line, with a few pixels between the cars. Put them side by side, equally far from the line, so that no place is faster. Wall collision matches the visible edge. `tracks/track.gd` generates the road and the walls from `RacingLine`, which is currently also the center of the road. The first track is `tracks/test_oval.tscn`, with a road about 140 px wide and one hairpin, close to 180°, of about 90–110 px centerline radius. A 90° corner that size would not do, because a car can cut across it flat-out. The whole course fits the 1280 × 720 view.
@@ -201,10 +204,12 @@ The physics tick runs in this order, set by `process_physics_priority`:
 | Priority | Node | Does |
 | --- | --- | --- |
 | 0 | Race, then the cars | Every car drives as if it were alone and responds to walls |
+| 0 | `Respawner`, last in the scene | Puts exploded cars back |
 | 1 | `Bumper` in each car | Handles each pair of cars once, both cars together |
 | 2 | Gates | Compare positions, pushes included |
 | 2 | `PlayerMarker` in each car | Moves the tag to where the car ended up |
 | 3 | `Standings` | Updates the positions, crossings of this tick included |
+| 4 | `Health` in each car | Lets a car without health explode. If it crossed a gate in this tick, that has counted |
 
 So it does not matter which car moved first. The reasons for this, and what else was tried, are in [decision 0004](decisions/0004-collisions-between-cars.md).
 
@@ -221,7 +226,7 @@ So it does not matter which car moved first. The reasons for this, and what else
 
 The speeds are those from before the hit, also after the cars have lost some.
 
-**Hearing about it** Both cars emit `car_hit(contact: CarContact)` once per contact, after they have lost their speed. With `wall_hit(strength: float)` from the [wall response](#wall-response), these two signals of `Car` tell everything a car runs into: against what, where and how hard. Anything that follows from a hit, such as [car health](https://github.com/sthefanoc/bora-racing/issues/145), should listen to them.
+**Hearing about it** Both cars emit `car_hit(contact: CarContact)` once per contact, after they have lost their speed. With `wall_hit(strength: float)` from the [wall response](#wall-response), these two signals of `Car` tell everything a car runs into: against what, where and how hard. In every later tick in which the car still drives into the same thing, it emits `wall_pushed(strength)` or `car_pushed(contact)`, so that a contact that gets harder can be noticed. [Car health](#car-health) listens to all four.
 
 `CarContact` looks along the whole way of the tick, because at full speed two cars approach by 12 px per tick. Judged only by where they end up, a head-on hit looks like a hit on the side.
 
@@ -259,6 +264,44 @@ These are the speeds in px/s with the starting values, where A drives into B and
 A car is not a wall: only walls trigger `wall_hit`, the wall cap and the overlay's wall value. A car that is shoved into a wall does not report a hit for the shove, only for its own driving.
 
 With three or more cars in one pile the pairs are handled one after the other, so an overlap can last a few ticks and the order of the cars can matter a little. No mode has more than two cars yet.
+
+### Car health
+
+`CarHealth` in `car/car_health.gd` is the node `Health` in every car. `CarHealth.of(car)` returns it. It does nothing until `begin()`, so a car outside a race and the time trial have no health. The reasons for the rules are in [decision 0006](decisions/0006-car-health.md).
+
+**How much** `CarStats.max_health` times the level's `health_factor`: every car in the race gets the same factor. Versus has 1.
+
+| | Easy, 1.5 | Normal and versus, 1 | Hard, 0.7 |
+| --- | --- | --- | --- |
+| Starter, 100 | 150 | 100 | 70 |
+| Lightweight, 70 | 105 | 70 | 49 |
+
+**What a hit costs** Only the part above 60 px/s counts, 0.15 health for each px/s:
+
+```text
+damage(speed) = max(speed - 60, 0) * 0.15
+```
+
+- **Walls:** the speed is the one toward the wall, as in `wall_hit`. Straight in at full speed costs 45, at 45° 29, at 20° 9 and up to 9° nothing. The first tick of a hit costs nothing yet, because Godot can report a wrong wall direction for a single tick.
+- **Cars:** each car pays for its own `get_drive_in_speed()`. A car that is hit in the side also pays half of what the other one pays, times its `get_side_share()`. One that is hit from behind pays nothing. So ramming costs at least twice as much as being rammed.
+- **Once per contact:** staying in contact costs nothing more. If the contact suddenly gets harder, by at least 60 px/s from one tick to the next, the car pays the difference to what it has paid. Steering into a wall or a car while leaning on it is never that sudden, because grip limits how fast a car turns, so it is free.
+
+**Other damage** `take_damage(amount)` is the one way to take health, and the hits above use it too. The [pulse gun](https://github.com/sthefanoc/bora-racing/issues/154) can call it with a fixed number. It does nothing to a car that is protected or exploded, that has no health, or whose `controls_enabled` is off: before the start, and after its last lap or the race.
+
+**Protection** `protect(seconds)` is the one way to keep a car safe, and a shorter time never replaces a longer one. While a car is protected, a contact with it costs neither car health, or it could ram others for free. It still costs speed. A ring around the car gets shorter until the time is over.
+
+**The explosion** comes at the end of the tick in which the health reached 0. `CarHealth` hides the car, takes it out of the group `cars` and disables it, so it does not move, nobody touches it and no computer avoids it. It then emits `exploded`. `Explosion` in `race/explosion.gd` is a placeholder drawing that frees itself.
+
+**Coming back** `Respawner` in `race/respawner.gd` waits one second and calls `come_back(place)`: standing still, with full health, solid, and protected for 1.5 seconds. The place is on the racing line, facing forward:
+
+- 30 px behind where the car exploded, and at least 20 px before the gate that it has to pass next. So it never gains progress, and a gate or lap never counts twice.
+- If another car is there or arrives within a second, 40 or 80 px farther back. If that does not work either, it waits up to one second for them to pass, and then also takes places up to 360 px farther back. It never appears on top of another car. `RoadPlace` in `drivers/road_place.gd` finds the place, also for [stuck computer cars](#getting-unstuck).
+
+Low health does not slow a car down, so an explosion always costs time, about 1.5 to 2 seconds for a car that was at full speed.
+
+R neither heals a car nor stops an explosion. A car that has exploded comes back at the start then. A pause stops the time. A restart loads the scene again, with whole cars. Health is not saved.
+
+To tune it, change the constants at the top of `car/car_health.gd` and `race/respawner.gd`, `max_health` in the car's stats, and `health_factor` in the level.
 
 ### What has been tested
 
@@ -373,6 +416,8 @@ With more than one car, each car's lines are in the color of its [player](#playe
 
 `TimeFormat.format_time()` in `ui/time_format.gd` writes every time as m:ss.mmm. Use it wherever a time is shown.
 
+**Health** `ui/health_bar.gd` draws the player's mark and a bar with a number in it, for each car that has [health](#car-health). The number is what is left, so a car with more health shows a higher one. The length is the share that is left. On the oval it is below the player's lines. On the switchback there is no room there, so both are beside the clock. The charge ([#149](https://github.com/sthefanoc/bora-racing/issues/149)) still has room: 90 px beside the lap on the oval, and 90 px beside the health on the switchback.
+
 **Places** Each track says where the texts go, with one rectangle for each under `HudPlaces`. Drag them in the track scene. They have red outlines in the editor and cannot be seen in the game.
 
 | Place | Text |
@@ -380,6 +425,7 @@ With more than one car, each car's lines are in the color of its [player](#playe
 | `RaceTime` | The race time |
 | `OnlyPlayer` | Lap and last lap, if there is just one car |
 | `Player1`, `Player2` | The lines of each car, if there are two |
+| `Health1`, `Health2` | The health of each car, if there are two. |
 | `Finish` | Winner, winning time and seconds left |
 
 A player's lines are below each other. In a place more than twice as wide as high they are beside each other, as on the switchback, where the two cars have one row each below the road.
@@ -454,7 +500,7 @@ When the car finishes, Race passes the total to `BestTimes.record()` and puts th
 
 #### Difficulty
 
-The player chooses easy, normal or hard on the start screen. Each level is a `Difficulty` resource in `race/difficulty/`: `easy.tres`, `normal.tres` and `hard.tres`. It only sets the "Skill" of the [computer driver](#computer-drivers). The car, its stats and the rules are the same at every level, and the computer never waits for a player or catches up by itself.
+The player chooses easy, normal or hard on the start screen. Each level is a `Difficulty` resource in `race/difficulty/`: `easy.tres`, `normal.tres` and `hard.tres`. It sets the "Skill" of the [computer driver](#computer-drivers). The level also sets how much [health](#car-health) every car in the race has. Otherwise the car, its stats and the rules are the same at every level, and the computer never waits for a player or catches up by itself.
 
 | Level | Cornering | Braking | Variation | Lap on the test oval | On the switchback |
 | --- | --- | --- | --- | --- | --- |
@@ -685,7 +731,7 @@ Store shared car stats and shop definitions in Godot Resources with stable IDs. 
 | Item | ID | Price | Effect |
 | --- | --- | --- | --- |
 | Starter car | `starter` | 0 | `car/starter_stats.tres`, the car of all other modes |
-| Lightweight car | `lightweight` | 240 | `car/lightweight_stats.tres`: 350 px/s instead of 360, acceleration 320 instead of 240, `steer_rate` 4 instead of 3.5, `wall_speed_loss` 0.9 instead of 0.8. The grip is the same |
+| Lightweight car | `lightweight` | 240 | `car/lightweight_stats.tres`: 350 px/s instead of 360, acceleration 320 instead of 240, `steer_rate` 4 instead of 3.5, `wall_speed_loss` 0.9 instead of 0.8, `max_health` 70 instead of 100. The grip is the same |
 | Grip kit | `grip_kit` | 60 | 15% more `lateral_grip` for any car |
 
 - **Another car** needs a `CarStats` file, a `CarModel` file with its shape, and a line in `Catalog.CARS`. **Another stat upgrade** needs an `Upgrade` file and a line in `Catalog.UPGRADES`. Its `factors` name the numbers of `CarStats` and what to multiply them by. Neither needs other code, only a line in the price test in `test_catalog.gd`. Let Godot create the files, so that each gets its own UID.
@@ -745,6 +791,7 @@ After anything but `DONE` the career is as before. The checks run on the saved c
 | Acceleration | `acceleration` | 400 px/s² |
 | Grip in bends | `lateral_grip` | 1000 px/s² |
 | Speed kept in scrapes | 1 − `wall_speed_loss` × 0.71, along a wall at 45° | All of it |
+| Health | `max_health`, as on the normal level | 125 |
 
 ### What is saved
 
