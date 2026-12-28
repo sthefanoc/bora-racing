@@ -46,6 +46,16 @@ func get_share() -> float:
 	return _share
 
 
+## Returns the mark beside the bar.
+func get_mark() -> String:
+	return _mark
+
+
+## Returns the color of the mark and the bar.
+func get_color() -> Color:
+	return _color
+
+
 func _draw() -> void:
 	var radius := size.y / 2.0
 	draw_circle(Vector2(radius, radius), radius, EDGE_COLOR, true, -1.0, true)

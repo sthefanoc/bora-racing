@@ -178,6 +178,41 @@ func test_health_shows_what_each_car_has_left() -> void:
 	assert_false(_health_bar(0).visible, "makes way for the results")
 
 
+func test_each_health_bar_belongs_to_its_player() -> void:
+	for track: String in ["test_oval", "switchback_track"]:
+		await get_tree().physics_frame
+		var race: Race = VERSUS_SCENE.instantiate()
+		CareerRace.put_on_track(race, load("res://tracks/%s.tscn" % track) as PackedScene)
+		_place_race(race, 1.0)
+		await _run_ticks(2)
+		for i: int in 2:
+			var player: Player = load("res://race/player_%d.tres" % (i + 1))
+			assert_eq(_health_bar(i).get_mark(), player.get_mark())
+			assert_eq(_health_bar(i).get_color(), player.color)
+			var place: Control = race.get_node("Track/HudPlaces/Health%d" % (i + 1))
+			assert_eq(_health_bar(i).get_global_rect(), place.get_global_rect(), track)
+		# In the same order as the lines of the players.
+		var way := _health_bar(1).global_position - _health_bar(0).global_position
+		var lines_way := (race.get_node(^"HUD/Player2") as Control).global_position \
+				- (race.get_node(^"HUD/Player1") as Control).global_position
+		assert_gt(way.dot(lines_way), 0.0, "%s: the bars are in the order of the players" % track)
+		race.free()
+
+
+func test_the_health_bar_is_drawn_again_only_when_something_changes() -> void:
+	await _add_versus(0.0)
+	await _run_ticks(3)
+	# In an array, because a lambda cannot change a local number.
+	var draws: Array[int] = [0]
+	_health_bar(0).draw.connect(func() -> void: draws[0] += 1)
+	await _run_ticks(5)
+	assert_eq(draws[0], 0)
+	for expected: int in [1, 2]:
+		CarHealth.of(_race.get_cars()[0]).take_damage(10.0)
+		await _run_ticks(3)
+		assert_eq(draws[0], expected, "after a hit")
+
+
 func test_the_health_bar_is_full_with_more_or_less_health() -> void:
 	for level: Difficulty in DifficultySettings.LEVELS:
 		await get_tree().physics_frame

@@ -426,7 +426,7 @@ With more than one car, each car's lines are in the color of its [player](#playe
 | `RaceTime` | The race time |
 | `OnlyPlayer` | Lap and last lap, if there is just one car |
 | `Player1`, `Player2` | The lines of each car, if there are two |
-| `Health1`, `Health2` | The health of each car, if there are two. |
+| `Health1`, `Health2` | The health of each car, if there are two |
 | `Finish` | Winner, winning time and seconds left |
 
 A player's lines are below each other. In a place more than twice as wide as high they are beside each other, as on the switchback, where the two cars have one row each below the road.
@@ -783,6 +783,7 @@ After anything but `DONE` the career is as before. The checks run on the saved c
 - **With an unusable career** the screen only says so, points to the career screen, which can try again or start over, and offers Back.
 - **Pointing at an item with the mouse** gives it the focus, so its details show without a click.
 - **More items** need no change here. The list scrolls, and a test opens it with eight.
+- **The panel is full.** It takes 688 of the 720 px of height. Make room before adding anything that makes it higher, such as another rating or something for the [pulse gun](https://github.com/sthefanoc/bora-racing/issues/151).
 
 **Before and after** `Loadout.switch_to(item)` is what the player would race with after choosing the item, together with the upgrades in use. `CarRatings` turns the numbers of `get_stats()`, the same that the race drives with, into ratings from 0 to 100. Higher is always better. A test compares the shown ratings with those of a car that is ready to race. Another one fails if a new item goes beyond 100; then raise what counts as 100 in `car_ratings.gd`.
 
@@ -792,7 +793,7 @@ After anything but `DONE` the career is as before. The checks run on the saved c
 | Acceleration | `acceleration` | 400 px/s² |
 | Grip in bends | `lateral_grip` | 1000 px/s² |
 | Speed kept in scrapes | 1 − `wall_speed_loss` × 0.71, along a wall at 45° | All of it |
-| Health | `max_health`, as on the normal level | 125 |
+| Health | `max_health`, so the rating is the health in a race on normal | 100 |
 
 ### What is saved
 

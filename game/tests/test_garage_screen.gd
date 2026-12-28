@@ -94,13 +94,16 @@ func test_shows_the_car_before_and_after_as_it_will_race() -> void:
 
 func test_ratings_leave_room_and_higher_is_better() -> void:
 	for car: CarModel in Catalog.CARS:
-		for rating: int in CarRatings.get_ratings(car.get_stats(Catalog.UPGRADES)):
+		var stats_in_race := car.get_stats(Catalog.UPGRADES)
+		var ratings := CarRatings.get_ratings(stats_in_race)
+		assert_eq(ratings.pop_back(), roundi(stats_in_race.max_health), "health as in the race")
+		for rating: int in ratings:
 			assert_between(rating, 1, 99, "raise what counts as 100 for %s" % car.id)
 	var stats := Catalog.STARTER.get_stats()
-	assert_eq(CarRatings.get_ratings(stats), [72, 60, 70, 43, 80] as Array[int])
+	assert_eq(CarRatings.get_ratings(stats), [72, 60, 70, 43, 100] as Array[int])
 	stats.wall_speed_loss = 0.5
 	stats.max_speed = 9999.0
-	assert_eq(CarRatings.get_ratings(stats), [100, 60, 70, 65, 80] as Array[int])
+	assert_eq(CarRatings.get_ratings(stats), [100, 60, 70, 65, 100] as Array[int])
 
 
 # --- Buying

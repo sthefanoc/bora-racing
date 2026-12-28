@@ -7,11 +7,12 @@ const TITLES: Array[String] = [
 	"Health",
 ]
 ## What counts as 100, above everything in the catalog so far. If something better comes,
-## raise these.
+## raise these. Only health may reach it.
 const FULL_SPEED := 500.0
 const FULL_ACCELERATION := 400.0
 const FULL_GRIP := 1000.0
-const FULL_HEALTH := 125.0
+## Players see this number in the race too, so the rating is the health on normal.
+const FULL_HEALTH := 100.0
 ## A typical scrape, at 45° to the wall: how directly the car heads into it, from 0 to 1.
 ## [Car] takes speed away by the same number.
 const SCRAPE := sqrt(0.5)
