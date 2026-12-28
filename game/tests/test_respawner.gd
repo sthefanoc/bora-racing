@@ -99,6 +99,16 @@ func test_comes_back_behind_a_car_that_stands_there() -> void:
 	assert_almost_eq(_place_of(_cars[0]), 430.0, 2.0)
 
 
+func test_comes_back_beside_a_car_that_is_far_to_the_side() -> void:
+	await _add_race(LAYOUTS[0])
+	for side: float in [-45.0, 45.0] as Array[float]:
+		_cars[0].reset_to(_on_line(500.0))
+		_cars[1].reset_to(_on_line(470.0) * Transform2D(0.0, Vector2(0, side)))
+		await _run_ticks(1)
+		assert_eq(await _explode(_cars[0]), TICKS)
+		assert_almost_eq(_place_of(_cars[0]), 470.0, 2.0)
+
+
 func test_waits_for_a_car_that_is_about_to_pass() -> void:
 	await _add_race(LAYOUTS[0])
 	_cars[0].reset_to(_on_line(700.0))

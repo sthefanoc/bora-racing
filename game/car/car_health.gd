@@ -12,8 +12,9 @@ signal exploded
 ## Hits up to this speed are free, in px/s.
 const FREE_SPEED := 60.0
 ## In a contact that goes on, this is how quickly it can get harder for free, in px/s per
-## second. Leaning on something with a little steering is slower. Turning in hard or driving
-## into the next thing is faster, and soon [constant FREE_SPEED] ahead of it: that is a hit.
+## second. Leaning on a car with a little steering, or on a wall with any, is slower. Turning
+## hard into a car or driving into the next thing is faster, and soon [constant FREE_SPEED]
+## ahead of it: that is a hit.
 const LEANING_RATE := 300.0
 ## Health that a hit costs for every px/s above [constant FREE_SPEED].
 const DAMAGE_PER_SPEED := 0.15
